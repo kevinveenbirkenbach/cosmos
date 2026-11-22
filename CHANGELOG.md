@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.3] - 2026-11-22
+
+Fix: inline SVG favicon, browsers stop requesting /favicon.ico
+
 ## [0.3.2] - 2026-11-20
 
 Fixed:
