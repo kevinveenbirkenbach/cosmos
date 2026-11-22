@@ -214,3 +214,10 @@ test("the library is one strict-CSP module without imports, audio, agent graph o
   assert.doesNotMatch(source, /--design-|data-design-theme|colorScheme|color-scheme/);
   assert.doesNotMatch(source, /(documentElement|root)\.style\b/);
 });
+
+test("the standalone page carries its icon inline, so no browser asks the vhost for /favicon.ico", () => {
+  const page = readFileSync(new URL("../ansible/roles/web-app-cst-cosmos/files/index.html", import.meta.url), "utf8");
+  const icon = page.match(/<link rel="icon" href="data:image\/svg\+xml,([^"]+)">/);
+  assert.ok(icon, "index.html names no inline icon, so every full browser requests /favicon.ico and the vhost answers 404");
+  assert.match(decodeURIComponent(icon[1]), /^<svg xmlns='http:\/\/www\.w3\.org\/2000\/svg'[\s\S]*<\/svg>$/);
+});
