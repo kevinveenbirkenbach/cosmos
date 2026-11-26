@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.0] - 2026-11-26
+
+Added: data-cosmos mode sets the app's default sky; the visitor's choice wins
+
 ## [0.3.3] - 2026-11-22
 
 Fix: inline SVG favicon, browsers stop requesting /favicon.ico
