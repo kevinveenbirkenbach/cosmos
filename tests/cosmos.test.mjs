@@ -169,6 +169,16 @@ test("the preference cookie holds mode and orientation and never a place", () =>
   assert.deepEqual(cosmos.readPrefs(undefined), {});
 });
 
+test("the embedding config carries the default mode onto the sky, and only a known one", () => {
+  assert.deepEqual(
+    cosmos.skyAttributes({zone: "Europe/Berlin", cookieDomain: "example.org", hotkey: "ctrl+alt+k", mode: "colors"}),
+    {"cookie-domain": "example.org", hotkey: "ctrl+alt+k", mode: "colors"},
+  );
+  assert.deepEqual(cosmos.skyAttributes({mode: "full"}), {mode: "full"});
+  assert.deepEqual(cosmos.skyAttributes({mode: "evil"}), {});
+  assert.deepEqual(cosmos.skyAttributes({}), {});
+});
+
 test("the globe shows the sun where the almanac puts it and land where Natural Earth has it", () => {
   const solstice = cosmos.subsolar(at("2024-06-20T20:51:00Z"));
   near(solstice.latitude, 23.44, 0.05, "solstice sub-solar latitude");

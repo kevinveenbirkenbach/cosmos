@@ -223,6 +223,20 @@ export function home(config) {
   return zoned.source === "timezone" ? {latitude: zoned.latitude, longitude: zoned.longitude} : null;
 }
 
+export function skyAttributes(config) {
+  const attributes = {};
+  if (config.cookieDomain) {
+    attributes["cookie-domain"] = config.cookieDomain;
+  }
+  if (config.hotkey) {
+    attributes.hotkey = config.hotkey;
+  }
+  if (MODES.includes(config.mode)) {
+    attributes.mode = config.mode;
+  }
+  return attributes;
+}
+
 export function pose(alpha, beta, gamma, heading) {
   const a = Number.isFinite(heading) ? 360 - heading : alpha;
   const east = -cos(a) * sin(gamma) - sin(a) * sin(beta) * cos(gamma);
@@ -1006,11 +1020,8 @@ function mount() {
     }
     const sky = document.createElement("cosmos-sky");
     sky.fallback = home(config);
-    if (config.cookieDomain) {
-      sky.setAttribute("cookie-domain", config.cookieDomain);
-    }
-    if (config.hotkey) {
-      sky.setAttribute("hotkey", config.hotkey);
+    for (const [name, value] of Object.entries(skyAttributes(config))) {
+      sky.setAttribute(name, value);
     }
     document.body.prepend(sky);
   };

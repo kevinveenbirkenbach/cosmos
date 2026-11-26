@@ -17,6 +17,7 @@ Infinito.Nexus apps load the library same-origin from the CDN path every vhost s
   - `latitude`, `longitude`: exact coordinates for that default; they win over `zone`.
   - `cookieDomain`: the parent domain all apps share, so switching cosmos off once holds everywhere; without it the setting holds for this host only.
   - `hotkey`: replaces `alt+shift+c`, for example `ctrl+alt+k`.
+  - `mode`: the app's default mode (`full`, `colors`, `off`), for example `colors` for an app whose own surfaces cover the sky; the visitor's choice still wins.
 
 Other pages load the public build, which every origin may fetch, and place the elements themselves:
 
