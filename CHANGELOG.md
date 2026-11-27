@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.0] - 2026-11-27
+
+Added:
+
+- Translation: the interface strings ship as a *cosmos* gettext domain
+- Tests: Playwright specs cover mount, repaint, CSP, focus and pixel ratio
+
+Changed:
+
+- Frames: a sky inside an iframe no longer creates a canvas
+- Docs: the README names core's *meta/custom_roles.yml* pin
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): translation, frames, tests
+
 ## [0.4.0] - 2026-11-26
 
 Added: data-cosmos mode sets the app's default sky; the visitor's choice wins
