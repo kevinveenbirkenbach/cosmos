@@ -1,0 +1,161 @@
+# Luba-Katanga translations for infinito-nexus.
+# Copyright (C) 2026 Kevin Veen-Birkenbach
+# This file is distributed under the licence of the repository that holds it.
+# Kevin Veen-Birkenbach <kevinveenbirkenbach@infinito.nexus>, 2026.
+# https://infinito.nexus
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: infinito-nexus VERSION\n"
+"Report-Msgid-Bugs-To: contact@infinito.nexus\n"
+"POT-Creation-Date: 2026-01-01 00:00+0000\n"
+"PO-Revision-Date: 2026-01-01 00:00+0000\n"
+"Last-Translator: Kevin Veen-Birkenbach <kevinveenbirkenbach@infinito.nexus>\n"
+"Language: lu\n"
+"Language-Team: Kevin Veen-Birkenbach <kevinveenbirkenbach@infinito.nexus>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+msgctxt "cosmos:stage_astronomical"
+msgid "Astronomical twilight"
+msgstr ""
+
+msgctxt "cosmos:stage_civil"
+msgid "Civil twilight"
+msgstr ""
+
+msgctxt "cosmos:settings_close"
+msgid "Close the cosmos settings"
+msgstr ""
+
+msgctxt "cosmos:note_off"
+msgid "Cosmos is off."
+msgstr ""
+
+msgctxt "cosmos:settings"
+msgid "Cosmos settings"
+msgstr ""
+
+msgctxt "cosmos:stage_day"
+msgid "Day"
+msgstr ""
+
+msgctxt "cosmos:compass_e"
+msgid "E"
+msgstr ""
+
+msgctxt "cosmos:orientation"
+msgid "Follow the phone: the sky turns with it"
+msgstr ""
+
+msgctxt "cosmos:forget"
+msgid "Forget the precise location and use the timezone"
+msgstr ""
+
+msgctxt "cosmos:stage_golden"
+msgid "Golden hour"
+msgstr ""
+
+msgctxt "cosmos:group_mode"
+msgid "Mode"
+msgstr ""
+
+msgctxt "cosmos:compass_n"
+msgid "N"
+msgstr ""
+
+msgctxt "cosmos:compass_ne"
+msgid "NE"
+msgstr ""
+
+msgctxt "cosmos:compass_nw"
+msgid "NW"
+msgstr ""
+
+msgctxt "cosmos:stage_nautical"
+msgid "Nautical twilight"
+msgstr ""
+
+msgctxt "cosmos:stage_night"
+msgid "Night"
+msgstr ""
+
+msgctxt "cosmos:group_place"
+msgid "Place and view"
+msgstr ""
+
+msgctxt "cosmos:compass_s"
+msgid "S"
+msgstr ""
+
+msgctxt "cosmos:compass_se"
+msgid "SE"
+msgstr ""
+
+msgctxt "cosmos:compass_sw"
+msgid "SW"
+msgstr ""
+
+msgctxt "cosmos:page_settings"
+msgid "Settings"
+msgstr ""
+
+msgctxt "cosmos:hint_hotkey"
+msgid "Shortcut for this panel"
+msgstr ""
+
+msgctxt "cosmos:mode_full"
+msgid "Show the full sky"
+msgstr ""
+
+msgctxt "cosmos:mode_colors"
+msgid "Show the sky colors only"
+msgstr ""
+
+msgctxt "cosmos:mode_off"
+msgid "Switch the cosmos off"
+msgstr ""
+
+msgctxt "cosmos:page_description"
+msgid "The live sky over you: sun, moon and stars at your place and time."
+msgstr ""
+
+msgctxt "cosmos:page_tagline"
+msgid "The sky over you, right now."
+msgstr ""
+
+msgctxt "cosmos:locate"
+msgid "Use the precise location of this device"
+msgstr ""
+
+msgctxt "cosmos:compass_w"
+msgid "W"
+msgstr ""
+
+msgctxt "cosmos:source_default"
+msgid "deployment default"
+msgstr ""
+
+msgctxt "cosmos:source_timezone"
+msgid "from the timezone"
+msgstr ""
+
+msgctxt "cosmos:source_gps"
+msgid "precise location"
+msgstr ""
+
+msgctxt "cosmos:source_attribute"
+msgid "set by the page"
+msgstr ""
+
+msgctxt "cosmos:note_covered"
+msgid "this page keeps its own background"
+msgstr ""
+
+msgctxt "cosmos:source_none"
+msgid "unknown place"
+msgstr ""
+

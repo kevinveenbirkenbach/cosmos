@@ -19,6 +19,17 @@ The contract for apps and pages that embed the library is [Embedding.md](https:/
 - **Shared off switch:** Mode and orientation hold across all apps of a deployment through one cookie on the parent domain.
 - **Light and strict:** One file, no build step, no inline script or style, one repaint a minute, nothing drawn inside frames.
 
+## Translation
+
+The English source of every interface string lives in `locale/cosmos.yml`, its translations in `locale/<code>/LC_MESSAGES/cosmos.po`, one catalog per language of core's `meta/languages.yml`. The catalogs come from the one shared translation stack of Infinito.Nexus core, the `web-svc-translate` gateway. From a core checkout:
+
+```bash
+make i18n-extract root=<cosmos checkout>/ansible/roles/web-app-cst-cosmos domain=cosmos
+make i18n-translate root=<cosmos checkout>/ansible/roles/web-app-cst-cosmos domain=cosmos gateway=<url from make infra-status>
+```
+
+`i18n-extract` merges `locale/cosmos.yml` into the catalogs; `i18n-translate` fills their empty entries through the gateway and never overwrites a hand-corrected one. The library still shows English until it reads the catalogs.
+
 ## Further resources
 
 - [Cosmos repository](https://github.com/kevinveenbirkenbach/cosmos), licensed under the [MIT License](https://github.com/kevinveenbirkenbach/cosmos/blob/main/LICENSE)

@@ -1,0 +1,35 @@
+page_description: "The live sky over you: sun, moon and stars at your place and time."
+page_tagline: The sky over you, right now.
+page_settings: Settings
+stage_night: Night
+stage_astronomical: Astronomical twilight
+stage_nautical: Nautical twilight
+stage_civil: Civil twilight
+stage_golden: Golden hour
+stage_day: Day
+source_attribute: set by the page
+source_gps: precise location
+source_timezone: from the timezone
+source_default: deployment default
+source_none: unknown place
+compass_n: N
+compass_ne: NE
+compass_e: E
+compass_se: SE
+compass_s: S
+compass_sw: SW
+compass_w: W
+compass_nw: NW
+note_off: Cosmos is off.
+note_covered: this page keeps its own background
+hint_hotkey: Shortcut for this panel
+settings: Cosmos settings
+settings_close: Close the cosmos settings
+group_mode: Mode
+group_place: Place and view
+mode_full: Show the full sky
+mode_colors: Show the sky colors only
+mode_off: Switch the cosmos off
+orientation: "Follow the phone: the sky turns with it"
+locate: Use the precise location of this device
+forget: Forget the precise location and use the timezone
