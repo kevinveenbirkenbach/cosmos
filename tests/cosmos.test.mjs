@@ -93,9 +93,13 @@ test("catalogue stars sit at their published places and culminate where geometry
   const low = cosmos.star(vega, upper + DAY * 180 / SIDEREAL_RATE, ...BERLIN);
   near(low.alt, 38.7837 - (90 - 52.5), 1, "Vega lower culmination altitude");
   angle(low.az, 0, 1, "Vega lower culmination azimuth");
-  const orion = cosmos.star(betelgeuse, culmination(88.7929, BERLIN[1], "2026-01-15T00:00:00Z"), ...BERLIN);
+  const transit = culmination(88.7929, BERLIN[1], "2026-01-15T00:00:00Z");
+  const orion = cosmos.star(betelgeuse, transit, ...BERLIN);
   near(orion.alt, 90 - 52.5 + 7.4069, 1, "Betelgeuse culmination altitude");
   angle(orion.az, 180, 1, "Betelgeuse culmination azimuth");
+  const under = cosmos.star(betelgeuse, transit + DAY * 180 / SIDEREAL_RATE, ...BERLIN);
+  near(under.alt, 7.4069 - (90 - 52.5), 1, "Betelgeuse lower culmination altitude");
+  angle(under.az, 0, 1, "Betelgeuse lower culmination azimuth");
 });
 
 test("timezones resolve to their tzdata places and hidden ones to the deployment default", () => {

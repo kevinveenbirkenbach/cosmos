@@ -38,6 +38,13 @@ const watchProblems = (page) => {
   });
   return problems;
 };
+const servePage = async (page, path, body, headers = {}) => {
+  const url = `${appBaseUrl}${path}`;
+  await page.route(url, (route) => route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", headers, body }));
+  return gotoOnion(page, url);
+};
+const paintsOf = (page) => page.evaluate(() => document.querySelector("cosmos-sky").paints);
+const COSMOS_PROPS = ["--cosmos-scheme", "--cosmos-sky-bottom", "--cosmos-sky-top", "--cosmos-stage", "--cosmos-sun-altitude", "--cosmos-text"];
 
 test.beforeEach(async ({ page }) => {
   expect(appBaseUrl, "APP_BASE_URL must be set").toBeTruthy();
@@ -208,13 +215,12 @@ test("inside a frame the sky runs colors only and draws no canvas", async ({ pag
         frame.src = location.href.split("#")[0];
         frame.addEventListener("load", () => {
           const inner = frame.contentDocument.querySelector("cosmos-sky");
-          const canvas = inner.shadowRoot.querySelector("canvas");
-          resolve({ mode: inner.dataset.mode, canvas: frame.contentWindow.getComputedStyle(canvas).display, paints: inner.paints });
+          resolve({ mode: inner.dataset.mode, canvas: Boolean(inner.shadowRoot.querySelector("canvas")), paints: inner.paints });
         });
         document.body.append(frame);
       })
   );
-  expect(mode).toEqual({ mode: "colors", canvas: "none", paints: 0 });
+  expect(mode).toEqual({ mode: "colors", canvas: false, paints: 0 });
 });
 
 test("screenshots at noon, dusk and night with the panel closed and open", async ({ page }, testInfo) => {
@@ -268,6 +274,240 @@ test("on a phone that gates motion behind a prompt the sky waits for a tap and a
   expect(await page.evaluate(() => document.querySelector("cosmos-sky").settings.orientation)).toBe("off");
   expect(await page.evaluate(() => window.__motionAsks), "no motion prompt on load").toBe(0);
   await context.close();
+});
+
+test("on a phone that prefers reduced motion the sky does not follow the orientation even with sensors allowed", async ({ browser }) => {
+  test.skip(!appBaseUrl.startsWith("https://"), "browsers expose motion sensors only to secure contexts; onion vhosts serve plain HTTP");
+  const context = await browser.newContext({
+    ...devices["Pixel 7"],
+    ignoreHTTPSErrors: true,
+    reducedMotion: "reduce",
+    permissions: ["accelerometer", "gyroscope", "magnetometer"],
+  });
+  const page = await context.newPage();
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await expect(sky(page)).toHaveAttribute("data-mode", "full");
+  expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), "the context emulates reduced motion").toBe(true);
+  await pin(page, { ...BERLIN, time: MOMENTS.night });
+  await page.waitForTimeout(resolveTimeout(1000));
+  expect(await page.evaluate(() => document.querySelector("cosmos-sky").settings.orientation)).toBe("off");
+  const before = await paintsOf(page);
+  await page.evaluate(() => {
+    const type = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
+    window.dispatchEvent(new DeviceOrientationEvent(type, { alpha: 0, beta: 120, gamma: 0, absolute: true }));
+  });
+  await page.waitForTimeout(resolveTimeout(500));
+  expect(await paintsOf(page), "a turned phone repaints nothing under reduced motion").toBe(before);
+  await context.close();
+});
+
+test("a cosmos-globe asked for 200 px measures at most 48 px", async ({ page }) => {
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await expect(sky(page)).toHaveAttribute("data-mode", "full");
+  await page.evaluate(() => {
+    const globe = document.createElement("cosmos-globe");
+    globe.id = "probe-globe";
+    globe.setAttribute("size", "200");
+    document.body.append(globe);
+  });
+  const box = await page.locator("#probe-globe").boundingBox();
+  expect(box, "the probe globe is laid out").toBeTruthy();
+  expect(box.width).toBeLessThanOrEqual(48);
+  expect(box.height).toBeLessThanOrEqual(48);
+});
+
+test("the panel's location button asks for the position exactly once while a plain load never asks", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__geolocationCalls = 0;
+    navigator.geolocation.getCurrentPosition = () => {
+      window.__geolocationCalls += 1;
+    };
+  });
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await expect(sky(page)).toHaveAttribute("data-mode", "full");
+  await page.waitForTimeout(resolveTimeout(1000));
+  expect(await page.evaluate(() => window.__geolocationCalls), "a plain load asks nothing").toBe(0);
+  await page.evaluate(() => window.cosmos.open());
+  await sky(page).locator('button[aria-label="Use the precise location of this device"]').click();
+  await expect.poll(() => page.evaluate(() => window.__geolocationCalls)).toBe(1);
+  await page.waitForTimeout(resolveTimeout(500));
+  expect(await page.evaluate(() => window.__geolocationCalls), "one tap asks once").toBe(1);
+});
+
+test("a data-cosmos-open opener gets a panel of labelled icon buttons in Tab order and the focus back on close", async ({ page }) => {
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await expect(sky(page)).toHaveAttribute("data-mode", "full");
+  await page.locator("[data-cosmos-open]").click();
+  expect(await panelOpen(page)).toBe(true);
+  const buttons = await page.evaluate(() =>
+    Array.from(document.querySelector("cosmos-sky").shadowRoot.querySelectorAll(".panel button")).map((button) => ({
+      title: button.getAttribute("title") || "",
+      label: button.getAttribute("aria-label") || "",
+      icon: Boolean(button.querySelector("svg")) && button.textContent.trim() === "",
+      hidden: button.hidden,
+    }))
+  );
+  expect(buttons.length, "the panel holds buttons").toBeGreaterThan(0);
+  for (const button of buttons) {
+    expect(button.title, "every button has a title").not.toBe("");
+    expect(button.label, "every button has an aria-label").not.toBe("");
+    expect(button.icon, `"${button.label}" is an icon button`).toBe(true);
+  }
+  const reachable = buttons.filter((button) => !button.hidden).map((button) => button.label);
+  const focused = () => page.evaluate(() => document.querySelector("cosmos-sky").shadowRoot.activeElement?.getAttribute("aria-label") ?? null);
+  await expect.poll(focused, { message: "opening focuses the current mode" }).toBe("Show the full sky");
+  await page.keyboard.press("Shift+Tab");
+  const visited = [await focused()];
+  for (let step = 1; step < reachable.length; step += 1) {
+    await page.keyboard.press("Tab");
+    visited.push(await focused());
+  }
+  expect(visited, "Tab walks every visible button in order").toEqual(reachable);
+  await page.keyboard.press("Escape");
+  expect(await panelOpen(page)).toBe(false);
+  await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.hasAttribute("data-cosmos-open"))), { message: "closing returns the focus to the opener" }).toBe(true);
+});
+
+test("the sky registers its colors and repaints with a new sun altitude once a minute", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-06-21T19:30:30Z") });
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await expect(sky(page)).toHaveAttribute("data-mode", "full");
+  await page.clock.pauseAt(new Date("2026-06-21T19:45:30Z"));
+  await pin(page, BERLIN);
+  const altitude = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--cosmos-sun-altitude").trim());
+  const before = { paints: await paintsOf(page), altitude: await altitude() };
+  await page.clock.runFor(60_000);
+  expect(await paintsOf(page), "a minute adds a paint").toBeGreaterThan(before.paints);
+  expect(await altitude(), "a minute moves the sun").not.toBe(before.altitude);
+  const registered = await page.evaluate(() =>
+    ["--cosmos-sky-top", "--cosmos-sky-bottom", "--cosmos-text"].map((name) => {
+      try {
+        CSS.registerProperty({ name, syntax: "<color>", inherits: true, initialValue: "black" });
+        return `${name} was free`;
+      } catch (error) {
+        return error.name;
+      }
+    })
+  );
+  expect(registered, "the colors are already registered").toEqual(["InvalidModificationError", "InvalidModificationError", "InvalidModificationError"]);
+});
+
+test("the sky paints at device pixel ratio 1 and never while the document is hidden", async ({ browser }) => {
+  const context = await browser.newContext({ ignoreHTTPSErrors: true, deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  await page.clock.install();
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await expect(sky(page)).toHaveAttribute("data-mode", "full");
+  await expect.poll(() => paintsOf(page)).toBeGreaterThan(0);
+  const canvas = await page.evaluate(() => {
+    const node = document.querySelector("cosmos-sky").shadowRoot.querySelector("canvas");
+    return { ratio: devicePixelRatio, width: node.width, height: node.height, innerWidth, innerHeight };
+  });
+  expect(canvas.ratio, "the context emulates a dense screen").toBe(2);
+  expect(canvas.width).toBe(canvas.innerWidth);
+  expect(canvas.height).toBe(canvas.innerHeight);
+  const hidden = await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    return document.querySelector("cosmos-sky").paints;
+  });
+  await page.clock.runFor(180_000);
+  expect(await paintsOf(page), "a hidden document gets no paint").toBe(hidden);
+  await context.close();
+});
+
+test("setting azimuth repaints the sky without replacing its stylesheets", async ({ page }) => {
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await expect(sky(page)).toHaveAttribute("data-mode", "full");
+  await pin(page, { ...BERLIN, time: MOMENTS.night });
+  const before = await page.evaluate(() => {
+    const element = document.querySelector("cosmos-sky");
+    window.__sheets = { document: [...document.adoptedStyleSheets], shadow: [...element.shadowRoot.adoptedStyleSheets] };
+    return element.paints;
+  });
+  await pin(page, { azimuth: "90" });
+  await expect.poll(() => paintsOf(page)).toBeGreaterThan(before);
+  const kept = await page.evaluate(() => {
+    const same = (was, now) => was.length === now.length && was.every((entry, index) => entry === now[index]);
+    return {
+      document: same(window.__sheets.document, document.adoptedStyleSheets),
+      shadow: same(window.__sheets.shadow, document.querySelector("cosmos-sky").shadowRoot.adoptedStyleSheets),
+    };
+  });
+  expect(kept).toEqual({ document: true, shadow: true });
+});
+
+test("a data-cosmos script tag mounts exactly one sky and mounts it again after the page replaces its body", async ({ page }) => {
+  await servePage(
+    page,
+    "/cosmos-probe/mount.html",
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Cosmos mount probe</title><script type="module" src="${appBaseUrl}/js/cosmos.js" data-cosmos='{}'></script></head><body><main>probe</main></body></html>`
+  );
+  const skies = () => page.evaluate(() => document.querySelectorAll("cosmos-sky").length);
+  await expect.poll(skies, { timeout: resolveTimeout(30_000) }).toBe(1);
+  await page.evaluate(() => {
+    const body = document.createElement("body");
+    body.append(document.createElement("main"));
+    document.body = body;
+  });
+  await expect.poll(() => page.evaluate(() => Boolean(document.body.querySelector(":scope > cosmos-sky")))).toBe(true);
+  await page.waitForTimeout(resolveTimeout(500));
+  expect(await skies(), "the new body holds exactly one sky").toBe(1);
+});
+
+test("a simulated day changes only data-cosmos attributes and --cosmos properties on the root", async ({ page }) => {
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await expect(sky(page)).toHaveAttribute("data-mode", "full");
+  await pin(page, BERLIN);
+  const day = await page.evaluate(() => {
+    const root = document.documentElement;
+    const element = document.querySelector("cosmos-sky");
+    const before = root.getAttributeNames();
+    const watch = new MutationObserver(() => null);
+    watch.observe(root, { attributes: true });
+    const props = new Set();
+    const start = Date.parse("2026-06-21T00:00:00Z");
+    for (let step = 0; step <= 96; step += 1) {
+      element.setAttribute("time", new Date(start + step * 900000).toISOString());
+      document.adoptedStyleSheets
+        .flatMap((sheet) => Array.from(sheet.cssRules))
+        .filter((rule) => rule.selectorText === ":root")
+        .flatMap((rule) => Array.from(rule.style))
+        .forEach((name) => props.add(name));
+    }
+    const changed = [...new Set(watch.takeRecords().map((record) => record.attributeName))].sort();
+    watch.disconnect();
+    return {
+      changed,
+      added: root.getAttributeNames().filter((name) => !before.includes(name)),
+      style: root.getAttribute("style"),
+      inline: root.style.length,
+      props: [...props].sort(),
+    };
+  });
+  expect(day.changed, "the day moved the stage mark").toContain("data-cosmos-stage");
+  expect(day.changed.filter((name) => !name.startsWith("data-cosmos-")), "only data-cosmos-* attributes change").toEqual([]);
+  expect(day.added.filter((name) => !name.startsWith("data-cosmos-")), "only data-cosmos-* attributes appear").toEqual([]);
+  expect(day.style, "cosmos leaves no style attribute on html").toBeNull();
+  expect(day.inline).toBe(0);
+  expect(day.props).toEqual(COSMOS_PROPS);
+});
+
+test("a page under a self-only CSP draws the sky without any violation", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener("securitypolicyviolation", (event) => window.__cspViolations.push(`${event.violatedDirective} ${event.blockedURI}`));
+  });
+  await servePage(
+    page,
+    "/cosmos-probe/csp.html",
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Cosmos CSP probe</title><script type="module" src="${appBaseUrl}/js/cosmos.js"></script></head><body><cosmos-sky></cosmos-sky></body></html>`,
+    { "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'" }
+  );
+  await expect(sky(page)).toHaveAttribute("data-mode", "full", { timeout: resolveTimeout(30_000) });
+  await expect.poll(() => paintsOf(page)).toBeGreaterThan(0);
+  await page.waitForTimeout(resolveTimeout(500));
+  expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
 });
 
 test("guest: public-landing → auth chain → never authenticated", async ({ page }) => {

@@ -179,16 +179,16 @@ flowchart TD
 
 ### Repository
 
-- [ ] `LICENSE` holds the MIT licence, and `NOTICE.md` names the licence of
+- [x] `LICENSE` holds the MIT licence, and `NOTICE.md` names the licence of
       every vendored or data file.
-- [ ] No pkgmgr dependency declaration names cosmos: core and every other
+- [x] No pkgmgr dependency declaration names cosmos: core and every other
       repository receive it only through the inventory-declared source.
-- [ ] `ansible/roles/web-app-cst-cosmos/` is the role: `README.md`,
+- [x] `ansible/roles/web-app-cst-cosmos/` is the role: `README.md`,
       `meta/main.yml`, `meta/info.yml`, `meta/services.yml`,
       `meta/domains.yml`, `meta/license.yml`, `vars/main.yml` with
       `application_id: web-app-cst-cosmos`, `tasks/main.yml`, `templates/` and
       `files/`.
-- [ ] `docs/requirements/001-cosmos.md` is this file.
+- [x] `docs/requirements/001-cosmos.md` is this file.
 
 ### Library
 
@@ -206,7 +206,7 @@ flowchart TD
       `--cosmos-scheme`, `--cosmos-stage` and `--cosmos-sun-altitude` on
       `:root`, registers the colors with `@property`, and updates them at least
       once a minute.
-- [ ] `--cosmos-text` keeps a contrast of at least 4.5:1 against
+- [x] `--cosmos-text` keeps a contrast of at least 4.5:1 against
       `--cosmos-sky-top` at every minute of a day at 0° N 0° E, at
       52.5° N 13.4° E and at 69.6° N 18.9° E, and against
       `--cosmos-sky-bottom` too whenever `<html>` carries
@@ -214,12 +214,12 @@ flowchart TD
       between -3° and +5°: there no single text color reaches 4.5:1 on both
       the bright horizon and the dark upper sky (design chair core-bd
       requires own text surfaces in that window, 2026-11-12).
-- [ ] Sun and moon positions match published reference values within 1° for
+- [x] Sun and moon positions match published reference values within 1° for
       at least six fixed instants.
-- [ ] At least 500 catalogue stars brighter than magnitude 4.5 are drawn;
+- [x] At least 500 catalogue stars brighter than magnitude 4.5 are drawn;
       Vega and Betelgeuse match reference altitude and azimuth over Berlin
       within 1° at two fixed instants.
-- [ ] The timezone `Europe/Berlin` resolves within 0.5° of 52.5° N 13.4° E,
+- [x] The timezone `Europe/Berlin` resolves within 0.5° of 52.5° N 13.4° E,
       the alias `Asia/Calcutta` resolves, and `UTC` and `Etc/GMT` resolve to
       the configured deployment default.
 - [ ] A page load under the geolocation permission state `prompt` never calls
@@ -257,7 +257,7 @@ flowchart TD
 - [ ] With `azimuth` set, `<cosmos-sky>` faces that direction at the given
       `altitude` and `fov`, shows the compass labels, wins over the phone
       orientation, and repaints on a change without rebuilding its stylesheet.
-- [ ] With `sky-top` and `sky-bottom` set, the gradient and `--cosmos-sky-*`
+- [x] With `sky-top` and `sky-bottom` set, the gradient and `--cosmos-sky-*`
       take those colors, the text keeps 4.5:1 against the top, stars and
       stage follow the sun, and a malformed color falls back to the palette.
 - [ ] Inside an iframe the element runs in `colors` mode and creates no canvas.
@@ -269,13 +269,14 @@ flowchart TD
 - [ ] After a simulated day no property outside `--cosmos-*` and no attribute
       outside `data-cosmos-*` changed on `<html>`, which carries no `style`
       attribute from cosmos.
-- [ ] `cosmos.js` holds no audio code: no `AudioContext`, no `<audio>`
+- [x] `cosmos.js` holds no audio code: no `AudioContext`, no `<audio>`
       element, no audio URL; no file of the repository draws the agent graph.
 
 ### Role
 
-- [ ] An inventory group `web-app-cst-cosmos` with `custom: true` and a
-      `source` pinned to a tag makes core's `make roles-pull` place the role.
+- [ ] An inventory group `web-app-cst-cosmos` and core's
+      `meta/custom_roles.yml` entry pinned to a tag and its commit make
+      core's `make roles-pull` place the role.
 - [ ] Every core role lint passes on the placed role.
 - [ ] A deploy publishes the library and its assets into
       `lookup('cdn', 'web-app-cst-cosmos').role.release` and serves the
@@ -292,7 +293,7 @@ flowchart TD
 
 ### Integration
 
-- [ ] `Embedding.md`, linked from the README, documents the contract: the
+- [x] `Embedding.md`, linked from the README, documents the contract: the
       head injection line, the `data-cosmos` keys, the element and its
       attributes, the properties, the menu hooks, and that an app must clear
       both `html` and `body` to show the stars.
@@ -305,12 +306,12 @@ flowchart TD
 ### Tests
 
 - **Unit** (`node --test`)
-  - [ ] Sun, moon, stars and globe against reference values.
-  - [ ] Contrast over a day.
-  - [ ] Timezone table, aliases and deployment default.
-  - [ ] Orientation mapping and view steering by attributes.
-  - [ ] Custom sky colors and their fallback.
-  - [ ] Hotkey matcher, attribute parsing, settings cookie codec.
+  - [x] Sun, moon, stars and globe against reference values.
+  - [x] Contrast over a day.
+  - [x] Timezone table, aliases and deployment default.
+  - [x] Orientation mapping and view steering by attributes.
+  - [x] Custom sky colors and their fallback.
+  - [x] Hotkey matcher, attribute parsing, settings cookie codec.
 - **Integration**
   - [ ] Core's `make roles-pull` places the role and its lints pass.
   - [ ] A deploy serves `cosmos.js` same-origin under `/_infinito/cdn/` on an

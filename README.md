@@ -25,16 +25,14 @@ The library is served with `Access-Control-Allow-Origin: *`, so any site can loa
 
 ## Infinito.Nexus
 
-[ansible/roles/web-app-cst-cosmos/](./ansible/roles/web-app-cst-cosmos/) is a custom role: it serves the standalone cosmos page and publishes the library on the CDN for every designed app. Put the host into the group `web-app-cst-cosmos`, declare the source in the inventory and place the role with `make roles-pull inventory=<inventory>`:
+[ansible/roles/web-app-cst-cosmos/](./ansible/roles/web-app-cst-cosmos/) is a custom role: it serves the standalone cosmos page and publishes the library on the CDN for every designed app. Core pins it in its `meta/custom_roles.yml` to a release tag and that tag's commit; put the host into the group `web-app-cst-cosmos` and place the role with `make roles-pull inventory=<inventory>`:
 
 ```yaml
-applications:
-  web-app-cst-cosmos:
-    custom: true
-    source:
-      url: https://github.com/kevinveenbirkenbach/cosmos.git
-      version: v0.1.0
-      path: ansible/roles/web-app-cst-cosmos
+web-app-cst-cosmos:
+  url: https://github.com/kevinveenbirkenbach/cosmos.git
+  version: <release tag>
+  commit: <40-hex commit the tag resolves to>
+  path: ansible/roles/web-app-cst-cosmos
 ```
 
 ## Development

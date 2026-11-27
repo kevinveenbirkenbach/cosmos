@@ -493,8 +493,6 @@ export class CosmosSky extends Base {
     super();
     this.#root = this.attachShadow({mode: "open"});
     this.#root.adoptedStyleSheets = [sheet(SKY_CSS)];
-    this.#canvas = element("canvas", {"aria-hidden": "true"});
-    this.#root.append(this.#canvas);
   }
 
   get paints() {
@@ -791,7 +789,7 @@ export class CosmosSky extends Base {
   }
 
   #draw(ms, where, look) {
-    const canvas = this.#canvas;
+    const canvas = this.#canvas ??= this.#root.appendChild(element("canvas", {"aria-hidden": "true"}));
     const paint = canvas.getContext("2d");
     if (!paint) {
       return;
