@@ -367,8 +367,16 @@ function keepPlace(value) {
   }
 }
 
+function create(tag) {
+  const Defined = globalThis.customElements?.get(tag);
+  if (Defined) {
+    return new Defined();
+  }
+  return tag === "svg" || tag === "path" ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+}
+
 function element(tag, attributes = {}, ...children) {
-  const node = tag === "svg" || tag === "path" ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  const node = create(tag);
   for (const [name, value] of Object.entries(attributes)) {
     node.setAttribute(name, value);
   }
@@ -1016,11 +1024,8 @@ function mount() {
     if (!document.body || document.querySelector("cosmos-sky")) {
       return;
     }
-    const sky = document.createElement("cosmos-sky");
+    const sky = element("cosmos-sky", skyAttributes(config));
     sky.fallback = home(config);
-    for (const [name, value] of Object.entries(skyAttributes(config))) {
-      sky.setAttribute(name, value);
-    }
     document.body.prepend(sky);
   };
   const bodyWatch = new MutationObserver(attach);
