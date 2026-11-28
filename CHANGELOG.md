@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.1] - 2026-11-28
+
+Fixed:
+
+- Sky: starts on Jellyfin and other pages with a legacy element polyfill
+- Sky: no longer throws *this.refresh is not a function* on such pages
+- Globe: the panel globe survives the same polyfill
+- Tests: a mount test covers a page with a legacy polyfill
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): Jellyfin compatibility
+
 ## [0.5.0] - 2026-11-27
 
 Added:
