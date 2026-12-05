@@ -1,16 +1,16 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {home} from "./astro.js?v=85c587b3bbc1";
-import {element, skyElement} from "./dom.js?v=e87dc76cf41b";
-import {CosmosGlobe} from "./globe.js?v=567c6e476a1f";
-import {parseHotkey, pressed, skyAttributes, typing} from "./prefs.js?v=6d16632145ab";
-import {CosmosSky} from "./sky.js?v=7ef0e2f6ddd6";
+import {element, skyElement} from "./dom.js?v=be8951c69dd8";
+import {CosmosGlobe} from "./globe.js?v=2a5ee6534d9a";
+import {parseHotkey, pressed, skyAttributes, typing} from "./prefs.js?v=7648e992a355";
+import {CosmosSky} from "./sky.js?v=ae4f752780b3";
 export {DATA} from "./data.js?v=ba39b1a4bccc";
 export {julian, sidereal, horizontal, sun, moon, star, subsolar, hex, mix, css, luminance, contrast, skyAt, stage, starlight, textFor, tones, zonePlace, home, landAt, globePoint, daylight} from "./astro.js?v=85c587b3bbc1";
-export {skyAttributes, parseHotkey, pressed, typing, readPrefs, prefsCookie} from "./prefs.js?v=6d16632145ab";
-export {pose, skyView, dragView, zoomView, lens, place} from "./view.js?v=bea3923a9449";
-export {transparent} from "./dom.js?v=e87dc76cf41b";
-export {CosmosSky} from "./sky.js?v=7ef0e2f6ddd6";
-export {CosmosGlobe} from "./globe.js?v=567c6e476a1f";
+export {skyAttributes, parseHotkey, pressed, typing, readPrefs, prefsCookie} from "./prefs.js?v=7648e992a355";
+export {pose, skyView, dragView, zoomView, lens, place} from "./view.js?v=629d64873168";
+export {transparent} from "./dom.js?v=be8951c69dd8";
+export {CosmosSky} from "./sky.js?v=ae4f752780b3";
+export {CosmosGlobe} from "./globe.js?v=2a5ee6534d9a";
 
 function mount() {
   const script = document.querySelector("script[data-cosmos]");

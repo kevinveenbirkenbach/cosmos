@@ -1,0 +1,73 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {DATA} from "../ansible/roles/web-app-cst-cosmos/files/javascript/data.js";
+import {NAMES} from "../ansible/roles/web-app-cst-cosmos/files/javascript/names.js";
+import * as card from "../ansible/roles/web-app-cst-cosmos/files/javascript/card.js";
+import {prefsCookie, readPrefs} from "../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
+
+const row = (name) => NAMES.find(([candidate]) => candidate === name);
+
+test("names.js holds one row per catalogue star, in its order", () => {
+  assert.equal(NAMES.length, DATA.stars.length);
+  const sirius = NAMES.findIndex(([name]) => name === "Sirius");
+  assert.equal(DATA.stars[sirius][2], Math.min(...DATA.stars.map(([, , mag]) => mag)));
+});
+
+test("IAU names come with Greek-letter Bayer designations, unnamed stars keep theirs", () => {
+  const [, designation, con, type, , , item] = row("Betelgeuse");
+  assert.equal(designation, "α Ori");
+  assert.equal(con, "Ori");
+  assert.match(type, /^M/);
+  assert.match(item, /^Q\d+$/);
+  const unnamed = NAMES.filter(([name]) => !name);
+  assert.ok(unnamed.length > 0);
+  assert.ok(unnamed.some(([, label]) => /^[α-ω][¹²³⁴⁵⁶⁷⁸⁹]* [A-Z][A-Za-z]{2}$/.test(label)));
+  assert.ok(unnamed.every(([, label]) => /^([α-ω][¹²³⁴⁵⁶⁷⁸⁹]*|\d+) [A-Z][A-Za-z]{2}$|^HR \d+$/.test(label)), "every unnamed star has a Bayer, Flamsteed or HR label");
+});
+
+test("a click picks the nearest drawn star within 16 px, a touch within 24, the keyboard any", () => {
+  const points = [{index: 1, x: 100, y: 100}, {index: 2, x: 120, y: 100}];
+  assert.equal(card.nearest(points, 104, 100, card.reach("mouse")).index, 1);
+  assert.equal(card.nearest(points, 116, 100, card.reach("mouse")).index, 2);
+  assert.equal(card.nearest(points, 100, 120, card.reach("mouse")), null);
+  assert.equal(card.nearest(points, 100, 120, card.reach("touch")).index, 1);
+  assert.equal(card.nearest(points, 100, 140, card.reach("touch")), null);
+  assert.equal(card.nearest(points, 900, 900, card.reach("keyboard")).index, 2);
+  assert.equal(card.reach(""), card.reach("mouse"));
+  assert.equal(card.nearest([], 0, 0, card.reach("keyboard")), null);
+});
+
+test("distances round to two significant digits and need a parallax of 0.010 arcseconds", () => {
+  assert.equal(card.lightYears(row("Sirius")[5]), 8.7);
+  assert.equal(card.lightYears(0.01), 330);
+  assert.equal(card.lightYears(0.005), null);
+  assert.equal(card.lightYears(null), null);
+  assert.equal(card.lightYears(row("Betelgeuse")[5]), null);
+});
+
+test("the article link follows the page language and falls back to English", () => {
+  assert.equal(card.language("de-DE"), "de");
+  assert.equal(card.language("PT-br"), "pt");
+  assert.equal(card.language(""), "en");
+  assert.equal(card.language("x-pig-latin"), "en");
+  assert.equal(card.articleLink("de", "Q12124"), "https://www.wikidata.org/wiki/Special:GoToLinkedPage/dewiki/Q12124");
+});
+
+test("label mode and live summary round-trip through the preference cookie, unknown values drop", () => {
+  const cookie = prefsCookie({labels: "always", wiki: "on"}, "", false).split(";")[0];
+  assert.deepEqual(readPrefs(cookie), {labels: "always", wiki: "on"});
+  assert.deepEqual(readPrefs(prefsCookie({labels: "sometimes", wiki: "yes"}, "", false).split(";")[0]), {});
+  assert.deepEqual(readPrefs("cosmos=labels=click&wiki=off&mode=full"), {mode: "full", labels: "click", wiki: "off"});
+});
+
+test("always names only named stars of magnitude 2.5 or brighter; a pick is always named", () => {
+  const names = [["Sirius", "α CMa"], ["", "β Ori"], ["Faint", "γ X"]];
+  const bright = {index: 0, mag: -1.5};
+  const unnamed = {index: 1, mag: 0.2};
+  const faint = {index: 2, mag: 3.0};
+  assert.equal(card.labelled(bright, names, true, null), true);
+  assert.equal(card.labelled(unnamed, names, true, null), false);
+  assert.equal(card.labelled(faint, names, true, null), false);
+  assert.equal(card.labelled(bright, names, false, null), false);
+  assert.equal(card.labelled(faint, names, false, 2), true);
+});

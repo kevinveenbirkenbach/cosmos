@@ -90,9 +90,10 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, width, hei
     paint.fillRect(0, 0, width, height);
   }
   const shine = starlight(light.alt);
+  const points = [];
   if (shine > 0) {
     paint.fillStyle = "#ffffff";
-    for (const entry of DATA.stars) {
+    for (const [index, entry] of DATA.stars.entries()) {
       const spot = star(entry, ms, where.latitude, where.longitude);
       if (!bare && spot.alt <= 0.5) {
         continue;
@@ -103,6 +104,7 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, width, hei
         paint.beginPath();
         paint.arc(point.x, point.y, clamp(1.9 - 0.32 * spot.mag, 0.45, 2.6), 0, Math.PI * 2);
         paint.fill();
+        points.push({index, x: point.x, y: point.y, mag: spot.mag});
       }
     }
     paint.globalAlpha = 1;
@@ -140,6 +142,7 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, width, hei
       }
     });
   }
+  return points;
 }
 
 export function paintGround(paint, sight, low, look) {

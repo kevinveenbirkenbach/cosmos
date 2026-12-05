@@ -14,12 +14,16 @@ a picture and a link, so that the background becomes a sky I can learn from.
    Yale Bright Star Catalogue already used (public domain), written with the
    Greek letter and the constellation abbreviation, e.g. `α Ori`. Rejected:
    Bayer designations only, because the well-known names are the point.
-2. **Data**: `tools/data.py` adds the name, the constellation, the spectral
-   type, the B-V colour index, the parallax and the Wikidata item of each
-   star to the `DATA` line; the IAU list is fetched with a pinned sha256 like
-   the star and land sources. The Wikidata items come from one SPARQL query by
-   HR number, written to `tools/wikidata-hr.json` and committed, so the
-   build stays reproducible without the query service.
+2. **Data**: `tools/data.py` writes the name, the designation, the
+   constellation, the spectral type, the B-V colour index, the parallax and
+   the Wikidata item of each star into a separate module `names.js`, aligned
+   with `DATA.stars` by index; the IAU list is fetched with a pinned sha256
+   like the star and land sources. The Wikidata items come from one SPARQL
+   query by HR number, written to `tools/wikidata-hr.json` and committed, so
+   the build stays reproducible without the query service. `names.js` is
+   imported only once labels are `always` or explore mode starts, so a page
+   that never shows a name loads not one byte more. Rejected: the facts in
+   the `DATA` line, because every page would load them.
 3. **Label mode**: a `labels` setting with `never` (default), `click` and
    `always`, stored in the `cosmos` cookie and offered in the panel.
    `always` writes the proper name of every visible star of magnitude 2.5
@@ -39,10 +43,11 @@ a picture and a link, so that the background becomes a sky I can learn from.
    is offline.
 6. **Live summary**: the setting `wiki` (`off` by default) lets the card
    fetch the article summary and its thumbnail from the Wikipedia REST API
-   of the page language on the click, and only then. The fetch sends the
-   article title only, never the place. Core needs a CSP entry
-   (`connect-src` and `img-src` for `*.wikipedia.org` and
-   `upload.wikimedia.org`) for pages that allow it; that entry ships as a
+   of the page language on the click, and only then: first the article
+   title from the star's Wikidata item, then the summary. The fetches send
+   the item and the title only, never the place. Core needs a CSP entry
+   (`connect-src` for `www.wikidata.org` and `*.wikipedia.org`, `img-src`
+   for `upload.wikimedia.org`) for pages that allow it; that entry ships as a
    patch to the core owner, not in this repository. Rejected: an always-on
    fetch, because it calls out on every click without consent; summaries and
    pictures bundled at build time, because of picture licences and size.
@@ -103,14 +108,17 @@ flowchart TD
 
 - [ ] A click within 16 px of Sirius's drawn centre opens a card titled
   `Sirius`; a click 40 px away from every star opens none.
-- [ ] The card of Betelgeuse shows its distance marked as approximate; a star
-  with parallax below 0.010 arcseconds shows no distance.
+- [ ] The card of Sirius shows its distance as about 8.7 light years, marked
+  as approximate; Betelgeuse, whose catalogue parallax is 0.005 arcseconds,
+  shows no distance.
 - [ ] On a page with `lang="de"` the card links to
   `https://www.wikidata.org/wiki/Special:GoToLinkedPage/dewiki/<item>`.
 - [ ] With `wiki=off`, opening a card issues no network request.
-- [ ] With `wiki=on`, opening a card issues requests only to the page
-  language's `wikipedia.org` and to `upload.wikimedia.org`, and the request
-  carries no latitude or longitude.
+- [ ] With `wiki=on`, opening a card issues requests only to
+  `www.wikidata.org`, the page language's `wikipedia.org` and
+  `upload.wikimedia.org`, and no request carries a latitude or longitude.
+- [ ] With `labels=never` and explore never started, no `names.js` request
+  is made.
 - [ ] The card is reachable and closable by keyboard and has an accessible
   name.
 

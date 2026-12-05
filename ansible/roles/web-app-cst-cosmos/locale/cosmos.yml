@@ -38,3 +38,16 @@ explore: "Explore the sky: look around in every direction"
 explore_leave: Leave the sky
 horizon: Show the horizon and the ground
 hint_explore: Shortcut to explore the sky
+group_names: Star names
+names_never: Never write star names
+names_click: Name a star when I click it while exploring
+names_always: Write the names of the brightest stars
+wiki: Load a summary and a picture from Wikipedia when a star card opens
+card_close: Close the star card
+card_designation: Designation
+card_constellation: Constellation
+card_magnitude: Magnitude
+card_spectral: Spectral type
+card_distance: Distance
+card_distance_value: "about {distance} light years"
+card_link: Read more on Wikipedia

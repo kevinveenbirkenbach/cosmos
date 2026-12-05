@@ -3,7 +3,7 @@ import hashlib
 import pathlib
 import re
 
-SPECIFIER = re.compile(r'from "\./([a-z]+\.js)(?:\?v=[0-9a-f]+)?"')
+SPECIFIER = re.compile(r'(from |import\()"\./([a-z]+\.js)(?:\?v=[0-9a-f]+)?"')
 ROUNDS = 32
 
 
@@ -17,7 +17,7 @@ def pin(directory):
         changed = False
         for module in modules:
             text = module.read_text(encoding="utf-8")
-            pinned = SPECIFIER.sub(lambda match: f'from "./{match.group(1)}?v={digest(directory / match.group(1))}"', text)
+            pinned = SPECIFIER.sub(lambda match: f'{match.group(1)}"./{match.group(2)}?v={digest(directory / match.group(2))}"', text)
             if pinned != text:
                 module.write_text(pinned, encoding="utf-8")
                 changed = True

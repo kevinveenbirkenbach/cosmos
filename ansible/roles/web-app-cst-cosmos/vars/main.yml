@@ -4,11 +4,13 @@ domain: "{{ lookup('domain', application_id) }}"
 COSMOS_MODULES:
   - {src: cosmos.mjs, dest: cosmos.js}
   - {src: astro.js, dest: astro.js}
+  - {src: card.js, dest: card.js}
   - {src: data.js, dest: data.js}
   - {src: dom.js, dest: dom.js}
   - {src: explore.js, dest: explore.js}
   - {src: globe.js, dest: globe.js}
   - {src: math.js, dest: math.js}
+  - {src: names.js, dest: names.js}
   - {src: prefs.js, dest: prefs.js}
   - {src: sky.js, dest: sky.js}
   - {src: view.js, dest: view.js}

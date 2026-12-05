@@ -7,6 +7,8 @@ export const COOKIE = "cosmos";
 export const PLACE_KEY = "cosmos-place";
 export const MODES = ["full", "colors", "off"];
 export const SWITCHES = ["on", "off"];
+export const LABELS = ["never", "click", "always"];
+export const PREFS = {mode: MODES, orientation: SWITCHES, horizon: SWITCHES, labels: LABELS, wiki: SWITCHES};
 
 export function skyAttributes(config) {
   const attributes = {};
@@ -42,11 +44,8 @@ export function readPrefs(cookie) {
   const raw = String(cookie || "").split(/;\s*/).find((part) => part.startsWith(`${COOKIE}=`));
   const params = new URLSearchParams(raw ? raw.slice(COOKIE.length + 1) : "");
   const prefs = {};
-  if (MODES.includes(params.get("mode"))) {
-    prefs.mode = params.get("mode");
-  }
-  for (const name of ["orientation", "horizon"]) {
-    if (SWITCHES.includes(params.get(name))) {
+  for (const [name, allowed] of Object.entries(PREFS)) {
+    if (allowed.includes(params.get(name))) {
       prefs[name] = params.get(name);
     }
   }
@@ -55,11 +54,8 @@ export function readPrefs(cookie) {
 
 export function prefsCookie(prefs, domain, secure) {
   const params = new URLSearchParams();
-  if (MODES.includes(prefs.mode)) {
-    params.set("mode", prefs.mode);
-  }
-  for (const name of ["orientation", "horizon"]) {
-    if (SWITCHES.includes(prefs[name])) {
+  for (const [name, allowed] of Object.entries(PREFS)) {
+    if (allowed.includes(prefs[name])) {
       params.set(name, prefs[name]);
     }
   }

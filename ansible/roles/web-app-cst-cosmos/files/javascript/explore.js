@@ -1,5 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {EXPLORE, dragView, zoomView} from "./view.js?v=bea3923a9449";
+import {TAP} from "./card.js?v=8bd27a5c18de";
+import {EXPLORE, dragView, zoomView} from "./view.js?v=629d64873168";
 
 const TURNS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
 
@@ -8,6 +9,7 @@ export class Explorer {
   #host;
   #hooks;
   #pointers = new Map();
+  #tap = null;
 
   constructor(host, start, hooks) {
     this.#host = host;
@@ -41,17 +43,21 @@ export class Explorer {
   }
 
   #down = (event) => {
-    if (event.composedPath()[0]?.closest?.("button")) {
+    if (event.composedPath()[0]?.closest?.("button, .card")) {
       return;
     }
     this.#host.setPointerCapture?.(event.pointerId);
     this.#pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
+    this.#tap = this.#pointers.size === 1 ? {id: event.pointerId, x: event.clientX, y: event.clientY} : null;
   };
 
   #move = (event) => {
     const last = this.#pointers.get(event.pointerId);
     if (!last) {
       return;
+    }
+    if (this.#tap && Math.hypot(event.clientX - this.#tap.x, event.clientY - this.#tap.y) > TAP) {
+      this.#tap = null;
     }
     const spread = () => [...this.#pointers.values()].reduce((first, point) => Math.hypot(point.x - first.x, point.y - first.y));
     if (this.#pointers.size === 2) {
@@ -69,6 +75,10 @@ export class Explorer {
 
   #up = (event) => {
     this.#pointers.delete(event.pointerId);
+    if (event.type === "pointerup" && this.#tap?.id === event.pointerId) {
+      this.#hooks.tap(event.clientX, event.clientY, event.pointerType);
+    }
+    this.#tap = null;
   };
 
   #wheel = (event) => {
@@ -86,6 +96,11 @@ export class Explorer {
       event.preventDefault();
       const [right, up] = TURNS[event.key];
       this.#turn(dragView(this.view, -right * EXPLORE.step, up * EXPLORE.step, 1, this.#hooks.horizon()));
+      return;
+    }
+    if (event.key === "Enter" && event.composedPath()[0] === this.#host) {
+      event.preventDefault();
+      this.#hooks.tap(window.innerWidth / 2, window.innerHeight * this.view.anchor, "keyboard");
       return;
     }
     if (event.key === "+" || event.key === "-") {

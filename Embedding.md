@@ -30,7 +30,7 @@ Other pages load the public build, which every origin may fetch, and place the e
 
 | Element | Attributes |
 | --- | --- |
-| `<cosmos-sky>` | `latitude`, `longitude` (pin the place), `time` (an ISO instant that freezes the sky), `mode` (`full`, `colors`, `off`; the user's choice wins), `hotkey`, `explore-hotkey` (replaces `alt+shift+x`), `horizon` (`on`, `off`; the user's choice wins), `cookie-domain`, `azimuth`, `altitude`, `fov` (steer the view in degrees; while `azimuth` is set they win over the default view and the phone), `sky-top`, `sky-bottom` (`#rrggbb`, both set: custom sky colors, stars and stage still follow the sun) |
+| `<cosmos-sky>` | `latitude`, `longitude` (pin the place), `time` (an ISO instant that freezes the sky), `mode` (`full`, `colors`, `off`; the user's choice wins), `hotkey`, `explore-hotkey` (replaces `alt+shift+x`), `horizon` (`on`, `off`; the user's choice wins), `labels` (`never`, `click`, `always`; the user's choice wins), `wiki` (`on`, `off`; the user's choice wins), `cookie-domain`, `azimuth`, `altitude`, `fov` (steer the view in degrees; while `azimuth` is set they win over the default view and the phone), `sky-top`, `sky-bottom` (`#rrggbb`, both set: custom sky colors, stars and stage still follow the sun) |
 | `<cosmos-globe>` | `size` in px, at most 48; a menu icon that opens the settings |
 
 Inside a frame, such as an app opened in the dashboard, the sky runs `colors` only and draws nothing.
@@ -66,10 +66,16 @@ Cosmos checks on every `refresh()`, at the latest once a minute; an app that cle
 
 - Any element with `data-cosmos-open` opens the settings on click.
 - `<cosmos-globe>` opens them on click, Enter or Space.
-- `window.cosmos.open()`, `close()`, `toggle()`, `refresh()`, `explore()`, `leave()`; `window.cosmos.settings` reads `{mode, orientation, horizon, place, open, explore}` and takes `{mode, orientation, horizon}`.
+- `window.cosmos.open()`, `close()`, `toggle()`, `refresh()`, `explore()`, `leave()`; `window.cosmos.settings` reads `{mode, orientation, horizon, labels, wiki, place, open, explore}` and takes `{mode, orientation, horizon, labels, wiki}`.
 - `cosmos:open`, `cosmos:close` and `cosmos:change` fire on `document`.
 - A page opened with `#cosmos` shows the settings, with `#cosmos-explore` the explore mode.
 
 ## Explore
 
 Explore brings the sky in front of the page: the page fades out and takes no click until `Esc`, the close button or `window.cosmos.leave()`. Drag or the arrow keys turn the view, the wheel, a pinch or `+`/`-` zoom between 20 and 180 degrees. With the horizon `off` the ground disappears, everything below it shows dimmed and the view turns down to the nadir. Without explore the sky stays behind the page and never takes the pointer.
+
+## Star names
+
+`labels` sets how stars are named: `never` (default) writes no name, `click` names the star picked in explore mode, `always` writes the IAU name of every visible star of magnitude 2.5 or brighter. A click or tap in explore mode picks the star drawn nearest to the pointer, within 16 CSS pixels for a mouse and 24 for a touch; `Enter` on the sky picks the star nearest to the centre. The pick opens a card with the name, designation, constellation, magnitude, spectral type and, for a parallax of at least 0.010 arcseconds, the approximate distance, plus a link to the Wikipedia article in the page language (`<html lang>`). `Esc` closes the card first, then leaves explore.
+
+The names and facts ship as `names.js` next to `cosmos.js`, loaded only once labels are `always` or explore starts. All of it works offline. With `wiki` `on` (default `off`) the card also fetches the article summary and its picture at click time from `www.wikidata.org`, `<lang>.wikipedia.org` and `upload.wikimedia.org`, without cookies, referrer or place. A page that allows this needs those hosts in its Content Security Policy: `connect-src https://www.wikidata.org https://*.wikipedia.org` and `img-src https://upload.wikimedia.org`.

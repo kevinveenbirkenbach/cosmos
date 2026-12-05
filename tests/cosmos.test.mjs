@@ -224,8 +224,9 @@ test("a page steers the view by attributes, else it faces the equator or follows
 });
 
 test("the library is strict-CSP modules importing only their own siblings, without audio, agent graph or foreign theme writes", () => {
-  const imports = [...source.matchAll(/^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm)].map((match) => match[1]);
+  const imports = [...source.matchAll(/^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\bimport\("([^"]+)"\)/gm)].map((match) => (match[1] ? match[1] : match[2]));
   assert.ok(imports.length > 0);
+  assert.deepEqual([...source.matchAll(/\bimport\(\s*([^)]*)\)/g)].map((match) => match[1].replace(/\?v=\w+/, "")), ['"./names.js"']);
   for (const target of imports) {
     const [, name, version] = target.match(/^\.\/([a-z]+\.js)\?v=([0-9a-f]{12})$/) ?? [];
     assert.ok(name, `${target} is no pinned sibling module`);
@@ -233,7 +234,7 @@ test("the library is strict-CSP modules importing only their own siblings, witho
     const hash = createHash("sha256").update(readFileSync(new URL(name, LIBRARY))).digest("hex").slice(0, 12);
     assert.equal(version, hash, `${target} is stale: run python3 tools/pin.py ansible/roles/web-app-cst-cosmos/files/javascript, else a cached old ${name} meets the new library`);
   }
-  assert.doesNotMatch(source, /\bimport\s*\(|^\s*import\s+["']/m);
+  assert.doesNotMatch(source, /^\s*import\s+["']/m);
   assert.doesNotMatch(source, /AudioContext|<audio|new Audio\(|\.mp3|\.ogg/);
   assert.doesNotMatch(source, /ForceGraph|3d-force-graph/);
   assert.doesNotMatch(source, /innerHTML|insertAdjacentHTML|setAttribute\("style"|<style/);
