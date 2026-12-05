@@ -1,0 +1,82 @@
+# 004 - CI Gate
+
+## User Story
+
+As the maintainer of cosmos, I want every pull request checked by the unit
+tests and by Quality, and merged on its own once those checks are green, so
+that dependency bumps and reviewed changes land without me pressing a button
+and nothing unchecked reaches Core, Skills or Security.
+
+## Decisions (operator-confirmed 2026-12-05; do not re-litigate)
+
+1. **Checks**: `.github/workflows/ci.yml` runs on `pull_request` and on
+   pushes to `main`: a `test` job with `node --test tests/` on the Node
+   version the role's Playwright image uses, and a `quality` job calling
+   `infinito-nexus/quality/.github/workflows/quality.yml` pinned to a full
+   commit SHA with its version as a comment, like package-manager does.
+   Rejected: a local copy of Quality's steps, because the reusable workflow
+   is the single source.
+2. **Auto-merge**: `.github/workflows/automerge.yml` copied from
+   infinito-nexus/gui: on `pull_request_target`, for non-draft pull requests
+   from this repository only, a GitHub App token enables
+   `gh pr merge --auto --merge`. Forks never get the token. Rejected: a
+   personal access token, because it outlives a rotation of the app key.
+3. **Operator steps**: the operator creates the environment `updater` with
+   `BOT_APP_CLIENT_ID` and `BOT_APP_PRIVATE_KEY`, enables auto-merge in the
+   repository settings and adds a ruleset on `main` that requires the
+   `test` and `quality` checks. Agents never touch secrets or settings.
+4. **Pins**: every third-party action is pinned to a full SHA with its
+   version as a comment; Dependabot's existing grouped weekly update keeps
+   them fresh and merges through auto-merge once green.
+
+## Approach
+
+```mermaid
+flowchart TD
+    subgraph P["🧭 0 · Preparation"]
+        P1["📋 Write requirement"] --> P2{"✅ Operator approves?"}
+        P2 -- "✏️ corrections" --> P1
+    end
+    P2 -- "🤖 yes" --> A1
+    subgraph A["🧪 A · Checks"]
+        A1["⚙️ ci.yml: test + quality"] --> A2{"🧪 Quality green locally?"}
+        A2 -- "🔴 no: fix" --> A1
+    end
+    A2 -- "🟢 yes" --> B1
+    subgraph B["🤝 B · Auto-merge"]
+        B1["🔀 automerge.yml from gui"] --> B2["🔐 Operator: secrets, ruleset"]
+        B2 --> B3{"🧪 Test PR merges itself?"}
+        B3 -- "🔴 no: fix" --> B1
+    end
+    B3 -- "🟢 yes" --> D1["🏁 Review, commit with operator OK, push row"]
+```
+
+## Acceptance Criteria
+
+### Checks
+
+- [ ] `.github/workflows/ci.yml` has the jobs `test` and `quality`.
+- [ ] The `quality` job's `uses:` names a 40-character SHA of
+  infinito-nexus/quality followed by a `# vX.Y.Z` comment.
+- [ ] A pull request with a failing unit test shows the `test` check red.
+- [ ] `quality check --all` run locally on the branch exits 0.
+
+### Auto-merge
+
+- [ ] `.github/workflows/automerge.yml` triggers on `pull_request_target`
+  and its job condition excludes drafts and forks.
+- [ ] The workflow grants `contents: read` at the top level and nothing more.
+- [ ] A non-draft pull request from this repository shows auto-merge enabled
+  within five minutes of opening.
+
+### Repository settings
+
+- [ ] The ruleset on `main` lists `test` and `quality` as required checks,
+  verified by `gh api repos/kevinveenbirkenbach/cosmos/rulesets`.
+
+### Tests
+
+- Unit: n/a: the change is workflow configuration; the `test` job runs the
+  existing unit tests.
+- Integration: actionlint and Quality's workflow lint pass on both files.
+- E2E: one pull request merges itself after its checks turn green.
