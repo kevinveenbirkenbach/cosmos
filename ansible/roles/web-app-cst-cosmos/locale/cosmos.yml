@@ -33,3 +33,8 @@ mode_off: Switch the cosmos off
 orientation: "Follow the phone: the sky turns with it"
 locate: Use the precise location of this device
 forget: Forget the precise location and use the timezone
+group_explore: Explore
+explore: "Explore the sky: look around in every direction"
+explore_leave: Leave the sky
+horizon: Show the horizon and the ground
+hint_explore: Shortcut to explore the sky

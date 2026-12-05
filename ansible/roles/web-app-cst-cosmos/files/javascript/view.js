@@ -1,0 +1,181 @@
+// nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
+import {css, mix, moon, star, starlight, sun} from "./astro.js?v=85c587b3bbc1";
+import {DATA} from "./data.js?v=ba39b1a4bccc";
+import {RAD, asin, atan2, clamp, cos, finite, sin, wrap} from "./math.js?v=33cbc5942ad2";
+
+export const REACH = 0.94;
+export const DESK = {altitude: 0, fov: 180, anchor: 0.86};
+export const PHONE = {fov: 60, anchor: 0.5, square: true};
+export const EXPLORE = {fov: 90, anchor: 0.5, square: true, low: -20, below: 0.4, step: 5, zoom: 1.15};
+export const FOV = {min: 20, max: 180};
+export const VIEW_ATTRIBUTES = ["azimuth", "altitude", "fov"];
+
+export const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
+export function pose(alpha, beta, gamma, heading) {
+  const a = Number.isFinite(heading) ? 360 - heading : alpha;
+  const east = -cos(a) * sin(gamma) - sin(a) * sin(beta) * cos(gamma);
+  const north = -sin(a) * sin(gamma) + cos(a) * sin(beta) * cos(gamma);
+  const up = -cos(beta) * cos(gamma);
+  return {azimuth: wrap(atan2(east, north)), altitude: asin(up)};
+}
+
+export function rotation(yaw, pitch) {
+  const [cy, sy, cp, sp] = [cos(yaw), sin(yaw), cos(pitch), sin(pitch)];
+  return [cy, 0, sy, sp * sy, cp, -sp * cy, -cp * sy, sp, cp * cy];
+}
+
+export function skyView(steer, latitude, phone) {
+  if (finite(steer.azimuth)) {
+    return {
+      ...DESK,
+      azimuth: wrap(Number(steer.azimuth)),
+      altitude: finite(steer.altitude) ? clamp(Number(steer.altitude), -90, 90) : DESK.altitude,
+      fov: finite(steer.fov) ? clamp(Number(steer.fov), 1, 360) : DESK.fov,
+    };
+  }
+  return phone ? {...PHONE, ...phone} : {...DESK, azimuth: latitude >= 0 ? 180 : 0};
+}
+
+export function dragView(view, dx, dy, scale, horizon) {
+  return {...view, azimuth: wrap(view.azimuth - dx / scale), altitude: clamp(view.altitude + dy / scale, horizon === "off" ? -90 : EXPLORE.low, 90)};
+}
+
+export function zoomView(view, factor) {
+  return {...view, fov: clamp(view.fov * factor, FOV.min, FOV.max)};
+}
+
+export function lens(view, width, height) {
+  const ky = view.square ? height / view.fov : ((REACH * view.anchor * height) / 90) * (180 / view.fov);
+  return {matrix: rotation(-view.azimuth, -view.altitude), kx: view.square ? ky : width / view.fov, ky, cx: width / 2, cy: view.anchor * height, width, height, view};
+}
+
+export function place(sight, alt, az) {
+  const flat = cos(alt);
+  const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = sight.matrix;
+  const point = {x: sin(az) * flat, y: -sin(alt), z: cos(az) * flat};
+  const turned = {x: m0 * point.x + m1 * point.y + m2 * point.z, y: m3 * point.x + m4 * point.y + m5 * point.z, z: m6 * point.x + m7 * point.y + m8 * point.z};
+  const lon = atan2(turned.x, turned.z);
+  const lat = asin(-turned.y);
+  return {x: sight.cx + sight.kx * lon, y: sight.cy - sight.ky * lat, lon, lat};
+}
+
+export function horizon(sight, steps) {
+  return Array.from({length: steps + 1}, (_, index) => place(sight, 0, sight.view.azimuth - 180 + (360 * index) / steps)).sort((a, b) => a.x - b.x);
+}
+
+export function paintSky(paint, {ms, where, look, view, turned, bare, width, height}) {
+  const dim = (alt) => (bare && alt <= 0 ? EXPLORE.below : 1);
+  const sight = lens(view, width, height);
+  const at = (alt, az) => place(sight, alt, az);
+  const inside = (spot, margin) => spot.x >= -margin && spot.x <= width + margin && spot.y >= -margin && spot.y <= height + margin;
+  const reach = view.square ? (width / sight.kx) / 2 + 10 : view.fov / 2 + 10;
+  const light = sun(ms, where.latitude, where.longitude);
+  const night = moon(ms, where.latitude, where.longitude);
+  const low = at(0, view.azimuth);
+  const high = at(90, view.azimuth);
+  const air = paint.createLinearGradient(low.x + (high.x - low.x) / REACH, low.y + (high.y - low.y) / REACH, low.x, low.y);
+  air.addColorStop(0, css(look.top));
+  air.addColorStop(1, css(look.bottom));
+  paint.fillStyle = air;
+  paint.fillRect(0, 0, width, height);
+  const dusk = Math.max(0, 1 - Math.abs(light.alt) / 14);
+  const glowAt = at(Math.max(light.alt, -3), light.az);
+  if (dusk > 0 && Math.abs(glowAt.lon) <= 135) {
+    const x = clamp(glowAt.x, sight.cx - sight.kx * 100, sight.cx + sight.kx * 100);
+    const glow = paint.createRadialGradient(x, glowAt.y, 0, x, glowAt.y, width * 0.5);
+    glow.addColorStop(0, `rgb(255 186 128 / ${(0.45 * dusk).toFixed(3)})`);
+    glow.addColorStop(1, "rgb(255 186 128 / 0)");
+    paint.fillStyle = glow;
+    paint.fillRect(0, 0, width, height);
+  }
+  const shine = starlight(light.alt);
+  if (shine > 0) {
+    paint.fillStyle = "#ffffff";
+    for (const entry of DATA.stars) {
+      const spot = star(entry, ms, where.latitude, where.longitude);
+      if (!bare && spot.alt <= 0.5) {
+        continue;
+      }
+      const point = at(spot.alt, spot.az);
+      if (Math.abs(point.lon) <= reach && inside(point, 4)) {
+        paint.globalAlpha = shine * clamp(1.15 - spot.mag * 0.17, 0.25, 1) * dim(spot.alt);
+        paint.beginPath();
+        paint.arc(point.x, point.y, clamp(1.9 - 0.32 * spot.mag, 0.45, 2.6), 0, Math.PI * 2);
+        paint.fill();
+      }
+    }
+    paint.globalAlpha = 1;
+  }
+  const sunAt = at(light.alt, light.az);
+  paint.globalAlpha = dim(light.alt);
+  if ((bare || light.alt > -2) && Math.abs(sunAt.lon) <= reach && inside(sunAt, 100)) {
+    const halo = paint.createRadialGradient(sunAt.x, sunAt.y, 0, sunAt.x, sunAt.y, 90);
+    halo.addColorStop(0, "rgb(255 236 200 / 0.55)");
+    halo.addColorStop(1, "rgb(255 236 200 / 0)");
+    paint.fillStyle = halo;
+    paint.fillRect(sunAt.x - 90, sunAt.y - 90, 180, 180);
+    paint.fillStyle = css(mix([255, 170, 90], [255, 246, 220], clamp(light.alt / 20, 0, 1)));
+    paint.beginPath();
+    paint.arc(sunAt.x, sunAt.y, 15, 0, Math.PI * 2);
+    paint.fill();
+  }
+  const moonAt = at(night.alt, night.az);
+  paint.globalAlpha = dim(night.alt);
+  if ((bare || night.alt > -2) && Math.abs(moonAt.lon) <= reach && inside(moonAt, 100)) {
+    drawMoon(paint, moonAt, 12, night);
+  }
+  paint.globalAlpha = 1;
+  if (!bare) {
+    paintGround(paint, sight, low, look);
+  }
+  if (turned) {
+    paint.fillStyle = "rgb(255 255 255 / 0.6)";
+    paint.font = "600 12px system-ui, sans-serif";
+    paint.textAlign = "center";
+    COMPASS.forEach((label, index) => {
+      const spot = at(0, index * 45);
+      if (Math.abs(spot.lon) <= reach && inside(spot, 0)) {
+        paint.fillText(label, spot.x, spot.y + 16);
+      }
+    });
+  }
+}
+
+export function paintGround(paint, sight, low, look) {
+  const edge = horizon(sight, 96);
+  const bottom = Math.max(sight.height, ...edge.map((spot) => spot.y)) + 2;
+  const ground = paint.createLinearGradient(0, low.y, 0, low.y + Math.max(sight.height - sight.cy, 1));
+  ground.addColorStop(0, css(mix(look.bottom, [4, 6, 10], 0.72)));
+  ground.addColorStop(1, css(mix(look.bottom, [4, 6, 10], 0.9)));
+  paint.fillStyle = ground;
+  paint.beginPath();
+  edge.forEach((spot, index) => (index ? paint.lineTo(spot.x, spot.y) : paint.moveTo(spot.x, spot.y)));
+  paint.lineTo(edge[edge.length - 1].x, bottom);
+  paint.lineTo(edge[0].x, bottom);
+  paint.closePath();
+  paint.fill();
+}
+
+export function drawMoon(paint, at, radius, body) {
+  const tilt = body.tilt * RAD;
+  paint.save();
+  paint.translate(at.x, at.y);
+  paint.rotate(Math.atan2(-Math.cos(tilt), -Math.sin(tilt)));
+  const halo = paint.createRadialGradient(0, 0, radius, 0, 0, radius * 4);
+  halo.addColorStop(0, `rgb(235 240 255 / ${(0.28 * body.lit).toFixed(3)})`);
+  halo.addColorStop(1, "rgb(235 240 255 / 0)");
+  paint.fillStyle = halo;
+  paint.fillRect(-radius * 4, -radius * 4, radius * 8, radius * 8);
+  paint.fillStyle = "rgb(60 68 92 / 0.55)";
+  paint.beginPath();
+  paint.arc(0, 0, radius, 0, Math.PI * 2);
+  paint.fill();
+  paint.fillStyle = "#f3f0e4";
+  paint.beginPath();
+  paint.arc(0, 0, radius, -Math.PI / 2, Math.PI / 2, false);
+  paint.ellipse(0, 0, Math.abs(2 * body.lit - 1) * radius, radius, 0, Math.PI / 2, -Math.PI / 2, body.lit < 0.5);
+  paint.closePath();
+  paint.fill();
+  paint.restore();
+}

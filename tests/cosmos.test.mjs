@@ -1,12 +1,15 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync, readdirSync} from "node:fs";
+import {createHash} from "node:crypto";
 import * as cosmos from "../ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs";
 
 const DAY = 86400000;
 const SIDEREAL_RATE = 360.98564736629;
 const BERLIN = [52.5, 13.4];
-const source = readFileSync(new URL("../ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs", import.meta.url), "utf8");
+const LIBRARY = new URL("../ansible/roles/web-app-cst-cosmos/files/javascript/", import.meta.url);
+const modules = readdirSync(LIBRARY).filter((name) => /\.m?js$/.test(name));
+const source = modules.map((name) => readFileSync(new URL(name, LIBRARY), "utf8")).join("\n");
 const at = (text) => Date.parse(text);
 const near = (actual, expected, delta, label) => assert.ok(Math.abs(actual - expected) <= delta, `${label}: ${actual} is not within ${delta} of ${expected}`);
 const angle = (actual, expected, delta, label) => near((((actual - expected + 540) % 360) + 360) % 360 - 180, 0, delta, label);
@@ -220,13 +223,31 @@ test("a page steers the view by attributes, else it faces the equator or follows
   assert.deepEqual(cosmos.skyView({azimuth: "45", altitude: "", fov: "x"}, 52.5, null), {altitude: 0, fov: 180, anchor: 0.86, azimuth: 45});
 });
 
-test("the library is one strict-CSP module without imports, audio, agent graph or foreign theme writes", () => {
-  assert.doesNotMatch(source, /^\s*import[\s{(]/m);
+test("the library is strict-CSP modules importing only their own siblings, without audio, agent graph or foreign theme writes", () => {
+  const imports = [...source.matchAll(/^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm)].map((match) => match[1]);
+  assert.ok(imports.length > 0);
+  for (const target of imports) {
+    const [, name, version] = target.match(/^\.\/([a-z]+\.js)\?v=([0-9a-f]{12})$/) ?? [];
+    assert.ok(name, `${target} is no pinned sibling module`);
+    assert.ok(modules.includes(name), `${target} does not exist next to the library`);
+    const hash = createHash("sha256").update(readFileSync(new URL(name, LIBRARY))).digest("hex").slice(0, 12);
+    assert.equal(version, hash, `${target} is stale: run python3 tools/pin.py ansible/roles/web-app-cst-cosmos/files/javascript, else a cached old ${name} meets the new library`);
+  }
+  assert.doesNotMatch(source, /\bimport\s*\(|^\s*import\s+["']/m);
   assert.doesNotMatch(source, /AudioContext|<audio|new Audio\(|\.mp3|\.ogg/);
   assert.doesNotMatch(source, /ForceGraph|3d-force-graph/);
   assert.doesNotMatch(source, /innerHTML|insertAdjacentHTML|setAttribute\("style"|<style/);
   assert.doesNotMatch(source, /--design-|data-design-theme|colorScheme|color-scheme/);
   assert.doesNotMatch(source, /(documentElement|root)\.style\b/);
+});
+
+test("the role publishes every library module and the entry as cosmos.js", () => {
+  const vars = readFileSync(new URL("../ansible/roles/web-app-cst-cosmos/vars/main.yml", import.meta.url), "utf8");
+  const published = [...vars.matchAll(/\{src: ([\w.]+), dest: ([\w.]+)\}/g)].map(([, src, dest]) => ({src, dest}));
+  assert.deepEqual(published.map(({src}) => src).sort(), [...modules].sort());
+  for (const {src, dest} of published) {
+    assert.equal(dest, src === "cosmos.mjs" ? "cosmos.js" : src);
+  }
 });
 
 test("the standalone page carries its icon inline, so no browser asks the vhost for /favicon.ico", () => {

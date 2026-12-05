@@ -30,7 +30,7 @@ Other pages load the public build, which every origin may fetch, and place the e
 
 | Element | Attributes |
 | --- | --- |
-| `<cosmos-sky>` | `latitude`, `longitude` (pin the place), `time` (an ISO instant that freezes the sky), `mode` (`full`, `colors`, `off`; the user's choice wins), `hotkey`, `cookie-domain`, `azimuth`, `altitude`, `fov` (steer the view in degrees; while `azimuth` is set they win over the default view and the phone), `sky-top`, `sky-bottom` (`#rrggbb`, both set: custom sky colors, stars and stage still follow the sun) |
+| `<cosmos-sky>` | `latitude`, `longitude` (pin the place), `time` (an ISO instant that freezes the sky), `mode` (`full`, `colors`, `off`; the user's choice wins), `hotkey`, `explore-hotkey` (replaces `alt+shift+x`), `horizon` (`on`, `off`; the user's choice wins), `cookie-domain`, `azimuth`, `altitude`, `fov` (steer the view in degrees; while `azimuth` is set they win over the default view and the phone), `sky-top`, `sky-bottom` (`#rrggbb`, both set: custom sky colors, stars and stage still follow the sun) |
 | `<cosmos-globe>` | `size` in px, at most 48; a menu icon that opens the settings |
 
 Inside a frame, such as an app opened in the dashboard, the sky runs `colors` only and draws nothing.
@@ -66,6 +66,10 @@ Cosmos checks on every `refresh()`, at the latest once a minute; an app that cle
 
 - Any element with `data-cosmos-open` opens the settings on click.
 - `<cosmos-globe>` opens them on click, Enter or Space.
-- `window.cosmos.open()`, `close()`, `toggle()`, `refresh()`; `window.cosmos.settings` reads `{mode, orientation, place, open}` and takes `{mode, orientation}`.
+- `window.cosmos.open()`, `close()`, `toggle()`, `refresh()`, `explore()`, `leave()`; `window.cosmos.settings` reads `{mode, orientation, horizon, place, open, explore}` and takes `{mode, orientation, horizon}`.
 - `cosmos:open`, `cosmos:close` and `cosmos:change` fire on `document`.
-- A page opened with `#cosmos` shows the settings.
+- A page opened with `#cosmos` shows the settings, with `#cosmos-explore` the explore mode.
+
+## Explore
+
+Explore brings the sky in front of the page: the page fades out and takes no click until `Esc`, the close button or `window.cosmos.leave()`. Drag or the arrow keys turn the view, the wheel, a pinch or `+`/`-` zoom between 20 and 180 degrees. With the horizon `off` the ground disappears, everything below it shows dimmed and the view turns down to the nadir. Without explore the sky stays behind the page and never takes the pointer.

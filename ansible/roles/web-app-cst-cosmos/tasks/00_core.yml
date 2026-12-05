@@ -9,9 +9,13 @@
 
 - name: "🌌 Publish the cosmos library of '{{ application_id }}' on the CDN"
   stack_host_copy:
-    src: "javascript/cosmos.mjs"
-    dest: "{{ [lookup('cdn', application_id).role.release.js, 'cosmos.js'] | path_join }}"
+    src: "javascript/{{ cosmos_module.src }}"
+    dest: "{{ [lookup('cdn', application_id).role.release.js, cosmos_module.dest] | path_join }}"
     mode: "0644"
+  loop: "{{ COSMOS_MODULES }}"
+  loop_control:
+    loop_var: cosmos_module
+    label: "{{ cosmos_module.dest }}"
 
 - name: "🖼️ Publish the standalone cosmos page of '{{ application_id }}' on the CDN"
   stack_host_copy:

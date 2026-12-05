@@ -1,11 +1,10 @@
-const { test, expect, devices } = require("@playwright/test");
+const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
 
 const {
   expectHstsWhenTls,
   ownResponseHeaders,
   gotoOnion,
-  normalizeBaseUrl,
   requireDotenvValue,
   runAdminFlow,
   runBiberFlow,
@@ -13,21 +12,11 @@ const {
 } = require("./personas");
 test.use({ ignoreHTTPSErrors: true });
 
-const appBaseUrl = normalizeBaseUrl(process.env.APP_BASE_URL || "");
+const { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin } = require("./_cosmos");
+
 const canonicalDomain = requireDotenvValue(process.env.CANONICAL_DOMAIN, "CANONICAL_DOMAIN");
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
-const BERLIN = { latitude: "52.5", longitude: "13.4" };
-const MOMENTS = { noon: "2026-06-21T11:10:00Z", dusk: "2026-06-21T19:40:00Z", night: "2026-12-21T21:00:00Z" };
 
-const sky = (page) => page.locator("cosmos-sky");
-const panelOpen = (page) => page.evaluate(() => document.querySelector("cosmos-sky").settings.open);
-const pin = (page, attributes) =>
-  page.evaluate((values) => {
-    const element = document.querySelector("cosmos-sky");
-    for (const [name, value] of Object.entries(values)) {
-      element.setAttribute(name, value);
-    }
-  }, attributes);
 const watchProblems = (page) => {
   const problems = [];
   page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
@@ -43,7 +32,6 @@ const servePage = async (page, path, body, headers = {}) => {
   await page.route(url, (route) => route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", headers, body }));
   return gotoOnion(page, url);
 };
-const paintsOf = (page) => page.evaluate(() => document.querySelector("cosmos-sky").paints);
 const COSMOS_PROPS = ["--cosmos-scheme", "--cosmos-sky-bottom", "--cosmos-sky-top", "--cosmos-stage", "--cosmos-sun-altitude", "--cosmos-text"];
 
 test.beforeEach(async ({ page }) => {
@@ -235,71 +223,7 @@ test("screenshots at noon, dusk and night with the panel closed and open", async
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--cosmos-stage").trim())).toBe("night");
 });
 
-test("on a phone whose motion sensors are allowed the sky follows the device orientation", async ({ browser }, testInfo) => {
-  test.skip(!appBaseUrl.startsWith("https://"), "browsers expose motion sensors only to secure contexts; onion vhosts serve plain HTTP");
-  const context = await browser.newContext({ ...devices["Pixel 7"], ignoreHTTPSErrors: true, permissions: ["accelerometer", "gyroscope", "magnetometer"] });
-  const page = await context.newPage();
-  await gotoOnion(page, `${appBaseUrl}/`);
-  await pin(page, { ...BERLIN, time: MOMENTS.night });
-  await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").settings.orientation)).toBe("on");
-  const before = await page.evaluate(() => document.querySelector("cosmos-sky").paints);
-  await page.evaluate(() => {
-    const type = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
-    window.dispatchEvent(new DeviceOrientationEvent(type, { alpha: 0, beta: 120, gamma: 0, absolute: true }));
-  });
-  await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").paints)).toBeGreaterThan(before);
-  await page.screenshot({ path: testInfo.outputPath("cosmos-phone-north-up.png") });
-  await context.close();
-});
-
-test("on a phone that gates motion behind a prompt the sky waits for a tap and asks nothing on load", async ({ browser }) => {
-  const context = await browser.newContext({ ...devices["Pixel 7"], ignoreHTTPSErrors: true });
-  await context.addInitScript(() => {
-    window.__motionAsks = 0;
-    const ask = DeviceOrientationEvent.requestPermission;
-    DeviceOrientationEvent.requestPermission = (...args) => {
-      window.__motionAsks += 1;
-      return ask.apply(DeviceOrientationEvent, args);
-    };
-    const query = navigator.permissions.query.bind(navigator.permissions);
-    navigator.permissions.query = (descriptor) =>
-      ["accelerometer", "gyroscope", "magnetometer"].includes(descriptor.name)
-        ? Promise.reject(new TypeError(`Safari knows no ${descriptor.name} permission`))
-        : query(descriptor);
-  });
-  const page = await context.newPage();
-  await gotoOnion(page, `${appBaseUrl}/`);
-  await expect(sky(page)).toHaveAttribute("data-mode", "full");
-  await page.waitForTimeout(resolveTimeout(1000));
-  expect(await page.evaluate(() => document.querySelector("cosmos-sky").settings.orientation)).toBe("off");
-  expect(await page.evaluate(() => window.__motionAsks), "no motion prompt on load").toBe(0);
-  await context.close();
-});
-
-test("on a phone that prefers reduced motion the sky does not follow the orientation even with sensors allowed", async ({ browser }) => {
-  test.skip(!appBaseUrl.startsWith("https://"), "browsers expose motion sensors only to secure contexts; onion vhosts serve plain HTTP");
-  const context = await browser.newContext({
-    ...devices["Pixel 7"],
-    ignoreHTTPSErrors: true,
-    reducedMotion: "reduce",
-    permissions: ["accelerometer", "gyroscope", "magnetometer"],
-  });
-  const page = await context.newPage();
-  await gotoOnion(page, `${appBaseUrl}/`);
-  await expect(sky(page)).toHaveAttribute("data-mode", "full");
-  expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), "the context emulates reduced motion").toBe(true);
-  await pin(page, { ...BERLIN, time: MOMENTS.night });
-  await page.waitForTimeout(resolveTimeout(1000));
-  expect(await page.evaluate(() => document.querySelector("cosmos-sky").settings.orientation)).toBe("off");
-  const before = await paintsOf(page);
-  await page.evaluate(() => {
-    const type = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
-    window.dispatchEvent(new DeviceOrientationEvent(type, { alpha: 0, beta: 120, gamma: 0, absolute: true }));
-  });
-  await page.waitForTimeout(resolveTimeout(500));
-  expect(await paintsOf(page), "a turned phone repaints nothing under reduced motion").toBe(before);
-  await context.close();
-});
+require("./test-phone");
 
 test("a cosmos-globe asked for 200 px measures at most 48 px", async ({ page }) => {
   await gotoOnion(page, `${appBaseUrl}/`);
@@ -509,6 +433,8 @@ test("a page under a self-only CSP draws the sky without any violation", async (
   await page.waitForTimeout(resolveTimeout(500));
   expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
 });
+
+require("./test-explore");
 
 test("guest: public-landing → auth chain → never authenticated", async ({ page }) => {
   await runGuestFlow(page);

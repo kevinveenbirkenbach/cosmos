@@ -37,7 +37,7 @@ web-app-cst-cosmos:
 
 ## Development
 
-- [cosmos.mjs](./ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs) is the library, served as *cosmos.js*; `node --test tests/` runs its [unit tests](./tests/).
+- [javascript/](./ansible/roles/web-app-cst-cosmos/files/javascript/) holds the library: the entry *cosmos.mjs*, served as *cosmos.js*, and the sibling modules it imports, served next to it; `node --test tests/` runs its [unit tests](./tests/).
 - `python3 -I tools/data.py` rebuilds the embedded stars, land mask and time zones from the pinned sources in [NOTICE.md](./NOTICE.md).
 - [docs/requirements/](./docs/requirements/) holds the requirements.
 
