@@ -1,5 +1,5 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {DATA} from "./data.js?v=ba39b1a4bccc";
+import {DATA} from "./upstream/data.js?v=ba39b1a4bccc";
 import {AU, DAY_MS, EARTH, J2000, RAD, acos, asin, atan2, clamp, cos, finite, signed, sin, tan, wrap} from "./math.js?v=33cbc5942ad2";
 
 export const COLOR = /^#[0-9a-f]{6}$/i;

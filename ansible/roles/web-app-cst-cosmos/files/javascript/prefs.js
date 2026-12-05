@@ -8,7 +8,8 @@ export const PLACE_KEY = "cosmos-place";
 export const MODES = ["full", "colors", "off"];
 export const SWITCHES = ["on", "off"];
 export const LABELS = ["never", "click", "always"];
-export const PREFS = {mode: MODES, orientation: SWITCHES, horizon: SWITCHES, labels: LABELS, wiki: SWITCHES};
+export const PREFS = {mode: MODES, orientation: SWITCHES, horizon: SWITCHES, labels: LABELS, wiki: SWITCHES, skyline: SWITCHES, map: SWITCHES};
+export const LANDSCAPE = ["skyline", "map"];
 
 export function skyAttributes(config) {
   const attributes = {};
@@ -20,6 +21,9 @@ export function skyAttributes(config) {
   }
   if (MODES.includes(config.mode)) {
     attributes.mode = config.mode;
+  }
+  if (config.tiles) {
+    attributes.tiles = config.tiles;
   }
   return attributes;
 }

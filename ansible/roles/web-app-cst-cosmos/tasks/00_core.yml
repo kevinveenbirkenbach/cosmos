@@ -5,6 +5,7 @@
   directory_batch:
     paths:
       - "{{ lookup('cdn', application_id).role.release.js }}"
+      - "{{ [lookup('cdn', application_id).role.release.js, 'upstream'] | path_join }}"
     mode: "0755"
 
 - name: "🌌 Publish the cosmos library of '{{ application_id }}' on the CDN"

@@ -5,12 +5,14 @@ COSMOS_MODULES:
   - {src: cosmos.mjs, dest: cosmos.js}
   - {src: astro.js, dest: astro.js}
   - {src: card.js, dest: card.js}
-  - {src: data.js, dest: data.js}
   - {src: dom.js, dest: dom.js}
   - {src: explore.js, dest: explore.js}
   - {src: globe.js, dest: globe.js}
   - {src: math.js, dest: math.js}
-  - {src: names.js, dest: names.js}
+  - {src: panel.js, dest: panel.js}
   - {src: prefs.js, dest: prefs.js}
+  - {src: upstream/data.js, dest: upstream/data.js}
+  - {src: upstream/horizon.js, dest: upstream/horizon.js}
+  - {src: upstream/names.js, dest: upstream/names.js}
   - {src: sky.js, dest: sky.js}
   - {src: view.js, dest: view.js}

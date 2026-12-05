@@ -1,0 +1,73 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {behind, groundAt, horizon, lens, place, ridge, unplace} from "../ansible/roles/web-app-cst-cosmos/files/javascript/view.js";
+
+const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual} is not ${expected}`);
+const peak = (degrees, at) => Array.from({length: 360}, (_, azimuth) => (azimuth === at ? degrees : 0));
+const LOOK = {fov: 90, anchor: 0.5, square: true};
+
+test("the ridge interpolates the profile between whole degrees and wraps past north", () => {
+  const profile = peak(5, 90);
+  profile[359] = 4;
+  near(ridge(profile, 90), 5, "on the peak");
+  near(ridge(profile, 89.5), 2.5, "half a degree before it");
+  near(ridge(profile, 450), 5, "a full turn later");
+  near(ridge(profile, 359.5), 2, "between 359 and 0");
+  near(ridge(null, 90), 0, "without a profile the horizon is flat");
+});
+
+test("a 5 degree peak at east raises the ground edge to the drawn position of altitude 5", () => {
+  const sight = lens({...LOOK, azimuth: 90, altitude: 0}, 800, 800);
+  const raised = horizon(sight, 360, peak(5, 90)).find((spot) => Math.abs(spot.x - sight.cx) < 1e-6);
+  near(raised.y, place(sight, 5, 90).y, "edge at east");
+  assert.ok(raised.y < place(sight, 0, 90).y, "the raised edge is drawn above the flat horizon");
+});
+
+test("a star at 3 degrees behind a 5 degree ridge is hidden, the same star over flat land is not", () => {
+  const profile = peak(5, 90);
+  assert.equal(behind(profile, 3, 90), true);
+  assert.equal(behind(profile, 3, 270), false);
+  assert.equal(behind(null, 0.4, 90), true);
+});
+
+test("the ground maps the nadir to the place and the ridge to the map's edge, north up in the image, sky to nothing", () => {
+  const profile = peak(5, 90);
+  const nadir = groundAt(profile, -90, 0, 512);
+  near(nadir.u, 256, "nadir u");
+  near(nadir.v, 256, "nadir v");
+  const north = groundAt(profile, 0, 0, 512);
+  near(north.u, 256, "north u");
+  near(north.v, 1, "north v stays inside the drawn disc");
+  const east = groundAt(profile, 5, 90, 512);
+  near(east.u, 511, "east u at the ridge stays inside the drawn disc");
+  near(east.v, 256, "east v at the ridge");
+  const south = groundAt(null, -45, 180, 512);
+  near(south.v, 383.5, "half way up is half way to the edge");
+  assert.equal(groundAt(profile, 5.5, 90, 512), null);
+  assert.equal(groundAt(profile, 0.5, 270, 512), null);
+});
+
+test("unplace turns a screen point back into the direction place drew there", () => {
+  for (const view of [{...LOOK, azimuth: 30, altitude: 10}, {...LOOK, azimuth: 200, altitude: -70}, {altitude: 0, fov: 180, anchor: 0.86, azimuth: 180}]) {
+    const sight = lens(view, 1280, 720);
+    for (const [alt, az] of [[-40, view.azimuth + 20], [5, view.azimuth - 30], [-85, view.azimuth]]) {
+      const spot = place(sight, alt, az);
+      const back = unplace(sight, spot.x, spot.y);
+      near(back.alt, alt, `alt of ${alt}/${az}`);
+      near(((back.az - az) % 360 + 540) % 360 - 180, 0, `az of ${alt}/${az}`);
+    }
+  }
+});
+
+test("looking straight down while facing north puts the map's north ahead and its east to the right", () => {
+  const sight = lens({...LOOK, azimuth: 0, altitude: -90}, 800, 800);
+  const below = groundAt(null, unplace(sight, sight.cx, sight.cy).alt, 0, 512);
+  near(below.u, 256, "the centre shows the place");
+  near(below.v, 256, "the centre shows the place");
+  const ahead = unplace(sight, sight.cx, sight.cy - 100);
+  const right = unplace(sight, sight.cx + 100, sight.cy);
+  near(ahead.az, 0, "ahead is north");
+  near(right.az, 90, "right is east");
+  const north = groundAt(null, ahead.alt, ahead.az, 512);
+  assert.ok(Math.abs(north.u - 256) < 1e-6 && north.v < 256, "ahead samples the map above its centre");
+});

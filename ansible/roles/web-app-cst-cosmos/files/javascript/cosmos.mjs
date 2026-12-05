@@ -1,16 +1,16 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {home} from "./astro.js?v=85c587b3bbc1";
-import {element, skyElement} from "./dom.js?v=be8951c69dd8";
-import {CosmosGlobe} from "./globe.js?v=2a5ee6534d9a";
-import {parseHotkey, pressed, skyAttributes, typing} from "./prefs.js?v=7648e992a355";
-import {CosmosSky} from "./sky.js?v=ae4f752780b3";
-export {DATA} from "./data.js?v=ba39b1a4bccc";
-export {julian, sidereal, horizontal, sun, moon, star, subsolar, hex, mix, css, luminance, contrast, skyAt, stage, starlight, textFor, tones, zonePlace, home, landAt, globePoint, daylight} from "./astro.js?v=85c587b3bbc1";
-export {skyAttributes, parseHotkey, pressed, typing, readPrefs, prefsCookie} from "./prefs.js?v=7648e992a355";
-export {pose, skyView, dragView, zoomView, lens, place} from "./view.js?v=629d64873168";
-export {transparent} from "./dom.js?v=be8951c69dd8";
-export {CosmosSky} from "./sky.js?v=ae4f752780b3";
-export {CosmosGlobe} from "./globe.js?v=2a5ee6534d9a";
+import {home} from "./astro.js?v=463dc178c751";
+import {element, skyElement} from "./dom.js?v=296a6c015b7a";
+import {CosmosGlobe} from "./globe.js?v=790d6281008f";
+import {parseHotkey, pressed, skyAttributes, typing} from "./prefs.js?v=c2ec8a5cf33c";
+import {CosmosSky} from "./sky.js?v=a1d919fd0063";
+export {DATA} from "./upstream/data.js?v=ba39b1a4bccc";
+export {julian, sidereal, horizontal, sun, moon, star, subsolar, hex, mix, css, luminance, contrast, skyAt, stage, starlight, textFor, tones, zonePlace, home, landAt, globePoint, daylight} from "./astro.js?v=463dc178c751";
+export {skyAttributes, parseHotkey, pressed, typing, readPrefs, prefsCookie} from "./prefs.js?v=c2ec8a5cf33c";
+export {pose, skyView, dragView, zoomView, lens, place} from "./view.js?v=ae7edf691757";
+export {transparent} from "./dom.js?v=296a6c015b7a";
+export {CosmosSky} from "./sky.js?v=a1d919fd0063";
+export {CosmosGlobe} from "./globe.js?v=790d6281008f";
 
 function mount() {
   const script = document.querySelector("script[data-cosmos]");

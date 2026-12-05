@@ -37,8 +37,8 @@ web-app-cst-cosmos:
 
 ## Development
 
-- [javascript/](./ansible/roles/web-app-cst-cosmos/files/javascript/) holds the library: the entry *cosmos.mjs*, served as *cosmos.js*, and the sibling modules it imports, served next to it; `node --test tests/` runs its [unit tests](./tests/).
-- `python3 -I tools/data.py` rebuilds the embedded stars, land mask and time zones from the pinned sources in [NOTICE.md](./NOTICE.md).
+- [javascript/](./ansible/roles/web-app-cst-cosmos/files/javascript/) holds the library: the entry *cosmos.mjs*, served as *cosmos.js*, the sibling modules it imports, served next to it, and *upstream/*, which holds what comes from upstream sources and is never edited by hand: the generated data and a pinned copy of [horizon](https://github.com/kevinveenbirkenbach/horizon); `node --test tests/` runs its [unit tests](./tests/) and `python3 tools/pin.py <javascript dir>` re-pins the imports after a change.
+- `python3 -I tools/data.py` rebuilds the embedded stars, land mask and time zones of *upstream/* from the pinned sources in [NOTICE.md](./NOTICE.md).
 - [docs/requirements/](./docs/requirements/) holds the requirements.
 
 ## License

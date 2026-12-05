@@ -16,6 +16,8 @@ export const ICONS = {
   click: ["M6 1.5 7 4.1 9.8 4.2 7.6 5.9 8.4 8.5 6 7 3.6 8.5 4.4 5.9 2.2 4.2 5 4.1Z", "M9.5 9.5l5 1.8-2.1 1-1 2.1Z"],
   always: ["M5 2 5.9 4.3 8.3 4.4 6.4 5.9 7.1 8.2 5 6.9 2.9 8.2 3.6 5.9 1.7 4.4 4.1 4.3Z", "M10 4.5h4.5", "M10 7.5h3.5", "M2 12h12"],
   wiki: ["M1.5 4 4.2 12 8 5 11.8 12 14.5 4"],
+  skyline: ["M1.5 12.5 5.5 5.5 8 9.5 10.5 6.5 14.5 12.5", "M1.5 12.5h13"],
+  map: ["M1.5 3.5 5.5 2l5 1.5 4-1.5v10.5l-4 1.5-5-1.5-4 1.5Z", "M5.5 2v10.5", "M10.5 3.5V14"],
 };
 
 export function create(tag) {
@@ -131,6 +133,12 @@ header strong { font-size: 1rem; }
 header .close { margin-inline-start: auto; }
 .note { margin: 0 0 0.7rem; font-size: 0.85rem; opacity: 0.85; }
 .row { display: flex; gap: 0.4rem; margin-bottom: 0.5rem; }
+.row[hidden] { display: none; }
+.source { margin: 0 0 0.5rem; font-size: 0.72rem; opacity: 0.75; }
+.credits { position: fixed; inset: auto auto 0.4rem 0.6rem; margin: 0; max-inline-size: calc(100vw - 1.2rem); pointer-events: auto;
+  color: var(--cosmos-text, CanvasText); font: 11px/1.3 system-ui, sans-serif; opacity: 0.8; }
+.credits a, .source a { color: inherit; }
+:host([data-mode="colors"]) .credits, :host([data-mode="off"]) .credits, :host([data-covered]) .credits { display: none; }
 button { display: inline-grid; place-items: center; inline-size: 2.4rem; block-size: 2.4rem; padding: 0; border-radius: 0.7rem; cursor: pointer;
   color: inherit; background: color-mix(in srgb, currentColor 8%, transparent); border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
 button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 22%, transparent); border-color: currentColor; }

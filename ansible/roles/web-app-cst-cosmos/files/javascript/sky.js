@@ -1,18 +1,22 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {css, tones, zonePlace} from "./astro.js?v=85c587b3bbc1";
-import {Base, MARKS, SKY_CSS, element, emit, fadePage, icon, registerProps, rootSheet, sensorsGranted, sheet, surfacesCleared} from "./dom.js?v=be8951c69dd8";
+import {css, tones, zonePlace} from "./astro.js?v=463dc178c751";
+import {Base, MARKS, SKY_CSS, element, emit, fadePage, icon, registerProps, rootSheet, sensorsGranted, sheet, surfacesCleared} from "./dom.js?v=296a6c015b7a";
 import {MINUTE, finite, keysLabel, signed, wrap} from "./math.js?v=33cbc5942ad2";
-import {EXPLORE_HOTKEY, HOTKEY, LABELS, MODES, PREFS, keepPlace, prefsCookie, readPrefs, storedPlace} from "./prefs.js?v=7648e992a355";
-import {VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js?v=629d64873168";
-import {Explorer} from "./explore.js?v=fa6b4780746b";
-import {StarCard, language, nearest, paintLabels, reach} from "./card.js?v=8bd27a5c18de";
+import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, prefsCookie, readPrefs, storedPlace} from "./prefs.js?v=c2ec8a5cf33c";
+import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js?v=ae7edf691757";
+import {Explorer} from "./explore.js?v=b1035e323980";
+import {Panel} from "./panel.js?v=714527e49fc9";
+import {StarCard, language, nearest, paintLabels, reach} from "./card.js?v=ded1ffaf18a8";
 
 export const STAGE_LABELS = {night: "Night", astronomical: "Astronomical twilight", nautical: "Nautical twilight", civil: "Civil twilight", golden: "Golden hour", day: "Day"};
 export const SOURCE_LABELS = {attribute: "set by the page", gps: "precise location", timezone: "from the timezone", default: "deployment default", none: "unknown place"};
 
 export class CosmosSky extends Base {
-  static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
+  static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", ...LANDSCAPE, "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
   fallback = null;
+  #landscape = new Landscape(() => this.#paintSoon());
+  #creditLines = [];
+  #credits = null;
   #explorer = null;
   #names = null;
   #namesLoad = null;
@@ -22,17 +26,13 @@ export class CosmosSky extends Base {
   #leaveButton = null;
   #root;
   #canvas;
-  #panel;
-  #note;
-  #hint;
-  #buttons = {};
+  #panel = null;
   #timer = 0;
   #frame = 0;
   #paints = 0;
   #gps = null;
   #view = null;
   #following = false;
-  #opener = null;
   #lastStage = "";
   #noteText = "";
 
@@ -70,6 +70,14 @@ export class CosmosSky extends Base {
     return this.#pref("wiki", "off");
   }
 
+  get skyline() {
+    return this.#pref("skyline", "off");
+  }
+
+  get map() {
+    return this.#pref("map", "off");
+  }
+
   get stars() {
     return this.#points.map((point) => ({...point, name: this.#names ? this.#names[point.index][0] : null}));
   }
@@ -84,7 +92,7 @@ export class CosmosSky extends Base {
   }
 
   get settings() {
-    return {mode: this.mode, orientation: this.#following ? "on" : "off", horizon: this.horizon, labels: this.labels, wiki: this.wiki, place: this.#placeNow().source, open: this.#isOpen(), explore: this.exploring};
+    return {mode: this.mode, orientation: this.#following ? "on" : "off", horizon: this.horizon, labels: this.labels, wiki: this.wiki, skyline: this.skyline, map: this.map, place: this.#placeNow().source, open: this.#isOpen(), explore: this.exploring};
   }
 
   set settings(value) {
@@ -94,10 +102,8 @@ export class CosmosSky extends Base {
         next[name] = value[name];
       }
     }
-    if (next.horizon === "on") {
-      this.#explorer?.clamp("on");
-    }
     document.cookie = prefsCookie(next, this.getAttribute("cookie-domain"), location.protocol === "https:");
+    this.#explorer?.clamp(this.#floor());
     const synced = this.#syncOrientation();
     this.refresh();
     synced.then(() => emit("change", this.settings));
@@ -135,19 +141,19 @@ export class CosmosSky extends Base {
 
   open() {
     if (!this.#panel) {
-      this.#root.append(this.#buildPanel());
+      this.#panel = new Panel({
+        set: (values) => (this.settings = values), flip: (name) => (this.settings = {[name]: this[name] === "on" ? "off" : "on"}),
+        orientation: () => this.#toggleOrientation(), locate: () => this.#locate(), forget: () => this.#forget(), explore: () => this.explore(),
+        focus: () => this.mode, opened: () => emit("open", this.settings), closed: () => emit("close", this.settings),
+      });
+      this.#root.append(this.#panel.node);
     }
     this.#syncPanel();
-    if (!this.#isOpen()) {
-      this.#opener = document.activeElement;
-      this.#panel.showPopover();
-    }
+    this.#panel.show();
   }
 
   close() {
-    if (this.#isOpen()) {
-      this.#panel.hidePopover();
-    }
+    this.#panel?.hide();
   }
 
   toggle() {
@@ -166,7 +172,7 @@ export class CosmosSky extends Base {
     const steer = Object.fromEntries(VIEW_ATTRIBUTES.map((name) => [name, this.getAttribute(name)]));
     const start = skyView(steer, this.#placeNow().latitude, this.#following && this.#view);
     this.#explorer = new Explorer(this, start, {
-      horizon: () => this.horizon, steer: () => this.#paintSoon(), leave: () => this.leave(),
+      horizon: () => this.#floor(), steer: () => this.#paintSoon(), leave: () => this.leave(),
       busy: () => this.#isOpen() || Boolean(this.#card?.close()), tap: (x, y, kind) => this.#pick(x, y, kind),
     });
     this.#loadNames();
@@ -262,7 +268,7 @@ export class CosmosSky extends Base {
   }
 
   #isOpen() {
-    return Boolean(this.#panel?.matches(":popover-open"));
+    return Boolean(this.#panel?.open);
   }
 
   #pref(name, fallback) {
@@ -272,7 +278,7 @@ export class CosmosSky extends Base {
 
   #loadNames() {
     if (!this.#namesLoad) {
-      this.#namesLoad = import("./names.js?v=bd0cfb5ae9e8").then((module) => {
+      this.#namesLoad = import("./upstream/names.js?v=bd0cfb5ae9e8").then((module) => {
         this.#names = module.NAMES;
         this.#paintSoon();
         return module.NAMES;
@@ -300,69 +306,48 @@ export class CosmosSky extends Base {
     this.#paintSoon();
   }
 
-  #buildPanel() {
-    const button = (name, label, run) => {
-      const node = element("button", {type: "button", title: label, "aria-label": label}, icon(name));
-      node.addEventListener("click", run);
-      this.#buttons[name] = node;
-      return node;
-    };
-    this.#note = element("p", {class: "note", "aria-live": "polite"});
-    this.#hint = element("p", {class: "hint"});
-    this.#panel = element("div", {class: "panel", popover: "auto", role: "dialog", "aria-label": "Cosmos settings"},
-      element("header", {}, element("cosmos-globe", {size: "28", tabindex: "-1"}), element("strong", {}, "Cosmos"),
-        button("close", "Close the cosmos settings (Esc)", () => this.close())),
-      this.#note,
-      element("div", {class: "row", role: "group", "aria-label": "Mode"},
-        button("full", "Show the full sky", () => (this.settings = {mode: "full"})),
-        button("colors", "Show the sky colors only", () => (this.settings = {mode: "colors"})),
-        button("off", "Switch the cosmos off", () => (this.settings = {mode: "off"}))),
-      element("div", {class: "row", role: "group", "aria-label": "Place and view"},
-        button("orientation", "Follow the phone: the sky turns with it", () => this.#toggleOrientation()),
-        button("locate", "Use the precise location of this device", () => this.#locate()),
-        button("forget", "Forget the precise location and use the timezone", () => this.#forget())),
-      element("div", {class: "row", role: "group", "aria-label": "Explore"},
-        button("explore", "Explore the sky: look around in every direction", () => this.explore()),
-        button("horizon", "Show the horizon and the ground", () => (this.settings = {horizon: this.horizon === "on" ? "off" : "on"}))),
-      element("div", {class: "row", role: "group", "aria-label": "Star names"},
-        button("never", "Never write star names", () => (this.settings = {labels: "never"})),
-        button("click", "Name a star when I click it while exploring", () => (this.settings = {labels: "click"})),
-        button("always", "Write the names of the brightest stars", () => (this.settings = {labels: "always"})),
-        button("wiki", "Load a summary and a picture from Wikipedia when a star card opens", () => (this.settings = {wiki: this.wiki === "on" ? "off" : "on"}))),
-      this.#hint);
-    this.#panel.addEventListener("toggle", (event) => {
-      if (event.newState === "open") {
-        this.#buttons[this.mode]?.focus();
-        emit("open", this.settings);
-        return;
-      }
-      if (this.#opener instanceof HTMLElement && this.#opener.isConnected) {
-        this.#opener.focus();
-      }
-      this.#opener = null;
-      emit("close", this.settings);
-    });
-    return this.#panel;
-  }
-
   #syncPanel() {
     if (!this.#panel) {
       return;
     }
-    const mode = this.mode;
-    for (const name of MODES) {
-      this.#buttons[name].setAttribute("aria-pressed", String(name === mode));
+    const pressed = Object.fromEntries([
+      ...MODES.map((name) => [name, name === this.mode]),
+      ...LABELS.map((name) => [name, name === this.labels]),
+      ...["horizon", "wiki", ...LANDSCAPE].map((name) => [name, this[name] === "on"]),
+      ["orientation", this.#following],
+    ]);
+    const hint = `${keysLabel(this.hotkey)} opens and closes this panel, ${keysLabel(this.exploreHotkey)} explores the sky.`;
+    this.#panel.sync({pressed, hidden: {orientation: !this.#canFollow(), forget: !this.#gps}, landscape: this.hasAttribute("tiles"), note: this.#noteText, hint});
+    this.#renderCredits();
+  }
+
+  #layers() {
+    return this.hasAttribute("tiles") && this.horizon === "on" ? LANDSCAPE.filter((name) => this[name] === "on") : [];
+  }
+
+  #floor() {
+    return this.horizon === "off" || this.#layers().includes("map") ? "off" : "on";
+  }
+
+  #renderCredits() {
+    for (const node of [this.#credits, this.#panel?.source]) {
+      if (node) {
+        node.textContent = "";
+        node.append(...this.#creditLines.flatMap(([text, href], index) => [...(index ? [" · "] : []), element("a", {href, target: "_blank", rel: "noopener noreferrer"}, text)]));
+        node.hidden = !this.#creditLines.length;
+      }
     }
-    this.#buttons.orientation.hidden = !this.#canFollow();
-    this.#buttons.orientation.setAttribute("aria-pressed", String(this.#following));
-    this.#buttons.forget.hidden = !this.#gps;
-    this.#buttons.horizon.setAttribute("aria-pressed", String(this.horizon === "on"));
-    for (const name of LABELS) {
-      this.#buttons[name].setAttribute("aria-pressed", String(name === this.labels));
+  }
+
+  #credit(region) {
+    const lines = region ? region.credits : [];
+    if (lines.length && !this.#credits) {
+      this.#credits = this.#root.appendChild(element("p", {class: "credits"}));
     }
-    this.#buttons.wiki.setAttribute("aria-pressed", String(this.wiki === "on"));
-    this.#note.textContent = this.#noteText;
-    this.#hint.textContent = `${keysLabel(this.hotkey)} opens and closes this panel, ${keysLabel(this.exploreHotkey)} explores the sky.`;
+    if (lines.join() !== this.#creditLines.join()) {
+      this.#creditLines = lines;
+      this.#renderCredits();
+    }
   }
 
   #canFollow() {
@@ -475,7 +460,9 @@ export class CosmosSky extends Base {
     const explored = this.#explorer?.view;
     const turned = Boolean(explored) || finite(steer.azimuth) || Boolean(phone);
     const view = explored ? explored : skyView(steer, where.latitude, phone);
-    this.#points = paintSky(paint, {ms, where, look, view, turned, bare: this.horizon === "off", width, height});
+    const region = this.#landscape.at(this.getAttribute("tiles"), where, this.#layers());
+    this.#points = paintSky(paint, {ms, where, look, view, turned, bare: this.horizon === "off", width, height, land: region ? region : FLAT});
+    this.#credit(region);
     if (this.labels === "always") {
       this.#loadNames();
     }

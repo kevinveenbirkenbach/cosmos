@@ -69,26 +69,26 @@ flowchart TD
 
 ### Loading
 
-- [ ] With `skyline` and `map` off, a page load requests no `horizon.mjs`
+- [x] With `skyline` and `map` off, a page load requests no `horizon.mjs`
   and no tile.
-- [ ] Without the `tiles` attribute the panel shows neither toggle.
-- [ ] Switching `skyline` on requests `horizon.mjs` once and only tiles under
+- [x] Without the `tiles` attribute the panel shows neither toggle.
+- [x] Switching `skyline` on requests `horizon.mjs` once and only tiles under
   the `tiles` base URL.
-- [ ] The served `horizon.mjs` matches the sha256 pinned in
+- [x] The served `horizon.mjs` matches the sha256 pinned in
   `tests/horizon-pin.test.mjs`.
 
 ### Skyline
 
-- [ ] With `skyline=on`, a stubbed profile with 5 degrees at azimuth 90
+- [x] With `skyline=on`, a stubbed profile with 5 degrees at azimuth 90
   raises the ground edge at east to the drawn position of altitude 5.
-- [ ] A star at altitude 3 degrees behind that edge is not drawn.
+- [x] A star at altitude 3 degrees behind that edge is not drawn.
 
 ### Map ground
 
-- [ ] With `map=on`, looking straight down shows the map tile containing the
+- [x] With `map=on`, looking straight down shows the map tile containing the
   visitor's place at the image centre.
-- [ ] The map's north on the ground lines up with the compass `N` label.
-- [ ] While the map is drawn, the attribution text is visible on the sky.
+- [x] The map's north on the ground lines up with the compass `N` label.
+- [x] While the map is drawn, the attribution text is visible on the sky.
 
 ### Tests
 

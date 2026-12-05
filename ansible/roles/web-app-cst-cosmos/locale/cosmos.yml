@@ -51,3 +51,6 @@ card_spectral: Spectral type
 card_distance: Distance
 card_distance_value: "about {distance} light years"
 card_link: Read more on Wikipedia
+group_landscape: Landscape
+skyline: Draw the real hills and mountains around this place on the horizon
+map: Lay the map of this region on the ground below the horizon

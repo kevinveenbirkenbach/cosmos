@@ -1,0 +1,134 @@
+const { test, expect } = require("@playwright/test");
+const { gotoOnion, requireDotenvValue } = require("./personas");
+const { appBaseUrl, BERLIN, MOMENTS, sky, pin } = require("./_cosmos");
+
+const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
+const TILES = `${appBaseUrl}/regional-fixture`;
+const COLOURS = { flat: [128, 1, 244], centre: [255, 0, 255], north: [0, 255, 255], other: [0, 255, 0] };
+const TILE = /\/regional-fixture\/(elevation|map)\/(\d+)\/(\d+)\/(\d+)\.png$/;
+
+const solid = (page, rgb) =>
+  page.evaluate(async ([r, g, b]) => {
+    const canvas = new OffscreenCanvas(256, 256);
+    const paint = canvas.getContext("2d");
+    paint.fillStyle = `rgb(${r} ${g} ${b})`;
+    paint.fillRect(0, 0, 256, 256);
+    return [...new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer())];
+  }, rgb).then((bytes) => Buffer.from(bytes));
+const tileOf = (latitude, longitude, zoom) => {
+  const size = 2 ** zoom;
+  const phi = (latitude * Math.PI) / 180;
+  return { x: Math.floor(((longitude + 180) / 360) * size), y: Math.floor(((1 - Math.log(Math.tan(phi) + 1 / Math.cos(phi)) / Math.PI) / 2) * size) };
+};
+const centreOf = (x, y, zoom) => {
+  const size = 2 ** zoom;
+  const n = Math.PI - (2 * Math.PI * (y + 0.5)) / size;
+  return { latitude: (Math.atan(Math.sinh(n)) * 180) / Math.PI, longitude: ((x + 0.5) / size) * 360 - 180 };
+};
+const zoomFor = (latitude) => Math.min(15, Math.max(0, Math.floor(Math.log2((Math.cos((latitude * Math.PI) / 180) * 40075016.686) / 16700))));
+const loaded = (page, pattern) => page.evaluate((source) => performance.getEntriesByType("resource").filter((entry) => new RegExp(source).test(entry.name)).map((entry) => entry.name), pattern.source);
+const pixelAt = (page, alt, az) =>
+  page.evaluate(
+    async ([path, alt, az]) => {
+      const cosmos = await import(path);
+      const element = document.querySelector("cosmos-sky");
+      const steer = { azimuth: element.getAttribute("azimuth"), altitude: element.getAttribute("altitude"), fov: element.getAttribute("fov") };
+      const spot = cosmos.place(cosmos.lens(cosmos.skyView(steer, Number(element.getAttribute("latitude")), null), innerWidth, innerHeight), alt, az);
+      const data = element.shadowRoot.querySelector("canvas").getContext("2d").getImageData(Math.round(spot.x), Math.round(spot.y), 1, 1).data;
+      return [data[0], data[1], data[2]];
+    },
+    [libraryPath, alt, az],
+  );
+const edgeRow = (page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector("cosmos-sky").shadowRoot.querySelector("canvas");
+    const column = canvas.getContext("2d").getImageData(Math.round(canvas.width / 2), 0, 1, canvas.height).data;
+    for (let row = 1; row < canvas.height; row += 1) {
+      const [at, above] = [row * 4, (row - 1) * 4];
+      if (Math.abs(column[at] - column[above]) + Math.abs(column[at + 1] - column[above + 1]) + Math.abs(column[at + 2] - column[above + 2]) > 60) {
+        return row;
+      }
+    }
+    return canvas.height;
+  });
+const near = (actual, expected) => actual.every((value, index) => Math.abs(value - expected[index]) <= 12);
+
+test.describe("regional horizon", () => {
+  test("the copy of horizon.js is served under cosmos.js with the same headers", async ({ request }) => {
+    const [library, horizon] = await Promise.all([libraryPath, libraryPath.replace(/cosmos\.js$/, "upstream/horizon.js")].map((path) => request.get(`${appBaseUrl}${path}`)));
+    expect(horizon.status()).toBe(200);
+    for (const name of ["content-type", "cache-control", "access-control-allow-origin"]) {
+      expect(horizon.headers()[name], name).toBe(library.headers()[name]);
+    }
+  });
+
+  test("with both switches off and without tiles nothing regional loads and the toggles stay hidden", async ({ page }) => {
+    const calls = [];
+    await page.route(TILE, (route) => {
+      calls.push(route.request().url());
+      return route.abort();
+    });
+    await gotoOnion(page, `${appBaseUrl}/`);
+    await pin(page, { ...BERLIN, time: MOMENTS.noon });
+    await page.evaluate(() => window.cosmos.open());
+    await expect(sky(page).locator('button[aria-label^="Draw the real hills"]')).toBeHidden();
+    await pin(page, { tiles: TILES });
+    await expect(sky(page).locator('button[aria-label^="Draw the real hills"]')).toBeVisible();
+    await expect(sky(page).locator('button[aria-label^="Lay the map"]')).toHaveAttribute("aria-pressed", "false");
+    await page.waitForTimeout(500);
+    expect(await loaded(page, /\/horizon\.js(\?|$)/), "no horizon.js while both switches are off").toEqual([]);
+    expect(calls, "no tile while both switches are off").toEqual([]);
+  });
+
+  test("the skyline loads horizon.js once and asks only the tiles base for tiles", async ({ page }, testInfo) => {
+    await gotoOnion(page, `${appBaseUrl}/`);
+    const flat = await solid(page, COLOURS.flat);
+    const calls = [];
+    await page.route(TILE, (route) => {
+      calls.push(route.request().url());
+      return route.fulfill({ status: 200, contentType: "image/png", body: flat });
+    });
+    const urls = [];
+    page.on("request", (request) => urls.push(request.url()));
+    await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES, azimuth: "90", altitude: "0", fov: "90" });
+    await page.evaluate(() => (window.cosmos.settings = { skyline: "on" }));
+    await expect.poll(() => calls.length, { message: "the skyline asks for elevation tiles" }).toBeGreaterThan(0);
+    await page.evaluate(() => (window.cosmos.settings = { map: "on" }));
+    await expect.poll(() => calls.some((url) => url.includes("/map/")), { message: "the map asks for map tiles" }).toBe(true);
+    expect((await loaded(page, /\/horizon\.js(\?|$)/)).length, "horizon.js is loaded once").toBe(1);
+    expect(urls.filter((url) => /\/\d+\/\d+\/\d+\.png/.test(url)).every((url) => url.startsWith(`${TILES}/`)), "every tile comes from the tiles base").toBe(true);
+    await testInfo.attach("skyline-flat", { body: await page.screenshot(), contentType: "image/png" });
+  });
+
+  test("a stubbed 5 degree ridge at east raises the ground edge there", async ({ page }, testInfo) => {
+    await gotoOnion(page, `${appBaseUrl}/`);
+    await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES, azimuth: "90", altitude: "0", fov: "60" });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const flatRow = await edgeRow(page);
+    await page.evaluate(() => localStorage.setItem("horizon:v1:52.50,13.40", JSON.stringify(Array.from({ length: 360 }, (_, azimuth) => (azimuth >= 80 && azimuth <= 100 ? 5 : 0)))));
+    await page.evaluate(() => (window.cosmos.settings = { skyline: "on" }));
+    await expect.poll(() => edgeRow(page), { message: "the edge at east rises" }).toBeLessThan(flatRow - 20);
+    await expect(sky(page).locator(".credits")).toContainText("Terrain Tiles");
+    await testInfo.attach("skyline-ridge", { body: await page.screenshot(), contentType: "image/png" });
+  });
+
+  test("looking straight down shows the tile of the place at the centre, north ahead, and the map credits", async ({ page }, testInfo) => {
+    const zoom = zoomFor(Number(BERLIN.latitude));
+    const home = tileOf(Number(BERLIN.latitude), Number(BERLIN.longitude), zoom);
+    const place = centreOf(home.x, home.y, zoom);
+    await gotoOnion(page, `${appBaseUrl}/`);
+    const tiles = Object.fromEntries(await Promise.all(Object.entries(COLOURS).map(async ([name, rgb]) => [name, await solid(page, rgb)])));
+    await page.route(TILE, (route) => {
+      const [, layer, , x, y] = route.request().url().match(TILE).map((part, index) => (index > 1 ? Number(part) : part));
+      const name = layer === "elevation" ? "flat" : x === home.x && y === home.y ? "centre" : x === home.x && y === home.y - 1 ? "north" : "other";
+      return route.fulfill({ status: 200, contentType: "image/png", body: tiles[name] });
+    });
+    await pin(page, { latitude: String(place.latitude), longitude: String(place.longitude), time: MOMENTS.noon, tiles: TILES, azimuth: "0", altitude: "-90", fov: "120" });
+    await page.evaluate(() => (window.cosmos.settings = { map: "on" }));
+    await expect.poll(async () => near(await pixelAt(page, -90, 0), COLOURS.centre), { message: "the tile of the place sits at the centre" }).toBe(true);
+    expect(near(await pixelAt(page, -30, 0), COLOURS.north), "the tile north of the place lies straight ahead").toBe(true);
+    await expect(sky(page).locator(".credits")).toContainText("OpenStreetMap contributors");
+    await expect(sky(page).locator(".credits a").first()).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+    await testInfo.attach("map-ground", { body: await page.screenshot(), contentType: "image/png" });
+  });
+});

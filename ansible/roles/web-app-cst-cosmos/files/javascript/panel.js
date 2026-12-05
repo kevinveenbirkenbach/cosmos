@@ -1,0 +1,94 @@
+// nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
+import {element, icon} from "./dom.js?v=296a6c015b7a";
+
+export class Panel {
+  node;
+  source;
+  #buttons = {};
+  #note;
+  #hint;
+  #landscape;
+  #opener = null;
+
+  constructor(act) {
+    const button = (name, label, run) => {
+      const node = element("button", {type: "button", title: label, "aria-label": label}, icon(name));
+      node.addEventListener("click", run);
+      this.#buttons[name] = node;
+      return node;
+    };
+    const row = (label, ...buttons) => element("div", {class: "row", role: "group", "aria-label": label}, ...buttons);
+    const set = (values) => () => act.set(values);
+    const flip = (name) => () => act.flip(name);
+    this.#note = element("p", {class: "note", "aria-live": "polite"});
+    this.#hint = element("p", {class: "hint"});
+    this.source = element("p", {class: "source"});
+    this.#landscape = row("Landscape",
+      button("skyline", "Draw the real hills and mountains around this place on the horizon", flip("skyline")),
+      button("map", "Lay the map of this region on the ground below the horizon", flip("map")));
+    this.node = element("div", {class: "panel", popover: "auto", role: "dialog", "aria-label": "Cosmos settings"},
+      element("header", {}, element("cosmos-globe", {size: "28", tabindex: "-1"}), element("strong", {}, "Cosmos"),
+        button("close", "Close the cosmos settings (Esc)", () => this.hide())),
+      this.#note,
+      row("Mode",
+        button("full", "Show the full sky", set({mode: "full"})),
+        button("colors", "Show the sky colors only", set({mode: "colors"})),
+        button("off", "Switch the cosmos off", set({mode: "off"}))),
+      row("Place and view",
+        button("orientation", "Follow the phone: the sky turns with it", act.orientation),
+        button("locate", "Use the precise location of this device", act.locate),
+        button("forget", "Forget the precise location and use the timezone", act.forget)),
+      row("Explore",
+        button("explore", "Explore the sky: look around in every direction", act.explore),
+        button("horizon", "Show the horizon and the ground", flip("horizon"))),
+      row("Star names",
+        button("never", "Never write star names", set({labels: "never"})),
+        button("click", "Name a star when I click it while exploring", set({labels: "click"})),
+        button("always", "Write the names of the brightest stars", set({labels: "always"})),
+        button("wiki", "Load a summary and a picture from Wikipedia when a star card opens", flip("wiki"))),
+      this.#landscape,
+      this.source,
+      this.#hint);
+    this.node.addEventListener("toggle", (event) => {
+      if (event.newState === "open") {
+        this.#buttons[act.focus()]?.focus();
+        act.opened();
+        return;
+      }
+      if (this.#opener instanceof HTMLElement && this.#opener.isConnected) {
+        this.#opener.focus();
+      }
+      this.#opener = null;
+      act.closed();
+    });
+  }
+
+  get open() {
+    return this.node.matches(":popover-open");
+  }
+
+  show() {
+    if (!this.open) {
+      this.#opener = document.activeElement;
+      this.node.showPopover();
+    }
+  }
+
+  hide() {
+    if (this.open) {
+      this.node.hidePopover();
+    }
+  }
+
+  sync({pressed, hidden, landscape, note, hint}) {
+    for (const [name, on] of Object.entries(pressed)) {
+      this.#buttons[name].setAttribute("aria-pressed", String(on));
+    }
+    for (const [name, gone] of Object.entries(hidden)) {
+      this.#buttons[name].hidden = gone;
+    }
+    this.#landscape.hidden = !landscape;
+    this.#note.textContent = note;
+    this.#hint.textContent = hint;
+  }
+}

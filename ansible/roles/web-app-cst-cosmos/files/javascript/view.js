@@ -1,6 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {css, mix, moon, star, starlight, sun} from "./astro.js?v=85c587b3bbc1";
-import {DATA} from "./data.js?v=ba39b1a4bccc";
+import {css, mix, moon, star, starlight, sun} from "./astro.js?v=463dc178c751";
+import {DATA} from "./upstream/data.js?v=ba39b1a4bccc";
 import {RAD, asin, atan2, clamp, cos, finite, sin, wrap} from "./math.js?v=33cbc5942ad2";
 
 export const REACH = 0.94;
@@ -9,6 +9,8 @@ export const PHONE = {fov: 60, anchor: 0.5, square: true};
 export const EXPLORE = {fov: 90, anchor: 0.5, square: true, low: -20, below: 0.4, step: 5, zoom: 1.15};
 export const FOV = {min: 20, max: 180};
 export const VIEW_ATTRIBUTES = ["azimuth", "altitude", "fov"];
+export const GROUND = {size: 512, scale: 2};
+export const FLAT = Object.freeze({profile: null, map: null});
 
 export const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
@@ -60,11 +62,92 @@ export function place(sight, alt, az) {
   return {x: sight.cx + sight.kx * lon, y: sight.cy - sight.ky * lat, lon, lat};
 }
 
-export function horizon(sight, steps) {
-  return Array.from({length: steps + 1}, (_, index) => place(sight, 0, sight.view.azimuth - 180 + (360 * index) / steps)).sort((a, b) => a.x - b.x);
+export function ridge(profile, azimuth) {
+  if (!profile) {
+    return 0;
+  }
+  const turned = wrap(azimuth);
+  const index = Math.floor(turned);
+  const share = turned - index;
+  return profile[index % 360] * (1 - share) + profile[(index + 1) % 360] * share;
 }
 
-export function paintSky(paint, {ms, where, look, view, turned, bare, width, height}) {
+export function behind(profile, alt, az) {
+  return alt <= ridge(profile, az) + 0.5;
+}
+
+export function unplace(sight, x, y) {
+  const lon = (x - sight.cx) / sight.kx;
+  const lat = (sight.cy - y) / sight.ky;
+  const flat = cos(lat);
+  const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = sight.matrix;
+  const turned = {x: sin(lon) * flat, y: -sin(lat), z: cos(lon) * flat};
+  const point = {x: m0 * turned.x + m3 * turned.y + m6 * turned.z, y: m1 * turned.x + m4 * turned.y + m7 * turned.z, z: m2 * turned.x + m5 * turned.y + m8 * turned.z};
+  return {alt: asin(-point.y), az: wrap(atan2(point.x, point.z))};
+}
+
+export function groundAt(profile, alt, az, size) {
+  const share = (alt + 90) / (90 + ridge(profile, az));
+  if (share > 1) {
+    return null;
+  }
+  const radius = size / 2 - 1;
+  return {u: size / 2 + radius * sin(az) * share, v: size / 2 - radius * cos(az) * share};
+}
+
+export class Landscape {
+  #region = null;
+  #drawn;
+
+  constructor(drawn) {
+    this.#drawn = drawn;
+  }
+
+  at(tiles, where, layers) {
+    if (!layers.length) {
+      this.#region?.abort.abort();
+      this.#region = null;
+      return null;
+    }
+    const key = [tiles, where.latitude.toFixed(2), where.longitude.toFixed(2), ...layers].join("|");
+    if (this.#region?.key !== key) {
+      this.#region?.abort.abort();
+      this.#region = this.#load(key, {latitude: where.latitude, longitude: where.longitude, tiles}, layers);
+    }
+    return this.#region;
+  }
+
+  #load(key, place, layers) {
+    const region = {key, abort: new AbortController(), profile: null, map: null, credits: []};
+    const request = {...place, signal: region.abort.signal};
+    import("./upstream/horizon.js?v=81fe71d9abfd")
+      .then((module) => Promise.all([
+        layers.includes("skyline") ? module.skyline(request) : null,
+        layers.includes("map") ? module.ground({...request, size: GROUND.size}) : null,
+      ]).then(([profile, ground]) => {
+        const map = ground ? ground.getContext("2d").getImageData(0, 0, ground.width, ground.height) : null;
+        const credits = [...(map ? [[module.credits.map, module.credits.mapUrl]] : []), ...(profile ? [[module.credits.elevation, module.credits.elevationUrl]] : [])];
+        Object.assign(region, {profile, map, credits});
+        this.#drawn();
+      }))
+      .catch((error) => {
+        if (error.name !== "AbortError") {
+          console.warn("cosmos: the regional horizon could not be loaded", error);
+        }
+      });
+    return region;
+  }
+}
+
+export function horizon(sight, steps, profile) {
+  return Array.from({length: steps + 1}, (_, index) => {
+    const az = sight.view.azimuth - 180 + (360 * index) / steps;
+    return place(sight, ridge(profile, az), az);
+  }).sort((a, b) => a.x - b.x);
+}
+
+export function paintSky(paint, {ms, where, look, view, turned, bare, width, height, land}) {
+  const profile = land.profile;
   const dim = (alt) => (bare && alt <= 0 ? EXPLORE.below : 1);
   const sight = lens(view, width, height);
   const at = (alt, az) => place(sight, alt, az);
@@ -95,7 +178,7 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, width, hei
     paint.fillStyle = "#ffffff";
     for (const [index, entry] of DATA.stars.entries()) {
       const spot = star(entry, ms, where.latitude, where.longitude);
-      if (!bare && spot.alt <= 0.5) {
+      if (!bare && behind(profile, spot.alt, spot.az)) {
         continue;
       }
       const point = at(spot.alt, spot.az);
@@ -129,14 +212,14 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, width, hei
   }
   paint.globalAlpha = 1;
   if (!bare) {
-    paintGround(paint, sight, low, look);
+    paintGround(paint, sight, low, look, land);
   }
   if (turned) {
     paint.fillStyle = "rgb(255 255 255 / 0.6)";
     paint.font = "600 12px system-ui, sans-serif";
     paint.textAlign = "center";
     COMPASS.forEach((label, index) => {
-      const spot = at(0, index * 45);
+      const spot = at(ridge(profile, index * 45), index * 45);
       if (Math.abs(spot.lon) <= reach && inside(spot, 0)) {
         paint.fillText(label, spot.x, spot.y + 16);
       }
@@ -145,8 +228,9 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, width, hei
   return points;
 }
 
-export function paintGround(paint, sight, low, look) {
-  const edge = horizon(sight, 96);
+export function paintGround(paint, sight, low, look, land) {
+  const {profile, map} = land;
+  const edge = horizon(sight, 96, profile);
   const bottom = Math.max(sight.height, ...edge.map((spot) => spot.y)) + 2;
   const ground = paint.createLinearGradient(0, low.y, 0, low.y + Math.max(sight.height - sight.cy, 1));
   ground.addColorStop(0, css(mix(look.bottom, [4, 6, 10], 0.72)));
@@ -158,6 +242,41 @@ export function paintGround(paint, sight, low, look) {
   paint.lineTo(edge[0].x, bottom);
   paint.closePath();
   paint.fill();
+  if (map) {
+    paintMap(paint, sight, map, profile);
+  }
+}
+
+export function paintMap(paint, sight, map, profile) {
+  const [width, height] = [Math.ceil(sight.width / GROUND.scale), Math.ceil(sight.height / GROUND.scale)];
+  const layer = scratch(width, height);
+  const image = new ImageData(width, height);
+  const highest = Math.min(...Array.from({length: 360}, (_, az) => place(sight, ridge(profile, az), az).y));
+  for (let row = Math.max(0, Math.floor(highest / GROUND.scale) - 2); row < height; row += 1) {
+    for (let column = 0; column < width; column += 1) {
+      const {alt, az} = unplace(sight, (column + 0.5) * GROUND.scale, (row + 0.5) * GROUND.scale);
+      const spot = groundAt(profile, alt, az, map.width);
+      if (spot) {
+        const from = (Math.min(map.height - 1, Math.floor(spot.v)) * map.width + Math.min(map.width - 1, Math.floor(spot.u))) * 4;
+        image.data.set(map.data.subarray(from, from + 4), (row * width + column) * 4);
+      }
+    }
+  }
+  layer.getContext("2d").putImageData(image, 0, 0);
+  paint.drawImage(layer, 0, 0, width, height, 0, 0, width * GROUND.scale, height * GROUND.scale);
+}
+
+let layerCanvas = null;
+
+function scratch(width, height) {
+  if (!layerCanvas) {
+    layerCanvas = "OffscreenCanvas" in globalThis ? new OffscreenCanvas(width, height) : document.createElement("canvas");
+  }
+  if (layerCanvas.width !== width || layerCanvas.height !== height) {
+    layerCanvas.width = width;
+    layerCanvas.height = height;
+  }
+  return layerCanvas;
 }
 
 export function drawMoon(paint, at, radius, body) {

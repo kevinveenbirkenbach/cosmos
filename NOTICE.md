@@ -3,9 +3,23 @@
 cosmos is released under the MIT licence (see `LICENSE`). It embeds data from
 the third-party sources below; its icons are its own. `tools/data.py`
 regenerates the `DATA` line of
-`ansible/roles/web-app-cst-cosmos/files/javascript/data.js` and the star
+`ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js` and the star
 facts of `names.js` next to it from them; it pins each download to a commit
 or a SHA-256.
+
+## Regional horizon: horizon
+
+- **Name**: horizon, `horizon.mjs`, served as `javascript/upstream/horizon.js`
+- **Version**: the SHA-256 pinned in `tests/horizon-pin.test.mjs`
+- **URL**: <https://github.com/kevinveenbirkenbach/horizon>
+- **Licence**: MIT
+- **Data**: none embedded. With `skyline` or `map` on, the browser fetches
+  elevation and map tiles at run time from the page's own `tiles` service;
+  the sky then shows the credits horizon returns: "© OpenStreetMap
+  contributors" (<https://www.openstreetmap.org/copyright>) for the map and
+  the Terrain Tiles sources
+  (<https://github.com/tilezen/joerd/blob/master/docs/attribution.md>) for
+  the skyline.
 
 ## Bright stars: Yale Bright Star Catalogue
 

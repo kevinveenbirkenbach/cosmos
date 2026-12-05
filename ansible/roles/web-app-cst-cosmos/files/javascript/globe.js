@@ -1,9 +1,9 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {daylight, globePoint, landAt, mix, subsolar} from "./astro.js?v=85c587b3bbc1";
-import {DATA} from "./data.js?v=ba39b1a4bccc";
-import {Base, GLOBE_CSS, element, sheet, skyElement} from "./dom.js?v=be8951c69dd8";
+import {daylight, globePoint, landAt, mix, subsolar} from "./astro.js?v=463dc178c751";
+import {DATA} from "./upstream/data.js?v=ba39b1a4bccc";
+import {Base, GLOBE_CSS, element, sheet, skyElement} from "./dom.js?v=296a6c015b7a";
 import {MINUTE, clamp, keysLabel, signed} from "./math.js?v=33cbc5942ad2";
-import {HOTKEY} from "./prefs.js?v=7648e992a355";
+import {HOTKEY} from "./prefs.js?v=c2ec8a5cf33c";
 
 export const GLOBE = {max: 48, size: 32, tilt: 20, lead: 50};
 

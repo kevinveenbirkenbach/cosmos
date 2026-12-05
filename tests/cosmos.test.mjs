@@ -8,7 +8,7 @@ const DAY = 86400000;
 const SIDEREAL_RATE = 360.98564736629;
 const BERLIN = [52.5, 13.4];
 const LIBRARY = new URL("../ansible/roles/web-app-cst-cosmos/files/javascript/", import.meta.url);
-const modules = readdirSync(LIBRARY).filter((name) => /\.m?js$/.test(name));
+const modules = readdirSync(LIBRARY, {recursive: true}).filter((name) => /\.m?js$/.test(name));
 const source = modules.map((name) => readFileSync(new URL(name, LIBRARY), "utf8")).join("\n");
 const at = (text) => Date.parse(text);
 const near = (actual, expected, delta, label) => assert.ok(Math.abs(actual - expected) <= delta, `${label}: ${actual} is not within ${delta} of ${expected}`);
@@ -226,9 +226,9 @@ test("a page steers the view by attributes, else it faces the equator or follows
 test("the library is strict-CSP modules importing only their own siblings, without audio, agent graph or foreign theme writes", () => {
   const imports = [...source.matchAll(/^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\bimport\("([^"]+)"\)/gm)].map((match) => (match[1] ? match[1] : match[2]));
   assert.ok(imports.length > 0);
-  assert.deepEqual([...source.matchAll(/\bimport\(\s*([^)]*)\)/g)].map((match) => match[1].replace(/\?v=\w+/, "")), ['"./names.js"']);
+  assert.deepEqual([...source.matchAll(/\bimport\(\s*([^)]*)\)/g)].map((match) => match[1].replace(/\?v=\w+/, "")).sort(), ['"./upstream/horizon.js"', '"./upstream/names.js"']);
   for (const target of imports) {
-    const [, name, version] = target.match(/^\.\/([a-z]+\.js)\?v=([0-9a-f]{12})$/) ?? [];
+    const [, name, version] = target.match(/^\.\/((?:[a-z]+\/)?[a-z]+\.js)\?v=([0-9a-f]{12})$/) ?? [];
     assert.ok(name, `${target} is no pinned sibling module`);
     assert.ok(modules.includes(name), `${target} does not exist next to the library`);
     const hash = createHash("sha256").update(readFileSync(new URL(name, LIBRARY))).digest("hex").slice(0, 12);
@@ -244,7 +244,7 @@ test("the library is strict-CSP modules importing only their own siblings, witho
 
 test("the role publishes every library module and the entry as cosmos.js", () => {
   const vars = readFileSync(new URL("../ansible/roles/web-app-cst-cosmos/vars/main.yml", import.meta.url), "utf8");
-  const published = [...vars.matchAll(/\{src: ([\w.]+), dest: ([\w.]+)\}/g)].map(([, src, dest]) => ({src, dest}));
+  const published = [...vars.matchAll(/\{src: ([\w./]+), dest: ([\w./]+)\}/g)].map(([, src, dest]) => ({src, dest}));
   assert.deepEqual(published.map(({src}) => src).sort(), [...modules].sort());
   for (const {src, dest} of published) {
     assert.equal(dest, src === "cosmos.mjs" ? "cosmos.js" : src);

@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {DATA} from "../ansible/roles/web-app-cst-cosmos/files/javascript/data.js";
-import {NAMES} from "../ansible/roles/web-app-cst-cosmos/files/javascript/names.js";
+import {DATA} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
+import {NAMES} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/names.js";
 import * as card from "../ansible/roles/web-app-cst-cosmos/files/javascript/card.js";
 import {prefsCookie, readPrefs} from "../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
 
