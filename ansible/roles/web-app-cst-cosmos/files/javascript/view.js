@@ -120,7 +120,7 @@ export class Landscape {
   #load(key, place, layers) {
     const region = {key, abort: new AbortController(), profile: null, map: null, credits: []};
     const request = {...place, signal: region.abort.signal};
-    import("./upstream/horizon.js?v=81fe71d9abfd")
+    import("./upstream/horizon.js?v=1252c12a4f9b")
       .then((module) => Promise.all([
         layers.includes("skyline") ? module.skyline(request) : null,
         layers.includes("map") ? module.ground({...request, size: GROUND.size}) : null,

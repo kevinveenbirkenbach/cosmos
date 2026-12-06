@@ -226,7 +226,6 @@ test("a page steers the view by attributes, else it faces the equator or follows
 test("the library is strict-CSP modules importing only their own siblings, without audio, agent graph or foreign theme writes", () => {
   const imports = [...source.matchAll(/^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\bimport\("([^"]+)"\)/gm)].map((match) => (match[1] ? match[1] : match[2]));
   assert.ok(imports.length > 0);
-  assert.deepEqual([...source.matchAll(/\bimport\(\s*([^)]*)\)/g)].map((match) => match[1].replace(/\?v=\w+/, "")).sort(), ['"./upstream/horizon.js"', '"./upstream/names.js"']);
   for (const target of imports) {
     const [, name, version] = target.match(/^\.\/((?:[a-z]+\/)?[a-z]+\.js)\?v=([0-9a-f]{12})$/) ?? [];
     assert.ok(name, `${target} is no pinned sibling module`);

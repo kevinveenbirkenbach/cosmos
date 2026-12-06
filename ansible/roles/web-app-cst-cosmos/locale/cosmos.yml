@@ -51,6 +51,9 @@ card_spectral: Spectral type
 card_distance: Distance
 card_distance_value: "about {distance} light years"
 card_link: Read more on Wikipedia
+card_text_credit: "Text: Wikipedia, CC BY-SA 4.0"
+card_picture_credit: "Picture: author and licence"
+names_credit: "Star names: IAU WGSN, CC BY 4.0"
 group_landscape: Landscape
 skyline: Draw the real hills and mountains around this place on the horizon
 map: Lay the map of this region on the ground below the horizon

@@ -49,6 +49,12 @@ test("the article link follows the page language and falls back to English", () 
   assert.equal(card.articleLink("de", "Q12124"), "https://www.wikidata.org/wiki/Special:GoToLinkedPage/dewiki/Q12124");
 });
 
+test("a picture credit links the file page that names its author and licence", () => {
+  assert.equal(card.filePage("https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Star.jpg/320px-Star.jpg"), "https://commons.wikimedia.org/wiki/File:Star.jpg");
+  assert.equal(card.filePage("https://upload.wikimedia.org/wikipedia/de/a/ab/Star.png"), "https://de.wikipedia.org/wiki/File:Star.png");
+  assert.equal(card.filePage("https://upload.wikimedia.org/math/render/svg/x"), null);
+});
+
 test("label mode and live summary round-trip through the preference cookie, unknown values drop", () => {
   const cookie = prefsCookie({labels: "always", wiki: "on"}, "", false).split(";")[0];
   assert.deepEqual(readPrefs(cookie), {labels: "always", wiki: "on"});

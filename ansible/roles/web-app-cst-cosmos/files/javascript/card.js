@@ -1,6 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {DATA} from "./upstream/data.js?v=ba39b1a4bccc";
-import {element, icon} from "./dom.js?v=296a6c015b7a";
+import {element, icon} from "./dom.js?v=cde8637f2714";
 import {clamp} from "./math.js?v=33cbc5942ad2";
 
 export const RADIUS = {mouse: 16, pen: 16, touch: 24, keyboard: Infinity};
@@ -10,6 +10,8 @@ export const PARALLAX = 0.010;
 export const LIGHT_YEAR_PARSEC = 3.26156;
 export const SPECTRAL = {O: "#9bb0ff", B: "#aabfff", A: "#cad7ff", F: "#f8f7ff", G: "#fff4ea", K: "#ffd2a1", M: "#ffcc6f"};
 const FETCH = {credentials: "omit", referrerPolicy: "no-referrer", mode: "cors"};
+const TEXT_LICENCE = "https://creativecommons.org/licenses/by-sa/4.0/";
+export const NAMES_CREDIT = ["Star names: IAU WGSN, CC BY 4.0", "https://www.iau.org/public/themes/naming_stars/"];
 
 export function reach(kind) {
   return kind in RADIUS ? RADIUS[kind] : RADIUS.mouse;
@@ -75,7 +77,21 @@ export async function summary(lang, item) {
   const page = await json(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
   const thumbnail = page.thumbnail?.source;
   const image = typeof thumbnail === "string" && new URL(thumbnail).hostname === "upload.wikimedia.org" ? thumbnail : null;
-  return {title, text: typeof page.extract === "string" ? page.extract : "", image};
+  return {title, text: typeof page.extract === "string" ? page.extract : "", image, imagePage: image ? filePage(image) : null};
+}
+
+export function filePage(source) {
+  const parts = new URL(source).pathname.split("/");
+  const name = parts[3] === "thumb" ? parts[6] : parts[5];
+  if (parts[1] !== "wikipedia" || !/^[a-z-]+$/.test(parts[2] ?? "") || !name) {
+    return null;
+  }
+  const host = parts[2] === "commons" ? "commons.wikimedia.org" : `${parts[2]}.wikipedia.org`;
+  return `https://${host}/wiki/File:${name}`;
+}
+
+function credit(href, text) {
+  return element("a", {href, target: "_blank", rel: "noopener noreferrer"}, text);
 }
 
 function fact(term, ...value) {
@@ -111,7 +127,7 @@ export class StarCard {
         ...fact("Magnitude", DATA.stars[point.index][2].toFixed(1)),
         ...(type ? fact("Spectral type", swatch, type) : []),
         ...(distance ? fact("Distance", `about ${distance} light years`) : [])),
-      ...(item ? [element("a", {href: articleLink(lang, item), target: "_blank", rel: "noopener noreferrer"}, "Read more on Wikipedia")] : []),
+      ...(item ? [credit(articleLink(lang, item), "Read more on Wikipedia")] : []),
       extra);
     this.index = point.index;
     this.#root.append(this.#node);
@@ -152,8 +168,11 @@ export class StarCard {
       return;
     }
     extra.append(element("p", {}, found.text));
-    if (found.image) {
+    const credits = element("p", {class: "credit"}, credit(TEXT_LICENCE, "Text: Wikipedia, CC BY-SA 4.0"));
+    if (found.image && found.imagePage) {
       extra.append(element("img", {src: found.image, alt: found.title, referrerpolicy: "no-referrer", loading: "lazy"}));
+      credits.append(" · ", credit(found.imagePage, "Picture: author and licence"));
     }
+    extra.append(credits);
   }
 }

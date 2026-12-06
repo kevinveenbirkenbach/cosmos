@@ -100,13 +100,15 @@ test.describe("live summary", () => {
       if (url.includes("upload.wikimedia.org")) {
         return route.fulfill({ status: 404, body: "" });
       }
-      return route.fulfill({ json: { extract: "Sirius is the brightest star <b>in</b> the night sky.", thumbnail: { source: "https://upload.wikimedia.org/sirius.jpg" } } });
+      return route.fulfill({ json: { extract: "Sirius is the brightest star <b>in</b> the night sky.", thumbnail: { source: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Sirius.jpg/320px-Sirius.jpg" } } });
     });
     await nightSky(page, { labels: "click", wiki: "on" });
     const sirius = await exploreTo(page, "Sirius");
     await page.mouse.click(sirius.x + 3, sirius.y + 2);
-    await expect(card(page).locator(".summary p")).toHaveText("Sirius is the brightest star <b>in</b> the night sky.");
+    await expect(card(page).locator(".summary p:not(.credit)")).toHaveText("Sirius is the brightest star <b>in</b> the night sky.");
     await expect(card(page).locator(".summary img")).toHaveAttribute("referrerpolicy", "no-referrer");
+    await expect(card(page).locator(".summary .credit a").first()).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0/");
+    await expect(card(page).locator(".summary .credit a").last()).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Sirius.jpg");
     expect(calls.map((url) => new URL(url).hostname).every((host) => WIKI_HOSTS.includes(host))).toBe(true);
     expect(calls.length).toBeGreaterThanOrEqual(2);
     for (const url of calls) {

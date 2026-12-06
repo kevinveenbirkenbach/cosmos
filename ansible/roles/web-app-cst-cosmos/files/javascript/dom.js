@@ -153,6 +153,7 @@ svg { inline-size: 1.15rem; block-size: 1.15rem; fill: none; stroke: currentColo
 .card dd { margin: 0; }
 .card a { color: inherit; }
 .card .summary p { margin: 0.5rem 0 0; font-size: 0.82rem; }
+.card .summary .credit { font-size: 0.7rem; opacity: 0.75; }
 .card img { display: block; max-inline-size: 100%; max-block-size: 9rem; margin-block-start: 0.5rem; border-radius: 0.5rem; }
 .swatch { display: inline-block; inline-size: 0.7rem; block-size: 0.7rem; margin-inline-end: 0.35rem; border-radius: 50%; vertical-align: -0.05rem; }
 @media (prefers-reduced-transparency: reduce) { .panel { backdrop-filter: none; background: var(--base, Canvas); } }

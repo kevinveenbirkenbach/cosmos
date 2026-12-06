@@ -1,5 +1,5 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {element, icon} from "./dom.js?v=296a6c015b7a";
+import {element, icon} from "./dom.js?v=cde8637f2714";
 
 export class Panel {
   node;

@@ -1,12 +1,12 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {css, tones, zonePlace} from "./astro.js?v=463dc178c751";
-import {Base, MARKS, SKY_CSS, element, emit, fadePage, icon, registerProps, rootSheet, sensorsGranted, sheet, surfacesCleared} from "./dom.js?v=296a6c015b7a";
+import {Base, MARKS, SKY_CSS, element, emit, fadePage, icon, registerProps, rootSheet, sensorsGranted, sheet, surfacesCleared} from "./dom.js?v=cde8637f2714";
 import {MINUTE, finite, keysLabel, signed, wrap} from "./math.js?v=33cbc5942ad2";
 import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, prefsCookie, readPrefs, storedPlace} from "./prefs.js?v=c2ec8a5cf33c";
-import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js?v=ae7edf691757";
-import {Explorer} from "./explore.js?v=b1035e323980";
-import {Panel} from "./panel.js?v=714527e49fc9";
-import {StarCard, language, nearest, paintLabels, reach} from "./card.js?v=ded1ffaf18a8";
+import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js?v=73a5e4aeddd1";
+import {Explorer} from "./explore.js?v=0a0be2126381";
+import {Panel} from "./panel.js?v=70cbac41ac4f";
+import {NAMES_CREDIT, StarCard, language, nearest, paintLabels, reach} from "./card.js?v=defa34472cae";
 
 export const STAGE_LABELS = {night: "Night", astronomical: "Astronomical twilight", nautical: "Nautical twilight", civil: "Civil twilight", golden: "Golden hour", day: "Day"};
 export const SOURCE_LABELS = {attribute: "set by the page", gps: "precise location", timezone: "from the timezone", default: "deployment default", none: "unknown place"};
@@ -347,7 +347,7 @@ export class CosmosSky extends Base {
   }
 
   #credit(region) {
-    const lines = region ? region.credits : [];
+    const lines = [...(region ? region.credits : []), ...(this.#names ? [NAMES_CREDIT] : [])];
     if (lines.length && !this.#credits) {
       this.#credits = this.#root.appendChild(element("p", {class: "credits"}));
     }
