@@ -4,7 +4,7 @@ const { appBaseUrl, BERLIN, MOMENTS, sky, pin } = require("./_cosmos");
 
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
 const TILES = `${appBaseUrl}/regional-fixture`;
-const COLOURS = { flat: [128, 1, 244], centre: [255, 0, 255], north: [0, 255, 255], other: [0, 255, 0] };
+const COLOURS = { flat: [128, 1, 244], range: [135, 208, 0], centre: [255, 0, 255], north: [0, 255, 255], other: [0, 255, 0] };
 const TILE = /\/regional-fixture\/(elevation|map)\/(\d+)\/(\d+)\/(\d+)\.png$/;
 
 const solid = (page, rgb) =>
@@ -100,12 +100,19 @@ test.describe("regional horizon", () => {
     await testInfo.attach("skyline-flat", { body: await page.screenshot(), contentType: "image/png" });
   });
 
-  test("a stubbed 5 degree ridge at east raises the ground edge there", async ({ page }, testInfo) => {
+  test("stubbed 2000 m elevation tiles east of the place raise the ground edge there", async ({ page }, testInfo) => {
     await gotoOnion(page, `${appBaseUrl}/`);
+    const flat = await solid(page, COLOURS.flat);
+    const range = await solid(page, COLOURS.range);
+    const zoom = zoomFor(Number(BERLIN.latitude));
+    const home = tileOf(Number(BERLIN.latitude), Number(BERLIN.longitude), zoom);
+    await page.route(TILE, (route) => {
+      const [, layer, z, x] = route.request().url().match(TILE);
+      return route.fulfill({ status: 200, contentType: "image/png", body: layer === "elevation" && Number(z) === zoom && Number(x) > home.x ? range : flat });
+    });
     await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES, azimuth: "90", altitude: "0", fov: "60" });
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const flatRow = await edgeRow(page);
-    await page.evaluate(() => localStorage.setItem("horizon:v1:52.50,13.40", JSON.stringify(Array.from({ length: 360 }, (_, azimuth) => (azimuth >= 80 && azimuth <= 100 ? 5 : 0)))));
     await page.evaluate(() => (window.cosmos.settings = { skyline: "on" }));
     await expect.poll(() => edgeRow(page), { message: "the edge at east rises" }).toBeLessThan(flatRow - 20);
     await expect(sky(page).locator(".credits")).toContainText("Terrain Tiles");

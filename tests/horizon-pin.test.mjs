@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 
 const COPY = new URL("../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/horizon.js", import.meta.url);
-const PINNED = "1252c12a4f9befad98f51ab248fe2225d20d2d214dbcb61d3ea326b5de067ec6";
+const PINNED = "faaa06fea455b509a1f50cec905012339cca56e13da1d38c86176d427040e325";
 
 test("the served horizon.js is byte for byte the pinned horizon.mjs of github.com/kevinveenbirkenbach/horizon", () => {
   const actual = createHash("sha256").update(readFileSync(COPY)).digest("hex");

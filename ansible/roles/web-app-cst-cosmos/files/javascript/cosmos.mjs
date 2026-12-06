@@ -3,8 +3,8 @@ import {julian, sidereal, horizontal, sun, moon, star, subsolar, hex, mix, css, 
 import {element, skyElement, transparent} from "./dom.js?v=cde8637f2714";
 import {CosmosGlobe} from "./globe.js?v=b63ea2128ead";
 import {parseHotkey, pressed, skyAttributes, typing, readPrefs, prefsCookie} from "./prefs.js?v=c2ec8a5cf33c";
-import {CosmosSky} from "./sky.js?v=71dff0fd1286";
-import {pose, skyView, dragView, zoomView, lens, place} from "./view.js?v=73a5e4aeddd1";
+import {CosmosSky} from "./sky.js?v=8a6256ab1a86";
+import {pose, skyView, dragView, zoomView, lens, place} from "./view.js?v=76fd066c4093";
 export {DATA} from "./upstream/data.js?v=ba39b1a4bccc";
 export {julian, sidereal, horizontal, sun, moon, star, subsolar, hex, mix, css, luminance, contrast, skyAt, stage, starlight, textFor, tones, zonePlace, home, landAt, globePoint, daylight};
 export {skyAttributes, parseHotkey, pressed, typing, readPrefs, prefsCookie};
