@@ -282,6 +282,10 @@ export class CosmosSky extends Base {
         this.#names = module.NAMES;
         this.#paintSoon();
         return module.NAMES;
+      }, (error) => {
+        this.#namesLoad = null;
+        console.warn("cosmos: star names failed to load", error);
+        return null;
       });
     }
     return this.#namesLoad;
@@ -289,6 +293,9 @@ export class CosmosSky extends Base {
 
   async #pick(x, y, kind) {
     const names = await this.#loadNames();
+    if (!names || !this.#explorer) {
+      return;
+    }
     const point = nearest(this.#points, x, y, reach(kind));
     if (!point) {
       this.#card?.close();

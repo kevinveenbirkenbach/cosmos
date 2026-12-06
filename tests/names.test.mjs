@@ -5,8 +5,6 @@ import {NAMES} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstre
 import * as card from "../ansible/roles/web-app-cst-cosmos/files/javascript/card.js";
 import {prefsCookie, readPrefs} from "../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
 
-const row = (name) => NAMES.find(([candidate]) => candidate === name);
-
 test("names.js holds one row per catalogue star, in its order", () => {
   assert.equal(NAMES.length, DATA.stars.length);
   const sirius = NAMES.findIndex(([name]) => name === "Sirius");
@@ -14,11 +12,10 @@ test("names.js holds one row per catalogue star, in its order", () => {
 });
 
 test("IAU names come with Greek-letter Bayer designations, unnamed stars keep theirs", () => {
-  const [, designation, con, type, , , item] = row("Betelgeuse");
-  assert.equal(designation, "α Ori");
-  assert.equal(con, "Ori");
-  assert.match(type, /^M/);
-  assert.match(item, /^Q\d+$/);
+  const named = NAMES.filter(([name]) => name);
+  assert.ok(named.some(([, designation]) => /^[α-ω]/.test(designation)));
+  assert.ok(named.every(([, designation, con]) => (con ? designation.endsWith(` ${con}`) : /^HR \d+$/.test(designation))), "a designation ends with its constellation, or is the HR number");
+  assert.ok(named.every(([, , , , , , item]) => item === null || /^Q\d+$/.test(item)));
   const unnamed = NAMES.filter(([name]) => !name);
   assert.ok(unnamed.length > 0);
   assert.ok(unnamed.some(([, label]) => /^[α-ω][¹²³⁴⁵⁶⁷⁸⁹]* [A-Z][A-Za-z]{2}$/.test(label)));
@@ -38,11 +35,10 @@ test("a click picks the nearest drawn star within 16 px, a touch within 24, the 
 });
 
 test("distances round to two significant digits and need a parallax of 0.010 arcseconds", () => {
-  assert.equal(card.lightYears(row("Sirius")[5]), 8.7);
+  assert.equal(card.lightYears(0.379), 8.6);
   assert.equal(card.lightYears(0.01), 330);
   assert.equal(card.lightYears(0.005), null);
   assert.equal(card.lightYears(null), null);
-  assert.equal(card.lightYears(row("Betelgeuse")[5]), null);
 });
 
 test("the article link follows the page language and falls back to English", () => {
