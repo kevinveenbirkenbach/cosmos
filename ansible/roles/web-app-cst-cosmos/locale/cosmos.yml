@@ -33,3 +33,27 @@ mode_off: Switch the cosmos off
 orientation: "Follow the phone: the sky turns with it"
 locate: Use the precise location of this device
 forget: Forget the precise location and use the timezone
+group_explore: Explore
+explore: "Explore the sky: look around in every direction"
+explore_leave: Leave the sky
+horizon: Show the horizon and the ground
+hint_explore: Shortcut to explore the sky
+group_names: Star names
+names_never: Never write star names
+names_click: Name a star when I click it while exploring
+names_always: Write the names of the brightest stars
+wiki: "Load a summary and a picture from Wikipedia when a star card opens; this sends your IP address to Wikimedia in the USA"
+card_close: Close the star card
+card_designation: Designation
+card_constellation: Constellation
+card_magnitude: Magnitude
+card_spectral: Spectral type
+card_distance: Distance
+card_distance_value: "about {distance} light years"
+card_link: Read more on Wikipedia
+card_text_credit: "Text: Wikipedia, CC BY-SA 4.0"
+card_picture_credit: "Picture: {author}, {licence}"
+names_credit: "Star names: IAU WGSN"
+group_landscape: Landscape
+skyline: Draw the real hills and mountains around this place on the horizon
+map: Lay the map of this region on the ground below the horizon

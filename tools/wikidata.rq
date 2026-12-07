@@ -1,0 +1,5 @@
+SELECT ?code ?star ?starLinks ?system ?systemLinks WHERE {
+  VALUES ?code { CODES }
+  ?star wdt:P528 ?code ; wikibase:sitelinks ?starLinks .
+  OPTIONAL { ?star wdt:P361 ?system . ?system wikibase:sitelinks ?systemLinks . FILTER EXISTS { ?system wdt:P528 [] } }
+}

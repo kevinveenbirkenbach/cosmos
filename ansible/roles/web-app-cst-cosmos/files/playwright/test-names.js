@@ -1,0 +1,121 @@
+const { test, expect } = require("@playwright/test");
+const { gotoOnion } = require("./personas");
+const { appBaseUrl, BERLIN, MOMENTS, sky, pin } = require("./_cosmos");
+
+const WIKI_HOSTS = ["www.wikidata.org", "en.wikipedia.org", "upload.wikimedia.org"];
+const card = (page) => sky(page).locator(".card");
+const drawn = (page, name) => page.evaluate((wanted) => document.querySelector("cosmos-sky").stars.find((point) => point.name === wanted), name);
+const namesRequests = (page) => page.evaluate(() => performance.getEntriesByType("resource").filter((entry) => /\/names\.js(\?|$)/.test(entry.name)).length);
+const nightSky = async (page, settings) => {
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await pin(page, { ...BERLIN, time: MOMENTS.night });
+  await page.evaluate((values) => (window.cosmos.settings = values), settings);
+};
+const exploreTo = async (page, name) => {
+  await page.evaluate(() => window.cosmos.explore());
+  await expect.poll(() => drawn(page, name), { message: `${name} is drawn and named` }).toBeTruthy();
+  return drawn(page, name);
+};
+const emptySpot = (page) =>
+  page.evaluate(() => {
+    const stars = document.querySelector("cosmos-sky").stars;
+    for (let y = 40; y < innerHeight; y += 20) {
+      for (let x = 40; x < innerWidth; x += 20) {
+        if (stars.every((point) => Math.hypot(point.x - x, point.y - y) > 40)) {
+          return { x, y };
+        }
+      }
+    }
+    return null;
+  });
+
+test("labels: never loads no names, always names the bright stars, click names none before a pick", async ({ page }, testInfo) => {
+  await nightSky(page, { labels: "never", wiki: "off" });
+  await page.waitForTimeout(500);
+  expect(await namesRequests(page), "labels never and no explore load no names.js").toBe(0);
+  await page.evaluate(() => (window.cosmos.settings = { labels: "always" }));
+  await expect.poll(() => drawn(page, "Sirius"), { message: "always loads the names" }).toBeTruthy();
+  expect((await drawn(page, "Sirius")).mag).toBeLessThanOrEqual(2.5);
+  await testInfo.attach("labels-always", { body: await page.screenshot(), contentType: "image/png" });
+  await page.evaluate(() => (window.cosmos.settings = { labels: "click" }));
+  await page.evaluate(() => window.cosmos.open());
+  await expect(sky(page).locator('button[aria-label^="Name a star when I click it"]')).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => window.cosmos.close());
+  await exploreTo(page, "Sirius");
+  await expect(card(page)).toHaveCount(0);
+});
+
+test("a click on a star opens its card, a click on empty sky opens none, Esc closes the card before leaving", async ({ page }, testInfo) => {
+  await nightSky(page, { labels: "click", wiki: "off" });
+  const requests = [];
+  page.on("request", (request) => requests.push(new URL(request.url()).hostname));
+  const sirius = await exploreTo(page, "Sirius");
+  const spot = await emptySpot(page);
+  await page.mouse.click(spot.x, spot.y);
+  await expect(card(page), "no star within 40 px").toHaveCount(0);
+  await page.mouse.click(sirius.x + 6, sirius.y + 4);
+  await expect(card(page)).toHaveAttribute("aria-label", "Sirius");
+  await expect(card(page)).toContainText("about 8.7 light years");
+  await expect(card(page).locator("a")).toHaveAttribute("href", /\/Special:GoToLinkedPage\/enwiki\/Q\d+$/);
+  await testInfo.attach("star-card", { body: await page.screenshot(), contentType: "image/png" });
+  expect(requests.filter((host) => WIKI_HOSTS.includes(host)), "wiki off calls out to no one").toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(card(page)).toHaveCount(0);
+  expect(await page.evaluate(() => window.cosmos.settings.explore), "the first Esc only closes the card").toBe(true);
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => window.cosmos.settings.explore)).toBe(false);
+});
+
+test("the card opens and closes by keyboard and links the article in the page language", async ({ page }) => {
+  await nightSky(page, { labels: "never", wiki: "off" });
+  await page.evaluate(() => (document.documentElement.lang = "de"));
+  await exploreTo(page, "Betelgeuse");
+  await page.keyboard.press("Enter");
+  await expect(card(page)).toHaveAttribute("role", "dialog");
+  await expect(card(page).locator("a")).toHaveAttribute("href", /\/Special:GoToLinkedPage\/dewiki\/Q\d+$/);
+  await expect(card(page).locator("button.close")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(card(page).locator("a")).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  await expect(card(page)).toHaveCount(0);
+  const betelgeuse = await drawn(page, "Betelgeuse");
+  await page.mouse.click(betelgeuse.x, betelgeuse.y);
+  await expect(card(page)).toHaveAttribute("aria-label", "Betelgeuse");
+  await expect(card(page)).not.toContainText("light years");
+});
+
+test.describe("live summary", () => {
+  test.use({ bypassCSP: true });
+
+  test("wiki on fetches the summary from Wikidata and Wikipedia only, without the place", async ({ page }) => {
+    const calls = [];
+    await page.route(/^https:\/\/(www\.wikidata\.org|[a-z]+\.wikipedia\.org|upload\.wikimedia\.org)\//, (route) => {
+      const url = route.request().url();
+      calls.push(url);
+      if (url.includes("wikidata")) {
+        const item = new URL(url).searchParams.get("ids");
+        return route.fulfill({ json: { entities: { [item]: { sitelinks: { enwiki: { title: "Sirius" } } } } } });
+      }
+      if (url.includes("upload.wikimedia.org")) {
+        return route.fulfill({ status: 404, body: "" });
+      }
+      if (url.includes("prop=imageinfo")) {
+        return route.fulfill({ json: { query: { pages: { "-1": { imageinfo: [{ extmetadata: { Artist: { value: "<a href=\"https://commons.wikimedia.org/wiki/User:Ann\">Ann</a>" }, LicenseShortName: { value: "CC BY 3.0" } } }] } } } } });
+      }
+      return route.fulfill({ json: { extract: "Sirius is the brightest star <b>in</b> the night sky.", thumbnail: { source: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Sirius.jpg/320px-Sirius.jpg" } } });
+    });
+    await nightSky(page, { labels: "click", wiki: "on" });
+    const sirius = await exploreTo(page, "Sirius");
+    await page.mouse.click(sirius.x + 3, sirius.y + 2);
+    await expect(card(page).locator(".summary p:not(.credit)")).toHaveText("Sirius is the brightest star <b>in</b> the night sky.");
+    await expect(card(page).locator(".summary img")).toHaveAttribute("referrerpolicy", "no-referrer");
+    await expect(card(page).locator(".summary .credit a").last()).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Sirius.jpg");
+    await expect(card(page).locator(".summary .credit a").last()).toHaveText("Picture: Ann, CC BY 3.0");
+    expect(calls.map((url) => new URL(url).hostname).every((host) => WIKI_HOSTS.includes(host))).toBe(true);
+    expect(calls.length).toBeGreaterThanOrEqual(2);
+    for (const url of calls) {
+      expect(url, "no request carries the place").not.toMatch(/52\.5|13\.4|latitude|longitude/);
+    }
+  });
+});

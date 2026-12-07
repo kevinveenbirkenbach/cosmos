@@ -18,7 +18,7 @@ server
 
   location /
   {
-    root {{ lookup('cdn', application_id).role.release.root }};
+    root {{ COSMOS_CDN.role.release.root }};
     index index.html;
     {% include 'roles/sys-front-inj-all/templates/location.lua.j2' %}
   }

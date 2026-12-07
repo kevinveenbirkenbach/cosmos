@@ -3,8 +3,23 @@
 cosmos is released under the MIT licence (see `LICENSE`). It embeds data from
 the third-party sources below; its icons are its own. `tools/data.py`
 regenerates the `DATA` line of
-`ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs` from them; it
-pins each download to a commit and a SHA-256.
+`ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js` and the star
+facts of `names.js` next to it from them; it pins each download to a commit
+or a SHA-256.
+
+## Regional horizon: horizon
+
+- **Name**: horizon, `horizon.mjs`, served as `javascript/upstream/horizon.js`
+- **Version**: the SHA-256 pinned in `tests/horizon-pin.test.mjs`
+- **URL**: <https://github.com/kevinveenbirkenbach/horizon>
+- **Licence**: MIT
+- **Data**: none embedded. With `skyline` or `map` on, the browser fetches
+  elevation and map tiles at run time from the page's own `tiles` service;
+  the sky then shows the credits horizon returns: "© OpenStreetMap
+  contributors" (<https://www.openstreetmap.org/copyright>) for the map and
+  the Terrain Tiles sources
+  (<https://github.com/tilezen/joerd/blob/master/docs/attribution.md>) for
+  the skyline.
 
 ## Bright stars: Yale Bright Star Catalogue
 
@@ -53,6 +68,36 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Star names: IAU Working Group on Star Names
+
+- **Name**: IAU Catalog of Star Names (IAU-CSN), IAU Division C Working
+  Group on Star Names (WGSN), list maintained by E. Mamajek.
+- **Version**: file `IAU-CSN.txt`
+  (SHA-256 `84fac0c90f1b19abc491c2793469e0caa7b003ad1bc93a790ca41147010d0eb0`).
+- **URL**: <https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt>,
+  <https://www.iau.org/public/themes/naming_stars/>
+- **Licence**: CC BY 4.0
+- **Licence URL**: <https://creativecommons.org/licenses/by/4.0/>
+- **Extracted**: the first column of `names.js`: the proper name of each
+  catalogue star the list names by its HR number. The Bayer and Flamsteed
+  designations, constellations, spectral types, B-V indices and parallaxes
+  come from the Yale Bright Star Catalogue above.
+
+## Star articles: Wikidata
+
+- **Name**: Wikidata items of the catalogue stars, found by their `HR <n>`
+  catalogue code (property P528), the item with the most Wikipedia articles
+  among each star and the system it belongs to.
+- **Version**: query result committed as `tools/wikidata-hr.json`, written by
+  `python3 -m tools.wikidata tools/wikidata-hr.json`.
+- **URL**: <https://www.wikidata.org/>
+- **Licence**: CC0 1.0
+- **Licence URL**: <https://creativecommons.org/publicdomain/zero/1.0/>
+- **Extracted**: the last column of `names.js`, the item id each star card
+  links to. With the `wiki` setting on, the card loads the article summary
+  and its picture from Wikipedia at click time; that text and picture keep
+  their own licences shown on Wikipedia and are never stored.
 
 ## Land mask: Natural Earth
 

@@ -58,10 +58,18 @@ Decided 2026-11-11:
    Rejected: loading from the cosmos domain (CSP, CORS, onion sibling, and the
    cross-origin traps of textures and icon sprites), a bridge iframe that
    shares GPS across apps (`frame-src` in every app), colors only in apps.
-10. **One file**: the library is one native ES module without imports and
-    without build step; core busts caches with a `?v=` on the entry URL, which
-    the module hands on to every asset it loads. Rejected: several modules, whose relative imports go stale under the
-    pinned `latest` CDN path; a TypeScript or npm build.
+10. **Release version on every import**: the library is native ES modules
+    with plain sibling imports and no build step. On publishing, the role
+    appends `?v=<release>` to every import and to the page's script, the
+    release being the content hash of all modules, computed once in the
+    role's vars; core busts the cache of the entry with a `?v=` on its URL.
+    Amended 2026-12-07 (operator): versions on every import, set in one
+    place. Rejected: a per-module `?v=<hash>` written into the repository,
+    which repeats each module's hash in every importer; a hashed release
+    directory behind a stub entry, which drops the versions from the
+    imports; import maps, which every embedding page would have to carry;
+    plain imports revalidated on every load; a bundler such as esbuild or
+    Vite, which needs a build step; a TypeScript or npm build.
 11. **Controls**: no floating element in apps. `Alt+Shift+C` opens and closes
     the settings panel, is ignored inside text fields and is overridable per
     deployment. Apps hook the panel into their own menus through the

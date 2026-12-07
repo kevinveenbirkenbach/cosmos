@@ -7,6 +7,8 @@ import re
 import urllib.request
 from decimal import ROUND_HALF_UP, Decimal
 
+from tools.names import IAU_SHA256, IAU_URL, iau, rows
+
 STARS_URL = (
     "https://raw.githubusercontent.com/brettonw/YaleBrightStarCatalog/"
     "abffb3b7223ae37e879b0a3ff5b49ad06aed5576/bsc5-orig.json"
@@ -41,7 +43,7 @@ def sexagesimal(degrees, minutes, seconds):
     return Decimal(degrees) + Decimal(minutes) / 60 + Decimal(seconds) / 3600
 
 
-def stars(catalogue):
+def selection(catalogue):
     selected = []
     for star in catalogue:
         if "Vmag" not in star or Decimal(star["Vmag"]) > MAGNITUDE_LIMIT or int(star["HR"]) in PEAK_ONLY:
@@ -50,11 +52,15 @@ def stars(catalogue):
         dec = sexagesimal(star["DEd"], star["DEm"], star["DEs"])
         if star["DE-"] == "-":
             dec = -dec
-        selected.append((Decimal(star["Vmag"]), int(star["HR"]), ra, dec))
-    selected.sort()
+        selected.append((Decimal(star["Vmag"]), int(star["HR"]), ra, dec, star))
+    selected.sort(key=lambda entry: entry[:4])
+    return selected
+
+
+def stars(selected):
     return [
         [rounded(ra, "0.01") % 360, rounded(dec, "0.01"), rounded(vmag, "0.1")]
-        for vmag, _, ra, dec in selected
+        for vmag, _, ra, dec, _ in selected
     ]
 
 
@@ -133,41 +139,37 @@ def zones(zoneinfo):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Rewrite the DATA line of cosmos.mjs: stars, land and zones.")
+    parser = argparse.ArgumentParser(description="Rewrite the DATA line of data.js: stars, land and zones.")
     parser.add_argument(
         "--zoneinfo",
         type=pathlib.Path,
         default=pathlib.Path("/usr/share/zoneinfo"),
         help="directory holding zone.tab, zone1970.tab and tzdata.zi",
     )
-    parser.add_argument(
-        "--library",
-        type=pathlib.Path,
-        default=pathlib.Path(__file__).resolve().parents[1]
-        / "ansible"
-        / "roles"
-        / "web-app-cst-cosmos"
-        / "files"
-        / "javascript"
-        / "cosmos.mjs",
-        help="cosmos.mjs whose DATA line is rewritten",
-    )
+    parser.add_argument("library", type=pathlib.Path, help="directory holding data.js and names.js")
+    parser.add_argument("items", type=pathlib.Path, help="Wikidata items per HR number, tools/wikidata-hr.json")
     args = parser.parse_args()
     mask = land(json.loads(fetch(LAND_URL, LAND_SHA256)))
+    selected = selection(json.loads(fetch(STARS_URL, STARS_SHA256)))
     data = {
-        "stars": stars(json.loads(fetch(STARS_URL, STARS_SHA256))),
+        "stars": stars(selected),
         "land": base64.b64encode(mask).decode("ascii"),
         "zones": zones(args.zoneinfo),
     }
     line = f"export const DATA = {json.dumps(data, separators=(',', ':'))};"
-    source, count = DATA_LINE.subn(lambda _match: line, args.library.read_text(encoding="utf-8"))
+    target = args.library / "data.js"
+    source, count = DATA_LINE.subn(lambda _match: line, target.read_text(encoding="utf-8"))
     if count != 1:
-        raise SystemExit(f"{args.library}: {count} DATA lines, expected 1")
-    args.library.write_text(source, encoding="utf-8")
+        raise SystemExit(f"{target}: {count} DATA lines, expected 1")
+    target.write_text(source, encoding="utf-8")
+    table = rows(selected, iau(fetch(IAU_URL, IAU_SHA256).decode("utf-8")), json.loads(args.items.read_text(encoding="utf-8")))
+    header = source.split("\n", 1)[0]
+    (args.library / "names.js").write_text(f"{header}\nexport const NAMES = {json.dumps(table, ensure_ascii=False, separators=(',', ':'))};\n", encoding="utf-8")
     fraction = int.from_bytes(mask).bit_count() / (WIDTH * HEIGHT)
+    named = sum(1 for row in table if row[0])
     print(
-        f"{args.library}: {len(data['stars'])} stars, land fraction {fraction:.4f}, "
-        f"{len(data['zones'])} zones, DATA line {len(line)} bytes"
+        f"{target}: {len(data['stars'])} stars, land fraction {fraction:.4f}, "
+        f"{len(data['zones'])} zones, DATA line {len(line)} bytes; names.js: {named} IAU names"
     )
 
 
