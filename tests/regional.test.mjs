@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {behind, groundAt, horizon, lens, place, ridge, unplace} from "../ansible/roles/web-app-cst-cosmos/files/javascript/view.js";
+import {Landscape, REGION_RETRY_MS, behind, groundAt, horizon, lens, place, ridge, unplace} from "../ansible/roles/web-app-cst-cosmos/files/javascript/view.js";
 
 const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual} is not ${expected}`);
 const peak = (degrees, at) => Array.from({length: 360}, (_, azimuth) => (azimuth === at ? degrees : 0));
@@ -70,4 +70,20 @@ test("looking straight down while facing north puts the map's north ahead and it
   near(right.az, 90, "right is east");
   const north = groundAt(null, ahead.alt, ahead.az, 512);
   assert.ok(Math.abs(north.u - 256) < 1e-6 && north.v < 256, "ahead samples the map above its centre");
+});
+
+test("a failed regional load is loaded again after the retry delay instead of staying blank for the session", async (t) => {
+  const failed = new Promise((resolve) => t.mock.method(console, "warn", resolve));
+  const offline = () => Promise.reject(new Error("tile service unreachable"));
+  const where = {latitude: 52.5, longitude: 13.4};
+  const landscape = new Landscape(() => null);
+  const first = landscape.at(offline, where, ["skyline"]);
+  await failed;
+  assert.ok(first.retry > Date.now() && first.retry <= Date.now() + REGION_RETRY_MS);
+  assert.equal(landscape.at(offline, where, ["skyline"]), first, "within the delay the failed region is kept, so no frame hammers the tile service");
+  first.retry = Date.now();
+  const second = landscape.at(offline, where, ["skyline"]);
+  assert.notEqual(second, first, "after the delay the region loads again");
+  assert.equal(second.retry, Infinity);
+  landscape.at(offline, where, []);
 });

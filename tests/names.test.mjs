@@ -49,9 +49,9 @@ test("the article link follows the page language and falls back to English", () 
   assert.equal(card.articleLink("de", "Q12124"), "https://www.wikidata.org/wiki/Special:GoToLinkedPage/dewiki/Q12124");
 });
 
-test("a picture credit links the file page that names its author and licence", () => {
+test("a picture credit links the Commons file page; a local upload, possibly non-free, is not shown", () => {
   assert.equal(card.filePage("https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Star.jpg/320px-Star.jpg"), "https://commons.wikimedia.org/wiki/File:Star.jpg");
-  assert.equal(card.filePage("https://upload.wikimedia.org/wikipedia/de/a/ab/Star.png"), "https://de.wikipedia.org/wiki/File:Star.png");
+  assert.equal(card.filePage("https://upload.wikimedia.org/wikipedia/de/a/ab/Star.png"), null);
   assert.equal(card.filePage("https://upload.wikimedia.org/math/render/svg/x"), null);
 });
 

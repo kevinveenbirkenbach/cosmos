@@ -76,18 +76,14 @@ export async function summary(lang, item) {
   }
   const page = await json(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
   const thumbnail = page.thumbnail?.source;
-  const image = typeof thumbnail === "string" && new URL(thumbnail).hostname === "upload.wikimedia.org" ? thumbnail : null;
-  return {title, text: typeof page.extract === "string" ? page.extract : "", image, imagePage: image ? filePage(image) : null};
+  const imagePage = typeof thumbnail === "string" && new URL(thumbnail).hostname === "upload.wikimedia.org" ? filePage(thumbnail) : null;
+  return {title, text: typeof page.extract === "string" ? page.extract : "", image: imagePage ? thumbnail : null, imagePage};
 }
 
 export function filePage(source) {
   const parts = new URL(source).pathname.split("/");
   const name = parts[3] === "thumb" ? parts[6] : parts[5];
-  if (parts[1] !== "wikipedia" || !/^[a-z-]+$/.test(parts[2] ?? "") || !name) {
-    return null;
-  }
-  const host = parts[2] === "commons" ? "commons.wikimedia.org" : `${parts[2]}.wikipedia.org`;
-  return `https://${host}/wiki/File:${name}`;
+  return parts[1] === "wikipedia" && parts[2] === "commons" && name ? `https://commons.wikimedia.org/wiki/File:${name}` : null;
 }
 
 function credit(href, text) {

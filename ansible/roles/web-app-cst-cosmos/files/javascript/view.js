@@ -10,6 +10,7 @@ export const EXPLORE = {fov: 90, anchor: 0.5, square: true, low: -20, below: 0.4
 export const FOV = {min: 20, max: 180};
 export const VIEW_ATTRIBUTES = ["azimuth", "altitude", "fov"];
 export const GROUND = {size: 512, scale: 2};
+export const REGION_RETRY_MS = 60000;
 export const FLAT = Object.freeze({profile: null, map: null});
 
 export const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -110,7 +111,7 @@ export class Landscape {
       return null;
     }
     const key = [tiles, where.latitude.toFixed(2), where.longitude.toFixed(2), ...layers].join("|");
-    if (this.#region?.key !== key) {
+    if (this.#region?.key !== key || this.#region.retry <= Date.now()) {
       this.#region?.abort.abort();
       this.#region = this.#load(key, {latitude: where.latitude, longitude: where.longitude, tiles}, layers);
     }
@@ -118,7 +119,7 @@ export class Landscape {
   }
 
   #load(key, place, layers) {
-    const region = {key, abort: new AbortController(), profile: null, map: null, credits: []};
+    const region = {key, abort: new AbortController(), profile: null, map: null, credits: [], retry: Infinity};
     const request = {...place, signal: region.abort.signal};
     import("./upstream/horizon.js")
       .then((module) => Promise.all([
@@ -132,6 +133,7 @@ export class Landscape {
       }))
       .catch((error) => {
         if (error.name !== "AbortError") {
+          region.retry = Date.now() + REGION_RETRY_MS;
           console.warn("cosmos: the regional horizon could not be loaded", error);
         }
       });
