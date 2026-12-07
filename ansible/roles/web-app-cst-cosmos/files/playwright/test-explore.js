@@ -41,6 +41,24 @@ test("explore takes the pointer, hides the page and gives every click and the fo
   expect(await page.evaluate(() => window.__probeClicks), "the page takes clicks again").toBe(1);
 });
 
+test("a sky placed inside a wrapper stays visible while the wrapper's other content fades", async ({ page }) => {
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await page.evaluate(() => {
+    const wrap = document.createElement("main");
+    wrap.id = "explore-wrap";
+    const sibling = document.createElement("p");
+    sibling.id = "explore-sibling";
+    sibling.textContent = "sibling";
+    wrap.append(document.querySelector("cosmos-sky"), sibling);
+    document.body.append(wrap);
+  });
+  await page.evaluate(() => window.cosmos.explore());
+  const opacity = (selector) => page.evaluate((target) => getComputedStyle(document.querySelector(target)).opacity, selector);
+  await expect.poll(() => opacity("#explore-sibling"), { timeout: resolveTimeout(2_000) }).toBe("0");
+  expect(await opacity("#explore-wrap"), "the sky's wrapper stays").toBe("1");
+  expect(await opacity("cosmos-sky"), "the sky stays").toBe("1");
+});
+
 test("explore opens by the panel, the hotkey and the hash, and closes by the leave button and the API", async ({ page }) => {
   await gotoOnion(page, `${appBaseUrl}/`);
   await page.keyboard.press("Alt+Shift+KeyX");

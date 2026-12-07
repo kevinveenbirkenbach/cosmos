@@ -76,9 +76,11 @@ export function rootSheet() {
   return cosmosSheet;
 }
 
+const FADED = "html[data-cosmos-explore] :is(body, body :has(cosmos-sky)) > :not(cosmos-sky, :has(cosmos-sky))";
+
 export const FADE_CSS = `
-html[data-cosmos-explore] body > :not(cosmos-sky) { opacity: 0 !important; pointer-events: none !important; transition: opacity 300ms ease; }
-@media (prefers-reduced-motion: reduce) { html[data-cosmos-explore] body > :not(cosmos-sky) { transition: none; } }
+${FADED} { opacity: 0 !important; pointer-events: none !important; transition: opacity 300ms ease; }
+@media (prefers-reduced-motion: reduce) { ${FADED} { transition: none; } }
 `;
 
 let fadeSheet = null;
