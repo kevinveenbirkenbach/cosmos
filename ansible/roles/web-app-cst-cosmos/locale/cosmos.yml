@@ -42,7 +42,7 @@ group_names: Star names
 names_never: Never write star names
 names_click: Name a star when I click it while exploring
 names_always: Write the names of the brightest stars
-wiki: Load a summary and a picture from Wikipedia when a star card opens
+wiki: "Load a summary and a picture from Wikipedia when a star card opens; this sends your IP address to Wikimedia in the USA"
 card_close: Close the star card
 card_designation: Designation
 card_constellation: Constellation

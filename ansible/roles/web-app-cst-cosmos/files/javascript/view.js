@@ -132,6 +132,9 @@ export class Landscape {
         layers.includes("skyline") ? module.skyline(request) : null,
         layers.includes("map") ? module.ground({...request, size: GROUND.size}) : null,
       ]).then(([skyline, ground]) => {
+        if (region.abort.signal.aborted) {
+          return;
+        }
         const profile = skyline.status === "fulfilled" ? skyline.value : region.profile;
         const map = ground.status === "fulfilled" ? (ground.value ? ground.value.getContext("2d").getImageData(0, 0, ground.value.width, ground.value.height) : null) : region.map;
         const credits = [...(map ? [[module.credits.map, module.credits.mapUrl]] : []), ...(profile ? [[module.credits.elevation, module.credits.elevationUrl]] : [])];
@@ -147,7 +150,7 @@ export class Landscape {
   }
 
   #failed(region, error) {
-    if (error.name === "AbortError") {
+    if (region.abort.signal.aborted) {
       return;
     }
     region.retry = Date.now() + REGION_RETRY_MS;

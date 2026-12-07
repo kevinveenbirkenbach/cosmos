@@ -45,7 +45,7 @@ export class Panel {
         button("never", "Never write star names", set({labels: "never"})),
         button("click", "Name a star when I click it while exploring", set({labels: "click"})),
         button("always", "Write the names of the brightest stars", set({labels: "always"})),
-        button("wiki", "Load a summary and a picture from Wikipedia when a star card opens", flip("wiki"))),
+        button("wiki", "Load a summary and a picture from Wikipedia when a star card opens; this sends your IP address to Wikimedia in the USA", flip("wiki"))),
       this.#landscape,
       this.source,
       this.#hint);

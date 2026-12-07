@@ -140,3 +140,25 @@ test("a retry keeps the drawn skyline while it loads, and closing the landscape 
   landscape.close();
   assert.equal(second.abort.signal.aborted, true, "a removed sky stops retrying");
 });
+
+test("a load still in flight when the landscape closes neither redraws nor schedules a retry", async (t) => {
+  t.mock.timers.enable({apis: ["setTimeout"]});
+  let release;
+  const pending = new Promise((resolve, reject) => {
+    release = () => reject(new Error("tile service unreachable"));
+  });
+  pending.catch(() => null);
+  const slow = () => pending;
+  let draws = 0;
+  const landscape = new Landscape(() => {
+    draws += 1;
+  });
+  const region = landscape.at(slow, WHERE, ["skyline"]);
+  await new Promise((resolve) => setImmediate(resolve));
+  landscape.close();
+  release();
+  await new Promise((resolve) => setImmediate(resolve));
+  t.mock.timers.tick(REGION_RETRY_MS);
+  assert.equal(draws, 0, "a removed sky is not repainted");
+  assert.equal(region.retry, Infinity, "no retry is scheduled for a closed landscape");
+});

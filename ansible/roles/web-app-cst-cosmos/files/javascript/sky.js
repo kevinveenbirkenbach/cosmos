@@ -124,6 +124,7 @@ export class CosmosSky extends Base {
     this.#landscape.close();
     window.clearTimeout(this.#timer);
     window.cancelAnimationFrame(this.#frame);
+    this.#frame = 0;
     document.removeEventListener("visibilitychange", this.#onVisibility);
     window.removeEventListener("resize", this.#onResize);
     this.#follow(false);

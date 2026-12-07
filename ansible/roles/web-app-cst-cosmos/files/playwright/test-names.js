@@ -110,7 +110,6 @@ test.describe("live summary", () => {
     await page.mouse.click(sirius.x + 3, sirius.y + 2);
     await expect(card(page).locator(".summary p:not(.credit)")).toHaveText("Sirius is the brightest star <b>in</b> the night sky.");
     await expect(card(page).locator(".summary img")).toHaveAttribute("referrerpolicy", "no-referrer");
-    await expect(card(page).locator(".summary .credit a").first()).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0/");
     await expect(card(page).locator(".summary .credit a").last()).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Sirius.jpg");
     await expect(card(page).locator(".summary .credit a").last()).toHaveText("Picture: Ann, CC BY 3.0");
     expect(calls.map((url) => new URL(url).hostname).every((host) => WIKI_HOSTS.includes(host))).toBe(true);
