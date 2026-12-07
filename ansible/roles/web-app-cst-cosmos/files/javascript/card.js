@@ -77,7 +77,18 @@ export async function summary(lang, item) {
   const page = await json(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
   const thumbnail = page.thumbnail?.source;
   const imagePage = typeof thumbnail === "string" && new URL(thumbnail).hostname === "upload.wikimedia.org" ? filePage(thumbnail) : null;
-  return {title, text: typeof page.extract === "string" ? page.extract : "", image: imagePage ? thumbnail : null, imagePage};
+  const picture = imagePage ? await json(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=Artist%7CLicenseShortName&titles=File:${imagePage.split("File:")[1]}`).then(pictureCredit, () => null) : null;
+  return {title, text: typeof page.extract === "string" ? page.extract : "", image: picture ? thumbnail : null, imagePage, picture};
+}
+
+export function pictureCredit(answer) {
+  const meta = Object.values(answer.query?.pages ?? {})[0]?.imageinfo?.[0]?.extmetadata;
+  const licence = meta?.LicenseShortName?.value;
+  return licence ? {author: meta.Artist?.value ?? "", licence} : null;
+}
+
+function plain(html) {
+  return new DOMParser().parseFromString(html, "text/html").body.textContent.trim();
 }
 
 export function filePage(source) {
@@ -165,9 +176,9 @@ export class StarCard {
     }
     extra.append(element("p", {}, found.text));
     const credits = element("p", {class: "credit"}, credit(TEXT_LICENCE, "Text: Wikipedia, CC BY-SA 4.0"));
-    if (found.image && found.imagePage) {
+    if (found.image && found.picture) {
       extra.append(element("img", {src: found.image, alt: found.title, referrerpolicy: "no-referrer", loading: "lazy"}));
-      credits.append(" · ", credit(found.imagePage, "Picture: author and licence"));
+      credits.append(" · ", credit(found.imagePage, `Picture: ${[plain(found.picture.author), found.picture.licence].filter(Boolean).join(", ")}`));
     }
     extra.append(credits);
   }

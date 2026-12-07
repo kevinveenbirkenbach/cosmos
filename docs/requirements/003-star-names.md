@@ -48,6 +48,9 @@ a picture and a link, so that the background becomes a sky I can learn from.
    the item and the title only, never the place. The card shows the
    thumbnail only when it is a Wikimedia Commons file, whose file page names
    a free licence; a language-local upload can be non-free and is left out.
+   The picture credit names the author and licence that the page language's
+   API returns for the file (amended 2026-12-07); without a licence the
+   picture is left out.
    A page that sets `wiki="on"` itself needs its own legal basis or consent
    for the transfer to the US Wikimedia hosts. Core needs a CSP entry
    (`connect-src` for `www.wikidata.org` and `*.wikipedia.org`, `img-src`

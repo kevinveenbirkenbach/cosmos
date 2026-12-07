@@ -52,7 +52,7 @@ card_distance: Distance
 card_distance_value: "about {distance} light years"
 card_link: Read more on Wikipedia
 card_text_credit: "Text: Wikipedia, CC BY-SA 4.0"
-card_picture_credit: "Picture: author and licence"
+card_picture_credit: "Picture: {author}, {licence}"
 names_credit: "Star names: IAU WGSN"
 group_landscape: Landscape
 skyline: Draw the real hills and mountains around this place on the horizon

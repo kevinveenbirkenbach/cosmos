@@ -106,28 +106,34 @@ export class Landscape {
 
   at(tiles, where, layers) {
     if (!layers.length) {
-      this.#region?.abort.abort();
-      this.#region = null;
+      this.close();
       return null;
     }
     const key = [tiles, where.latitude.toFixed(2), where.longitude.toFixed(2), ...layers].join("|");
     if (this.#region?.key !== key || this.#region.retry <= Date.now()) {
+      const kept = this.#region?.key === key ? this.#region : null;
       this.#region?.abort.abort();
-      this.#region = this.#load(key, {latitude: where.latitude, longitude: where.longitude, tiles}, layers);
+      this.#region = this.#load(key, {latitude: where.latitude, longitude: where.longitude, tiles}, layers, kept);
     }
     return this.#region;
   }
 
-  #load(key, place, layers) {
-    const region = {key, abort: new AbortController(), profile: null, map: null, credits: [], retry: Infinity};
+  close() {
+    this.#region?.abort.abort();
+    this.#region = null;
+  }
+
+  #load(key, place, layers, kept) {
+    const {profile = null, map = null, credits = []} = kept ?? {};
+    const region = {key, abort: new AbortController(), profile, map, credits, retry: Infinity};
     const request = {...place, signal: region.abort.signal};
     import("./upstream/horizon.js")
       .then((module) => Promise.allSettled([
         layers.includes("skyline") ? module.skyline(request) : null,
         layers.includes("map") ? module.ground({...request, size: GROUND.size}) : null,
       ]).then(([skyline, ground]) => {
-        const profile = skyline.status === "fulfilled" ? skyline.value : null;
-        const map = ground.status === "fulfilled" && ground.value ? ground.value.getContext("2d").getImageData(0, 0, ground.value.width, ground.value.height) : null;
+        const profile = skyline.status === "fulfilled" ? skyline.value : region.profile;
+        const map = ground.status === "fulfilled" ? (ground.value ? ground.value.getContext("2d").getImageData(0, 0, ground.value.width, ground.value.height) : null) : region.map;
         const credits = [...(map ? [[module.credits.map, module.credits.mapUrl]] : []), ...(profile ? [[module.credits.elevation, module.credits.elevationUrl]] : [])];
         Object.assign(region, {profile, map, credits});
         this.#drawn();

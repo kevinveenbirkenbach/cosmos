@@ -122,3 +122,21 @@ test("a failed map keeps the loaded skyline and asks for a redraw once the retry
   assert.equal(draws, drawn + 1, "the retry delay ends in a redraw, so a page with a fixed time retries too");
   landscape.at(mapDown, WHERE, []);
 });
+
+test("a retry keeps the drawn skyline while it loads, and closing the landscape aborts it", async (t) => {
+  const warned = warnings(t);
+  const mapDown = (name) => (name === "map" ? Promise.reject(new Error("map tiles answer 503")) : Promise.resolve(SEA_LEVEL));
+  const landscape = new Landscape(() => null);
+  let failure = warned();
+  const first = landscape.at(mapDown, WHERE, ["skyline", "map"]);
+  await failure;
+  first.retry = Date.now();
+  failure = warned();
+  const second = landscape.at(mapDown, WHERE, ["skyline", "map"]);
+  assert.notEqual(second, first);
+  assert.equal(second.profile, first.profile, "the hills stay drawn while the retry loads");
+  await failure;
+  assert.equal(second.profile.length, 360);
+  landscape.close();
+  assert.equal(second.abort.signal.aborted, true, "a removed sky stops retrying");
+});

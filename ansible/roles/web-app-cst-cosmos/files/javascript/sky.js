@@ -121,6 +121,7 @@ export class CosmosSky extends Base {
 
   disconnectedCallback() {
     this.leave();
+    this.#landscape.close();
     window.clearTimeout(this.#timer);
     window.cancelAnimationFrame(this.#frame);
     document.removeEventListener("visibilitychange", this.#onVisibility);

@@ -55,6 +55,15 @@ test("a picture credit links the Commons file page; a local upload, possibly non
   assert.equal(card.filePage("https://upload.wikimedia.org/math/render/svg/x"), null);
 });
 
+test("a picture is credited with the author and licence Commons names, and without a licence it is not shown", () => {
+  const answer = (extmetadata) => ({query: {pages: {"-1": {imageinfo: [{extmetadata}]}}}});
+  assert.deepEqual(card.pictureCredit(answer({Artist: {value: "<a href=\"x\">Ann</a>"}, LicenseShortName: {value: "CC BY 3.0"}})), {author: "<a href=\"x\">Ann</a>", licence: "CC BY 3.0"});
+  assert.deepEqual(card.pictureCredit(answer({LicenseShortName: {value: "Public domain"}})), {author: "", licence: "Public domain"});
+  assert.equal(card.pictureCredit(answer({Artist: {value: "Ann"}})), null);
+  assert.equal(card.pictureCredit({query: {pages: {"-1": {missing: ""}}}}), null);
+  assert.equal(card.pictureCredit({}), null);
+});
+
 test("label mode and live summary round-trip through the preference cookie, unknown values drop", () => {
   const cookie = prefsCookie({labels: "always", wiki: "on"}, "", false).split(";")[0];
   assert.deepEqual(readPrefs(cookie), {labels: "always", wiki: "on"});
