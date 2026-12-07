@@ -122,22 +122,32 @@ export class Landscape {
     const region = {key, abort: new AbortController(), profile: null, map: null, credits: [], retry: Infinity};
     const request = {...place, signal: region.abort.signal};
     import("./upstream/horizon.js")
-      .then((module) => Promise.all([
+      .then((module) => Promise.allSettled([
         layers.includes("skyline") ? module.skyline(request) : null,
         layers.includes("map") ? module.ground({...request, size: GROUND.size}) : null,
-      ]).then(([profile, ground]) => {
-        const map = ground ? ground.getContext("2d").getImageData(0, 0, ground.width, ground.height) : null;
+      ]).then(([skyline, ground]) => {
+        const profile = skyline.status === "fulfilled" ? skyline.value : null;
+        const map = ground.status === "fulfilled" && ground.value ? ground.value.getContext("2d").getImageData(0, 0, ground.value.width, ground.value.height) : null;
         const credits = [...(map ? [[module.credits.map, module.credits.mapUrl]] : []), ...(profile ? [[module.credits.elevation, module.credits.elevationUrl]] : [])];
         Object.assign(region, {profile, map, credits});
         this.#drawn();
-      }))
-      .catch((error) => {
-        if (error.name !== "AbortError") {
-          region.retry = Date.now() + REGION_RETRY_MS;
-          console.warn("cosmos: the regional horizon could not be loaded", error);
+        const failure = [skyline, ground].find((result) => result.status === "rejected");
+        if (failure) {
+          this.#failed(region, failure.reason);
         }
-      });
+      }))
+      .catch((error) => this.#failed(region, error));
     return region;
+  }
+
+  #failed(region, error) {
+    if (error.name === "AbortError") {
+      return;
+    }
+    region.retry = Date.now() + REGION_RETRY_MS;
+    const wake = setTimeout(() => this.#drawn(), REGION_RETRY_MS);
+    region.abort.signal.addEventListener("abort", () => clearTimeout(wake), {once: true});
+    console.warn("cosmos: the regional horizon could not be loaded", error);
   }
 }
 

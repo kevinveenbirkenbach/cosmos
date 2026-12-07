@@ -72,18 +72,53 @@ test("looking straight down while facing north puts the map's north ahead and it
   assert.ok(Math.abs(north.u - 256) < 1e-6 && north.v < 256, "ahead samples the map above its centre");
 });
 
-test("a failed regional load is loaded again after the retry delay instead of staying blank for the session", async (t) => {
-  const failed = new Promise((resolve) => t.mock.method(console, "warn", resolve));
-  const offline = () => Promise.reject(new Error("tile service unreachable"));
-  const where = {latitude: 52.5, longitude: 13.4};
+const WHERE = {latitude: 52.5, longitude: 13.4};
+const SEA_LEVEL = {width: 1, height: 1, data: new Uint8ClampedArray([128, 0, 0, 255])};
+
+function warnings(t) {
+  const waiting = [];
+  t.mock.method(console, "warn", () => waiting.shift()?.());
+  return () => new Promise((resolve) => waiting.push(resolve));
+}
+
+test("a failed regional load fetches its tiles again after the retry delay instead of staying blank for the session", async (t) => {
+  const warned = warnings(t);
+  let calls = 0;
+  const offline = () => {
+    calls += 1;
+    return Promise.reject(new Error("tile service unreachable"));
+  };
   const landscape = new Landscape(() => null);
-  const first = landscape.at(offline, where, ["skyline"]);
-  await failed;
+  let failure = warned();
+  const first = landscape.at(offline, WHERE, ["skyline"]);
+  await failure;
   assert.ok(first.retry > Date.now() && first.retry <= Date.now() + REGION_RETRY_MS);
-  assert.equal(landscape.at(offline, where, ["skyline"]), first, "within the delay the failed region is kept, so no frame hammers the tile service");
+  assert.equal(landscape.at(offline, WHERE, ["skyline"]), first, "within the delay the failed region is kept, so no frame hammers the tile service");
+  const before = calls;
   first.retry = Date.now();
-  const second = landscape.at(offline, where, ["skyline"]);
-  assert.notEqual(second, first, "after the delay the region loads again");
-  assert.equal(second.retry, Infinity);
-  landscape.at(offline, where, []);
+  failure = warned();
+  assert.notEqual(landscape.at(offline, WHERE, ["skyline"]), first, "after the delay the region loads again");
+  await failure;
+  assert.ok(calls > before, "the retry fetched the tiles again");
+  landscape.at(offline, WHERE, []);
+});
+
+test("a failed map keeps the loaded skyline and asks for a redraw once the retry delay is over", async (t) => {
+  const warned = warnings(t);
+  const timers = t.mock.timers;
+  timers.enable({apis: ["setTimeout"]});
+  const mapDown = (name) => (name === "map" ? Promise.reject(new Error("map tiles answer 503")) : Promise.resolve(SEA_LEVEL));
+  let draws = 0;
+  const landscape = new Landscape(() => {
+    draws += 1;
+  });
+  const failure = warned();
+  const region = landscape.at(mapDown, WHERE, ["skyline", "map"]);
+  await failure;
+  assert.equal(region.profile.length, 360, "the skyline that loaded is drawn");
+  assert.equal(region.map, null);
+  const drawn = draws;
+  timers.tick(REGION_RETRY_MS);
+  assert.equal(draws, drawn + 1, "the retry delay ends in a redraw, so a page with a fixed time retries too");
+  landscape.at(mapDown, WHERE, []);
 });

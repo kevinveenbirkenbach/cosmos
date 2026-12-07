@@ -6,7 +6,7 @@ import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, pref
 import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js";
 import {Explorer} from "./explore.js";
 import {Panel} from "./panel.js";
-import {NAMES_CREDIT, StarCard, language, nearest, paintLabels, reach} from "./card.js";
+import {NAMES_CREDITS, StarCard, language, nearest, paintLabels, reach} from "./card.js";
 
 export const STAGE_LABELS = {night: "Night", astronomical: "Astronomical twilight", nautical: "Nautical twilight", civil: "Civil twilight", golden: "Golden hour", day: "Day"};
 export const SOURCE_LABELS = {attribute: "set by the page", gps: "precise location", timezone: "from the timezone", default: "deployment default", none: "unknown place"};
@@ -347,7 +347,7 @@ export class CosmosSky extends Base {
   }
 
   #credit(region) {
-    const lines = [...(region ? region.credits : []), ...(this.#names ? [NAMES_CREDIT] : [])];
+    const lines = [...(region ? region.credits : []), ...(this.#names ? NAMES_CREDITS : [])];
     if (lines.length && !this.#credits) {
       this.#credits = this.#root.appendChild(element("p", {class: "credits"}));
     }
