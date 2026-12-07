@@ -1,7 +1,7 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {css, mix, moon, star, starlight, sun} from "./astro.js?v=463dc178c751";
-import {DATA} from "./upstream/data.js?v=ba39b1a4bccc";
-import {RAD, asin, atan2, clamp, cos, finite, sin, wrap} from "./math.js?v=33cbc5942ad2";
+import {css, mix, moon, star, starlight, sun} from "./astro.js";
+import {DATA} from "./upstream/data.js";
+import {RAD, asin, atan2, clamp, cos, finite, sin, wrap} from "./math.js";
 
 export const REACH = 0.94;
 export const DESK = {altitude: 0, fov: 180, anchor: 0.86};
@@ -120,7 +120,7 @@ export class Landscape {
   #load(key, place, layers) {
     const region = {key, abort: new AbortController(), profile: null, map: null, credits: []};
     const request = {...place, signal: region.abort.signal};
-    import("./upstream/horizon.js?v=faaa06fea455")
+    import("./upstream/horizon.js")
       .then((module) => Promise.all([
         layers.includes("skyline") ? module.skyline(request) : null,
         layers.includes("map") ? module.ground({...request, size: GROUND.size}) : null,

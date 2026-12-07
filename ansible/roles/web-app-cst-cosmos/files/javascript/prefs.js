@@ -1,5 +1,5 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {finite} from "./math.js?v=33cbc5942ad2";
+import {finite} from "./math.js";
 
 export const HOTKEY = "alt+shift+c";
 export const EXPLORE_HOTKEY = "alt+shift+x";

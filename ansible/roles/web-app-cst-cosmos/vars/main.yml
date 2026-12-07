@@ -2,7 +2,7 @@
 application_id: "web-app-cst-cosmos"
 domain: "{{ lookup('domain', application_id) }}"
 COSMOS_MODULES:
-  - {src: cosmos.mjs, dest: cosmos.js}
+  - {src: cosmos.mjs, dest: cosmos.js, entry: true}
   - {src: astro.js, dest: astro.js}
   - {src: card.js, dest: card.js}
   - {src: dom.js, dest: dom.js}
@@ -16,3 +16,9 @@ COSMOS_MODULES:
   - {src: upstream/names.js, dest: upstream/names.js}
   - {src: sky.js, dest: sky.js}
   - {src: view.js, dest: view.js}
+COSMOS_SOURCE: "javascript"
+COSMOS_ENTRY: "{{ COSMOS_MODULES | selectattr('entry', 'defined') | map(attribute='dest') | first }}"
+COSMOS_CDN: "{{ lookup('cdn', application_id) }}"
+COSMOS_RELEASE: "{{ (query('ansible.builtin.file', *(COSMOS_MODULES | map(attribute='src') | map('regex_replace', '^', COSMOS_SOURCE ~ '/'))) | join('\n') | hash('sha256'))[:12] }}"
+COSMOS_VERSIONED: "((?:\\bfrom|\\bimport\\(|\\bsrc=)\\s*[\"'])([^\"'?]+\\.js)([\"'])"
+COSMOS_STAMP: "\\1\\2?v={{ COSMOS_RELEASE }}\\3"

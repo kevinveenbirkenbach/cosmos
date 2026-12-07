@@ -1,11 +1,11 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {julian, sidereal, horizontal, sun, moon, star, subsolar, hex, mix, css, luminance, contrast, skyAt, stage, starlight, textFor, tones, zonePlace, home, landAt, globePoint, daylight} from "./astro.js?v=463dc178c751";
-import {element, skyElement, transparent} from "./dom.js?v=cde8637f2714";
-import {CosmosGlobe} from "./globe.js?v=b63ea2128ead";
-import {parseHotkey, pressed, skyAttributes, typing, readPrefs, prefsCookie} from "./prefs.js?v=c2ec8a5cf33c";
-import {CosmosSky} from "./sky.js?v=8a6256ab1a86";
-import {pose, skyView, dragView, zoomView, lens, place} from "./view.js?v=76fd066c4093";
-export {DATA} from "./upstream/data.js?v=ba39b1a4bccc";
+import {julian, sidereal, horizontal, sun, moon, star, subsolar, hex, mix, css, luminance, contrast, skyAt, stage, starlight, textFor, tones, zonePlace, home, landAt, globePoint, daylight} from "./astro.js";
+import {element, skyElement, transparent} from "./dom.js";
+import {CosmosGlobe} from "./globe.js";
+import {parseHotkey, pressed, skyAttributes, typing, readPrefs, prefsCookie} from "./prefs.js";
+import {CosmosSky} from "./sky.js";
+import {pose, skyView, dragView, zoomView, lens, place} from "./view.js";
+export {DATA} from "./upstream/data.js";
 export {julian, sidereal, horizontal, sun, moon, star, subsolar, hex, mix, css, luminance, contrast, skyAt, stage, starlight, textFor, tones, zonePlace, home, landAt, globePoint, daylight};
 export {skyAttributes, parseHotkey, pressed, typing, readPrefs, prefsCookie};
 export {pose, skyView, dragView, zoomView, lens, place};

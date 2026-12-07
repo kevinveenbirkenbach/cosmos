@@ -1,6 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {TAP} from "./card.js?v=defa34472cae";
-import {EXPLORE, dragView, zoomView} from "./view.js?v=76fd066c4093";
+import {TAP} from "./card.js";
+import {EXPLORE, dragView, zoomView} from "./view.js";
 
 const TURNS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
 

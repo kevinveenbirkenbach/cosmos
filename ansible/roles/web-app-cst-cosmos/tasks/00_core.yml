@@ -1,17 +1,15 @@
 ---
 - include_tasks: utils/once/flag.yml
 
-- name: "📂 Ensure the cosmos library directory of '{{ application_id }}' on the CDN"
+- name: "📂 Ensure the cosmos library directories of '{{ application_id }}' on the CDN"
   directory_batch:
-    paths:
-      - "{{ lookup('cdn', application_id).role.release.js }}"
-      - "{{ [lookup('cdn', application_id).role.release.js, 'upstream'] | path_join }}"
+    paths: "{{ COSMOS_MODULES | map(attribute='dest') | map('dirname') | select | unique | map('regex_replace', '^', COSMOS_CDN.role.release.js ~ '/') | list }}"
     mode: "0755"
 
-- name: "🌌 Publish the cosmos library of '{{ application_id }}' on the CDN"
+- name: "🌌 Publish the cosmos library of '{{ application_id }}' at release {{ COSMOS_RELEASE }} on the CDN"
   stack_host_copy:
-    src: "javascript/{{ cosmos_module.src }}"
-    dest: "{{ [lookup('cdn', application_id).role.release.js, cosmos_module.dest] | path_join }}"
+    content: "{{ lookup('ansible.builtin.file', [COSMOS_SOURCE, cosmos_module.src] | path_join, rstrip=False) | regex_replace(COSMOS_VERSIONED, COSMOS_STAMP) }}"
+    dest: "{{ [COSMOS_CDN.role.release.js, cosmos_module.dest] | path_join }}"
     mode: "0644"
   loop: "{{ COSMOS_MODULES }}"
   loop_control:
@@ -20,8 +18,8 @@
 
 - name: "🖼️ Publish the standalone cosmos page of '{{ application_id }}' on the CDN"
   stack_host_copy:
-    src: "{{ cosmos_page_file }}"
-    dest: "{{ [lookup('cdn', application_id).role.release.root, cosmos_page_file] | path_join }}"
+    content: "{{ lookup('ansible.builtin.file', cosmos_page_file, rstrip=False) | regex_replace(COSMOS_VERSIONED, COSMOS_STAMP) }}"
+    dest: "{{ [COSMOS_CDN.role.release.root, cosmos_page_file] | path_join }}"
     mode: "0644"
   loop:
     - index.html

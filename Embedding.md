@@ -11,7 +11,7 @@ Infinito.Nexus apps load the library same-origin from the CDN path every vhost s
 ```
 
 - The script tag goes into `<head>`; never put `<cosmos-sky>` there, the module mounts it into `<body>` itself and mounts it again after a page replaces its body.
-- `?v=` busts caches after a release; the module loads nothing else.
+- `?v=` busts the cache of `cosmos.js` after a release. Inside the library, the role stamps every import with `?v=` and the content hash of the whole library, so a cached old module never meets a new one.
 - `data-cosmos` keys, all optional:
   - `zone`: the IANA timezone of the deployment (core passes `HOST_TIMEZONE`); its place is the deployment default, used only when the browser's timezone hides the place (`UTC`, `Etc/*`, as Tor Browser reports).
   - `latitude`, `longitude`: exact coordinates for that default; they win over `zone`.

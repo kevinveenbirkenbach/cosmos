@@ -1,7 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
-import {createHash} from "node:crypto";
 import * as cosmos from "../ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs";
 
 const DAY = 86400000;
@@ -227,11 +226,9 @@ test("the library is strict-CSP modules importing only their own siblings, witho
   const imports = [...source.matchAll(/^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\bimport\("([^"]+)"\)/gm)].map((match) => (match[1] ? match[1] : match[2]));
   assert.ok(imports.length > 0);
   for (const target of imports) {
-    const [, name, version] = target.match(/^\.\/((?:[a-z]+\/)?[a-z]+\.js)\?v=([0-9a-f]{12})$/) ?? [];
-    assert.ok(name, `${target} is no pinned sibling module`);
+    const [, name] = target.match(/^\.\/((?:[a-z]+\/)?[a-z]+\.js)$/) ?? [];
+    assert.ok(name, `${target} is no plain sibling module: the role stamps the release version on every sibling import`);
     assert.ok(modules.includes(name), `${target} does not exist next to the library`);
-    const hash = createHash("sha256").update(readFileSync(new URL(name, LIBRARY))).digest("hex").slice(0, 12);
-    assert.equal(version, hash, `${target} is stale: run python3 tools/pin.py ansible/roles/web-app-cst-cosmos/files/javascript, else a cached old ${name} meets the new library`);
   }
   assert.doesNotMatch(source, /^\s*import\s+["']/m);
   assert.doesNotMatch(source, /AudioContext|<audio|new Audio\(|\.mp3|\.ogg/);
@@ -243,7 +240,7 @@ test("the library is strict-CSP modules importing only their own siblings, witho
 
 test("the role publishes every library module and the entry as cosmos.js", () => {
   const vars = readFileSync(new URL("../ansible/roles/web-app-cst-cosmos/vars/main.yml", import.meta.url), "utf8");
-  const published = [...vars.matchAll(/\{src: ([\w./]+), dest: ([\w./]+)\}/g)].map(([, src, dest]) => ({src, dest}));
+  const published = [...vars.matchAll(/\{src: ([\w./]+), dest: ([\w./]+)[,}]/g)].map(([, src, dest]) => ({src, dest}));
   assert.deepEqual(published.map(({src}) => src).sort(), [...modules].sort());
   for (const {src, dest} of published) {
     assert.equal(dest, src === "cosmos.mjs" ? "cosmos.js" : src);

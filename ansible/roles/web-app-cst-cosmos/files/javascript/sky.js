@@ -1,12 +1,12 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {css, tones, zonePlace} from "./astro.js?v=463dc178c751";
-import {Base, MARKS, SKY_CSS, element, emit, fadePage, icon, registerProps, rootSheet, sensorsGranted, sheet, surfacesCleared} from "./dom.js?v=cde8637f2714";
-import {MINUTE, finite, keysLabel, signed, wrap} from "./math.js?v=33cbc5942ad2";
-import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, prefsCookie, readPrefs, storedPlace} from "./prefs.js?v=c2ec8a5cf33c";
-import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js?v=76fd066c4093";
-import {Explorer} from "./explore.js?v=ec0f672edc9a";
-import {Panel} from "./panel.js?v=70cbac41ac4f";
-import {NAMES_CREDIT, StarCard, language, nearest, paintLabels, reach} from "./card.js?v=defa34472cae";
+import {css, tones, zonePlace} from "./astro.js";
+import {Base, MARKS, SKY_CSS, element, emit, fadePage, icon, registerProps, rootSheet, sensorsGranted, sheet, surfacesCleared} from "./dom.js";
+import {MINUTE, finite, keysLabel, signed, wrap} from "./math.js";
+import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, prefsCookie, readPrefs, storedPlace} from "./prefs.js";
+import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js";
+import {Explorer} from "./explore.js";
+import {Panel} from "./panel.js";
+import {NAMES_CREDIT, StarCard, language, nearest, paintLabels, reach} from "./card.js";
 
 export const STAGE_LABELS = {night: "Night", astronomical: "Astronomical twilight", nautical: "Nautical twilight", civil: "Civil twilight", golden: "Golden hour", day: "Day"};
 export const SOURCE_LABELS = {attribute: "set by the page", gps: "precise location", timezone: "from the timezone", default: "deployment default", none: "unknown place"};
@@ -278,7 +278,7 @@ export class CosmosSky extends Base {
 
   #loadNames() {
     if (!this.#namesLoad) {
-      this.#namesLoad = import("./upstream/names.js?v=bd0cfb5ae9e8").then((module) => {
+      this.#namesLoad = import("./upstream/names.js").then((module) => {
         this.#names = module.NAMES;
         this.#paintSoon();
         return module.NAMES;
