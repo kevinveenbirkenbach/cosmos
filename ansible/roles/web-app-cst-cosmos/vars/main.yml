@@ -1,21 +1,7 @@
 ---
 application_id: "web-app-cst-cosmos"
 domain: "{{ lookup('domain', application_id) }}"
-COSMOS_MODULES:
-  - {src: cosmos.mjs, dest: cosmos.js, entry: true}
-  - {src: astro.js, dest: astro.js}
-  - {src: card.js, dest: card.js}
-  - {src: dom.js, dest: dom.js}
-  - {src: explore.js, dest: explore.js}
-  - {src: globe.js, dest: globe.js}
-  - {src: math.js, dest: math.js}
-  - {src: panel.js, dest: panel.js}
-  - {src: prefs.js, dest: prefs.js}
-  - {src: upstream/data.js, dest: upstream/data.js}
-  - {src: upstream/horizon.js, dest: upstream/horizon.js}
-  - {src: upstream/names.js, dest: upstream/names.js}
-  - {src: sky.js, dest: sky.js}
-  - {src: view.js, dest: view.js}
+COSMOS_MODULES: "{{ lookup('ansible.builtin.file', 'modules.json') | from_json }}"
 COSMOS_SOURCE: "javascript"
 COSMOS_ENTRY: "{{ COSMOS_MODULES | selectattr('entry', 'defined') | map(attribute='dest') | first }}"
 COSMOS_CDN: "{{ lookup('cdn', application_id) }}"

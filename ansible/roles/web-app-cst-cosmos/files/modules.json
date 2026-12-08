@@ -1,0 +1,16 @@
+[
+  {"src": "cosmos.mjs", "dest": "cosmos.js", "entry": true},
+  {"src": "astro.js", "dest": "astro.js"},
+  {"src": "card.js", "dest": "card.js"},
+  {"src": "dom.js", "dest": "dom.js"},
+  {"src": "explore.js", "dest": "explore.js"},
+  {"src": "globe.js", "dest": "globe.js"},
+  {"src": "math.js", "dest": "math.js"},
+  {"src": "panel.js", "dest": "panel.js"},
+  {"src": "prefs.js", "dest": "prefs.js"},
+  {"src": "upstream/data.js", "dest": "upstream/data.js"},
+  {"src": "upstream/horizon.js", "dest": "upstream/horizon.js"},
+  {"src": "upstream/names.js", "dest": "upstream/names.js"},
+  {"src": "sky.js", "dest": "sky.js"},
+  {"src": "view.js", "dest": "view.js"}
+]

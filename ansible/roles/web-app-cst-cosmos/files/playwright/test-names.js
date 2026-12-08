@@ -93,11 +93,12 @@ test.describe("live summary", () => {
     await page.route(/^https:\/\/(www\.wikidata\.org|[a-z]+\.wikipedia\.org|upload\.wikimedia\.org)\//, (route) => {
       const url = route.request().url();
       calls.push(url);
-      if (url.includes("wikidata")) {
+      const host = new URL(url).hostname;
+      if (host === "www.wikidata.org") {
         const item = new URL(url).searchParams.get("ids");
         return route.fulfill({ json: { entities: { [item]: { sitelinks: { enwiki: { title: "Sirius" } } } } } });
       }
-      if (url.includes("upload.wikimedia.org")) {
+      if (host === "upload.wikimedia.org") {
         return route.fulfill({ status: 404, body: "" });
       }
       if (url.includes("prop=imageinfo")) {
