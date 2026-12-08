@@ -129,6 +129,8 @@ export class CosmosSky extends Base {
     document.removeEventListener("visibilitychange", this.#onVisibility);
     window.removeEventListener("resize", this.#onResize);
     this.#follow(false);
+    rootSheet().replaceSync("");
+    ["data-cosmos-mode", ...MARKS].forEach((name) => document.documentElement.removeAttribute(name));
   }
 
   attributeChangedCallback(name) {
