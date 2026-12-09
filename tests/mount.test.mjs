@@ -124,7 +124,9 @@ function browser({legacyPolyfill = false, predefined = false} = {}) {
   const window = {addEventListener() {}, removeEventListener() {}, setTimeout: () => 0, clearTimeout() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}};
   window.top = window;
   class CSSStyleSheet {
-    replaceSync() {}
+    replaceSync(text) {
+      this.text = text;
+    }
   }
   class MutationObserver {
     observe() {}
@@ -173,6 +175,38 @@ test("without a polyfill the mounted sky is the same element", async () => {
   assert.ok(body.children[0] instanceof library.CosmosSky);
   assert.equal(root.getAttribute("data-cosmos-mode"), "off");
 });
+
+test("a removed sky leaves neither its mode, its marks nor its colors on the document", async () => {
+  const {body, root} = await load(browser());
+  const [sky] = body.children;
+  sky.setAttribute("mode", "colors");
+  sky.refresh();
+  assert.equal(root.getAttribute("data-cosmos-mode"), "colors");
+  assert.ok(root.hasAttribute("data-cosmos-stage"));
+  detach(body, sky);
+  assert.deepEqual([...root.attributes.keys()].filter((name) => name.startsWith("data-cosmos-")), []);
+  assert.deepEqual(document.adoptedStyleSheets.map(({text}) => text), [""]);
+});
+
+test("removing a replaced sky keeps the document state of the sky that remains", async () => {
+  const {body, root, create} = await load(browser());
+  const [old] = body.children;
+  const replacement = create("cosmos-sky");
+  replacement.setAttribute("mode", "colors");
+  replacement.setAttribute("time", "2026-06-21T12:00:00Z");
+  body.prepend(replacement);
+  assert.equal(root.getAttribute("data-cosmos-mode"), "colors");
+  detach(body, old);
+  assert.equal(root.getAttribute("data-cosmos-mode"), "colors");
+  assert.ok(root.hasAttribute("data-cosmos-stage"));
+  assert.notEqual(document.adoptedStyleSheets[0].text, "");
+});
+
+function detach(body, sky) {
+  body.children.splice(body.children.indexOf(sky), 1);
+  sky.isConnected = false;
+  sky.disconnectedCallback();
+}
 
 test("a page that already defined cosmos-sky keeps its own element and gets no second sky", async () => {
   const {body, reported} = await load(browser({predefined: true}));

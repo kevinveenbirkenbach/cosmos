@@ -238,12 +238,15 @@ test("the library is strict-CSP modules importing only their own siblings, witho
   assert.doesNotMatch(source, /(documentElement|root)\.style\b/);
 });
 
-test("the role publishes every library module and the entry as cosmos.js", () => {
-  const vars = readFileSync(new URL("../ansible/roles/web-app-cst-cosmos/vars/main.yml", import.meta.url), "utf8");
-  const published = [...vars.matchAll(/\{src: ([\w./]+), dest: ([\w./]+)[,}]/g)].map(([, src, dest]) => ({src, dest}));
+test("the role publishes every library module once, siblings under their own name, and exactly one entry", () => {
+  const published = JSON.parse(readFileSync(new URL("../ansible/roles/web-app-cst-cosmos/files/modules.json", import.meta.url), "utf8"));
   assert.deepEqual(published.map(({src}) => src).sort(), [...modules].sort());
-  for (const {src, dest} of published) {
-    assert.equal(dest, src === "cosmos.mjs" ? "cosmos.js" : src);
+  const entries = published.filter(({entry}) => entry === true);
+  assert.equal(entries.length, 1);
+  for (const {src, dest, entry} of published) {
+    if (!entry) {
+      assert.equal(dest, src, "a sibling import resolves only under its own name");
+    }
   }
 });
 

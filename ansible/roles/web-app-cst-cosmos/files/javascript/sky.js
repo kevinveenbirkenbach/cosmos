@@ -9,7 +9,8 @@ import {Panel} from "./panel.js";
 import {NAMES_CREDITS, StarCard, language, nearest, paintLabels, reach} from "./card.js";
 
 export const STAGE_LABELS = {night: "Night", astronomical: "Astronomical twilight", nautical: "Nautical twilight", civil: "Civil twilight", golden: "Golden hour", day: "Day"};
-export const SOURCE_LABELS = {attribute: "set by the page", gps: "precise location", timezone: "from the timezone", default: "deployment default", none: "unknown place"};
+export const WIKI_NOTE = "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA.";
+export const SOURCE_LABELS ={attribute: "set by the page", gps: "precise location", timezone: "from the timezone", default: "deployment default", none: "unknown place"};
 
 export class CosmosSky extends Base {
   static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", ...LANDSCAPE, "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
@@ -128,6 +129,13 @@ export class CosmosSky extends Base {
     document.removeEventListener("visibilitychange", this.#onVisibility);
     window.removeEventListener("resize", this.#onResize);
     this.#follow(false);
+    const remaining = document.querySelector("cosmos-sky");
+    if (remaining instanceof CosmosSky) {
+      remaining.refresh();
+      return;
+    }
+    rootSheet().replaceSync("");
+    ["data-cosmos-mode", ...MARKS].forEach((name) => document.documentElement.removeAttribute(name));
   }
 
   attributeChangedCallback(name) {
@@ -211,6 +219,9 @@ export class CosmosSky extends Base {
 
   refresh() {
     window.clearTimeout(this.#timer);
+    if (!this.isConnected) {
+      return;
+    }
     const mode = this.#drawMode();
     this.dataset.mode = mode;
     const root = document.documentElement;
@@ -325,7 +336,7 @@ export class CosmosSky extends Base {
       ...["horizon", "wiki", ...LANDSCAPE].map((name) => [name, this[name] === "on"]),
       ["orientation", this.#following],
     ]);
-    const hint = `${keysLabel(this.hotkey)} opens and closes this panel, ${keysLabel(this.exploreHotkey)} explores the sky.`;
+    const hint = `${keysLabel(this.hotkey)} opens and closes this panel, ${keysLabel(this.exploreHotkey)} explores the sky.${this.wiki === "on" ? ` ${WIKI_NOTE}` : ""}`;
     this.#panel.sync({pressed, hidden: {orientation: !this.#canFollow(), forget: !this.#gps}, landscape: this.hasAttribute("tiles"), note: this.#noteText, hint});
     this.#renderCredits();
   }
@@ -408,7 +419,7 @@ export class CosmosSky extends Base {
   #onResize = () => this.#paintSoon();
 
   #paintSoon() {
-    if (!this.#frame && this.#drawMode() === "full") {
+    if (!this.#frame && this.isConnected && this.#drawMode() === "full") {
       this.#frame = window.requestAnimationFrame(() => {
         this.#frame = 0;
         this.#repaint();
