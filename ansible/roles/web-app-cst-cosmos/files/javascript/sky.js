@@ -12,6 +12,12 @@ export const STAGE_LABELS = {night: "Night", astronomical: "Astronomical twiligh
 export const WIKI_NOTE = "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA.";
 export const SOURCE_LABELS ={attribute: "set by the page", gps: "precise location", timezone: "from the timezone", default: "deployment default", none: "unknown place"};
 
+function note(look, where, covered) {
+  const latitude = `${Math.abs(where.latitude).toFixed(1)}° ${where.latitude >= 0 ? "N" : "S"}`;
+  const longitude = `${Math.abs(where.longitude).toFixed(1)}° ${where.longitude >= 0 ? "E" : "W"}`;
+  return `${STAGE_LABELS[look.stage]} · ${latitude} ${longitude} · ${SOURCE_LABELS[where.source]}${covered ? " · this page keeps its own background" : ""}`;
+}
+
 export class CosmosSky extends Base {
   static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", ...LANDSCAPE, "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
   fallback = null;
@@ -224,34 +230,50 @@ export class CosmosSky extends Base {
     }
     const mode = this.#drawMode();
     this.dataset.mode = mode;
-    const root = document.documentElement;
-    root.setAttribute("data-cosmos-mode", mode);
+    document.documentElement.setAttribute("data-cosmos-mode", mode);
     if (mode === "off") {
-      rootSheet().replaceSync("");
-      MARKS.forEach((name) => root.removeAttribute(name));
-      this.#noteText = "Cosmos is off.";
-      this.#syncPanel();
+      this.#switchOff();
       return;
     }
     const ms = this.#now();
     const where = this.#placeNow();
     const look = tones(ms, where.latitude, where.longitude, this.#colors());
+    this.#applyLook(look);
+    const covered = mode === "full" && !this.#explorer && !surfacesCleared();
+    this.toggleAttribute("data-covered", covered);
+    this.#noteText = note(look, where, covered);
+    this.#syncPanel();
+    if (mode === "full" && !covered && document.visibilityState !== "hidden") {
+      this.#draw(ms, where, look);
+    }
+    this.#announceStage(look.stage);
+    this.#scheduleNext();
+  }
+
+  #switchOff() {
+    rootSheet().replaceSync("");
+    MARKS.forEach((name) => document.documentElement.removeAttribute(name));
+    this.#noteText = "Cosmos is off.";
+    this.#syncPanel();
+  }
+
+  #applyLook(look) {
+    const root = document.documentElement;
     rootSheet().replaceSync(`:root { --cosmos-sky-top: ${css(look.top)}; --cosmos-sky-bottom: ${css(look.bottom)}; --cosmos-text: ${css(look.text)}; --cosmos-scheme: ${look.scheme}; --cosmos-stage: ${look.stage}; --cosmos-sun-altitude: ${look.altitude.toFixed(2)}; }`);
     root.setAttribute("data-cosmos-stage", look.stage);
     root.setAttribute("data-cosmos-scheme", look.scheme);
     root.setAttribute("data-cosmos-legible", look.legible);
     this.dataset.scheme = look.scheme;
-    const covered = mode === "full" && !this.#explorer && !surfacesCleared();
-    this.toggleAttribute("data-covered", covered);
-    this.#noteText = `${STAGE_LABELS[look.stage]} · ${Math.abs(where.latitude).toFixed(1)}° ${where.latitude >= 0 ? "N" : "S"} ${Math.abs(where.longitude).toFixed(1)}° ${where.longitude >= 0 ? "E" : "W"} · ${SOURCE_LABELS[where.source]}${covered ? " · this page keeps its own background" : ""}`;
-    this.#syncPanel();
-    if (mode === "full" && !covered && document.visibilityState !== "hidden") {
-      this.#draw(ms, where, look);
-    }
-    if (look.stage !== this.#lastStage) {
-      this.#lastStage = look.stage;
+  }
+
+  #announceStage(stage) {
+    if (stage !== this.#lastStage) {
+      this.#lastStage = stage;
       emit("change", this.settings);
     }
+  }
+
+  #scheduleNext() {
     if (!this.hasAttribute("time") && document.visibilityState !== "hidden") {
       this.#timer = window.setTimeout(() => this.refresh(), MINUTE - (Date.now() % MINUTE) + 50);
     }
