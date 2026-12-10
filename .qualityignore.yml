@@ -1,9 +1,9 @@
 - rule: legal.foreign-origin
   paths: ["NOTICE.md"]
-  reason: NOTICE.md is the third-party notice file; it quotes the licence statement of every bundled data source (Natural Earth, IANA tz and the rest) as their attribution requires, it licenses no code into this MIT project
+  reason: NOTICE.md is the third-party notice file and holds no code; it names every bundled component with its licence (the MIT horizon module, the MIT catalogue conversion of Bretton Wade quoted in full, Natural Earth, IANA tz and the rest) as their licences require
 - rule: legal.foreign-origin
   paths: ["ansible/roles/web-app-cst-cosmos/files/javascript/card.js"]
   reason: TEXT_LICENCE names CC BY-SA 4.0 so the star card can credit the Wikipedia summary it shows; it is the licence of fetched third-party text, attributed as Wikipedia requires, not code licensed into this MIT project
 - rule: legal.foreign-origin
   paths: ["ansible/roles/web-app-cst-cosmos/files/javascript/upstream/horizon.js"]
-  reason: credits.elevation is the attribution text Terrain Tiles (tilezen/joerd docs/attribution.md) requires for its elevation data, shown in the credits line; it carries third-party data notices, not code licensed into this MIT project
+  reason: upstream/horizon.js is the vendored horizon module, MIT like this project and listed in NOTICE.md; the flagged credits.elevation is the attribution text Terrain Tiles (tilezen/joerd docs/attribution.md) requires for its elevation data, shown in the credits line
