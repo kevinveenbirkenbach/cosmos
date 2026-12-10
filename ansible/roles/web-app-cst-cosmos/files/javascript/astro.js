@@ -176,6 +176,15 @@ export function zonePlace(zone, fallback) {
   return {latitude: 0, longitude: 0, source: "none"};
 }
 
+export const STAGE_LABELS = {night: "Night", astronomical: "Astronomical twilight", nautical: "Nautical twilight", civil: "Civil twilight", golden: "Golden hour", day: "Day"};
+export const SOURCE_LABELS = {attribute: "set by the page", gps: "precise location", timezone: "from the timezone", default: "deployment default", none: "unknown place"};
+
+export function describe(look, where, covered) {
+  const latitude = `${Math.abs(where.latitude).toFixed(1)}° ${where.latitude >= 0 ? "N" : "S"}`;
+  const longitude = `${Math.abs(where.longitude).toFixed(1)}° ${where.longitude >= 0 ? "E" : "W"}`;
+  return `${STAGE_LABELS[look.stage]} · ${latitude} ${longitude} · ${SOURCE_LABELS[where.source]}${covered ? " · this page keeps its own background" : ""}`;
+}
+
 export function home(config) {
   if (finite(config.latitude) && finite(config.longitude)) {
     return {latitude: Number(config.latitude), longitude: Number(config.longitude)};

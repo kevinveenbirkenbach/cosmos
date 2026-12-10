@@ -1,6 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {css, tones, zonePlace} from "./astro.js";
-import {Base, MARKS, SKY_CSS, element, emit, fadePage, icon, registerProps, rootSheet, sensorsGranted, sheet, surfacesCleared} from "./dom.js";
+import {describe, tones, zonePlace} from "./astro.js";
+import {Base, SKY_CSS, clearDocument, element, emit, fadePage, icon, paintDocument, registerProps, sensorsGranted, sheet, surfacesCleared} from "./dom.js";
 import {MINUTE, finite, keysLabel, signed, wrap} from "./math.js";
 import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, prefsCookie, readPrefs, storedPlace} from "./prefs.js";
 import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js";
@@ -8,9 +8,7 @@ import {Explorer} from "./explore.js";
 import {Panel} from "./panel.js";
 import {NAMES_CREDITS, StarCard, language, nearest, paintLabels, reach} from "./card.js";
 
-export const STAGE_LABELS = {night: "Night", astronomical: "Astronomical twilight", nautical: "Nautical twilight", civil: "Civil twilight", golden: "Golden hour", day: "Day"};
 export const WIKI_NOTE = "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA.";
-export const SOURCE_LABELS ={attribute: "set by the page", gps: "precise location", timezone: "from the timezone", default: "deployment default", none: "unknown place"};
 
 export class CosmosSky extends Base {
   static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", ...LANDSCAPE, "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
@@ -134,8 +132,8 @@ export class CosmosSky extends Base {
       remaining.refresh();
       return;
     }
-    rootSheet().replaceSync("");
-    ["data-cosmos-mode", ...MARKS].forEach((name) => document.documentElement.removeAttribute(name));
+    clearDocument();
+    document.documentElement.removeAttribute("data-cosmos-mode");
   }
 
   attributeChangedCallback(name) {
@@ -224,11 +222,9 @@ export class CosmosSky extends Base {
     }
     const mode = this.#drawMode();
     this.dataset.mode = mode;
-    const root = document.documentElement;
-    root.setAttribute("data-cosmos-mode", mode);
+    document.documentElement.setAttribute("data-cosmos-mode", mode);
     if (mode === "off") {
-      rootSheet().replaceSync("");
-      MARKS.forEach((name) => root.removeAttribute(name));
+      clearDocument();
       this.#noteText = "Cosmos is off.";
       this.#syncPanel();
       return;
@@ -236,22 +232,27 @@ export class CosmosSky extends Base {
     const ms = this.#now();
     const where = this.#placeNow();
     const look = tones(ms, where.latitude, where.longitude, this.#colors());
-    rootSheet().replaceSync(`:root { --cosmos-sky-top: ${css(look.top)}; --cosmos-sky-bottom: ${css(look.bottom)}; --cosmos-text: ${css(look.text)}; --cosmos-scheme: ${look.scheme}; --cosmos-stage: ${look.stage}; --cosmos-sun-altitude: ${look.altitude.toFixed(2)}; }`);
-    root.setAttribute("data-cosmos-stage", look.stage);
-    root.setAttribute("data-cosmos-scheme", look.scheme);
-    root.setAttribute("data-cosmos-legible", look.legible);
+    paintDocument(look);
     this.dataset.scheme = look.scheme;
     const covered = mode === "full" && !this.#explorer && !surfacesCleared();
     this.toggleAttribute("data-covered", covered);
-    this.#noteText = `${STAGE_LABELS[look.stage]} · ${Math.abs(where.latitude).toFixed(1)}° ${where.latitude >= 0 ? "N" : "S"} ${Math.abs(where.longitude).toFixed(1)}° ${where.longitude >= 0 ? "E" : "W"} · ${SOURCE_LABELS[where.source]}${covered ? " · this page keeps its own background" : ""}`;
+    this.#noteText = describe(look, where, covered);
     this.#syncPanel();
     if (mode === "full" && !covered && document.visibilityState !== "hidden") {
       this.#draw(ms, where, look);
     }
-    if (look.stage !== this.#lastStage) {
-      this.#lastStage = look.stage;
+    this.#announceStage(look.stage);
+    this.#scheduleNext();
+  }
+
+  #announceStage(stage) {
+    if (stage !== this.#lastStage) {
+      this.#lastStage = stage;
       emit("change", this.settings);
     }
+  }
+
+  #scheduleNext() {
     if (!this.hasAttribute("time") && document.visibilityState !== "hidden") {
       this.#timer = window.setTimeout(() => this.refresh(), MINUTE - (Date.now() % MINUTE) + 50);
     }
