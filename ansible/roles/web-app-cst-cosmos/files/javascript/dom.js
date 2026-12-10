@@ -1,4 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
+import {css} from "./astro.js";
+
 export const PROPS = ["--cosmos-sky-top", "--cosmos-sky-bottom", "--cosmos-text", "--cosmos-scheme", "--cosmos-stage", "--cosmos-sun-altitude"];
 export const MARKS = ["data-cosmos-stage", "data-cosmos-scheme", "data-cosmos-legible"];
 
@@ -74,6 +76,19 @@ export function rootSheet() {
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, cosmosSheet];
   }
   return cosmosSheet;
+}
+
+export function clearDocument() {
+  rootSheet().replaceSync("");
+  MARKS.forEach((name) => document.documentElement.removeAttribute(name));
+}
+
+export function paintDocument(look) {
+  const root = document.documentElement;
+  rootSheet().replaceSync(`:root { --cosmos-sky-top: ${css(look.top)}; --cosmos-sky-bottom: ${css(look.bottom)}; --cosmos-text: ${css(look.text)}; --cosmos-scheme: ${look.scheme}; --cosmos-stage: ${look.stage}; --cosmos-sun-altitude: ${look.altitude.toFixed(2)}; }`);
+  root.setAttribute("data-cosmos-stage", look.stage);
+  root.setAttribute("data-cosmos-scheme", look.scheme);
+  root.setAttribute("data-cosmos-legible", look.legible);
 }
 
 const FADED = "html[data-cosmos-explore] :is(body, body :has(cosmos-sky)) > :not(cosmos-sky, :has(cosmos-sky))";
