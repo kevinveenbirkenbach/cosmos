@@ -21,7 +21,7 @@ The live sky over your visitors as a calm page background: sun, moon, stars and 
 <cosmos-sky></cosmos-sky>
 ```
 
-The library is served with `Access-Control-Allow-Origin: *`, so any site can load it; [cosmos.infinito.nexus](https://cosmos.infinito.nexus/) shows the sky on its own. `Alt+Shift+C` opens the settings. Attributes, properties and menu hooks: [Embedding.md](./Embedding.md).
+The library is served with `Access-Control-Allow-Origin: *`, so any site can load it; [cosmos.infinito.nexus](https://cosmos.infinito.nexus/) shows the sky on its own. `Alt+Shift+C` opens the settings. Attributes, properties and menu hooks: [docs/embedding.md](./docs/embedding.md).
 
 ## Infinito.Nexus
 

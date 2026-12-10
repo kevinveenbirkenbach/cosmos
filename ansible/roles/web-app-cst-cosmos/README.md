@@ -7,7 +7,7 @@
 ## Overview
 
 This custom role publishes the library on the shared CDN, from where every designed app loads it same-origin, and serves a full-screen cosmos page on its own domain from the same files.
-The contract for apps and pages that embed the library is [Embedding.md](https://github.com/kevinveenbirkenbach/cosmos/blob/main/Embedding.md).
+The contract for apps and pages that embed the library is [docs/embedding.md](https://github.com/kevinveenbirkenbach/cosmos/blob/main/docs/embedding.md).
 
 ## Features
 
