@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.6.0] - 2026-12-11
+
+Added:
+
+- Explore: a panel button or hotkey brings the sky to the front; Esc leaves
+- Explore: drag looks around 360 degrees; a switch hides the horizon
+- Star names: IAU names with a Bayer fallback; labels always, never or on click
+- Star card: catalogue facts and a Wikipedia link in the page language
+- Star card: opt-in live Wikipedia summary and picture with their credits
+- Horizon: opt-in regional skyline and map ground via the *horizon* module
+- Role: one release version stamped on every module import at deploy
+
+Changed:
+
+- Docs: the embedding contract moved to *docs/embedding.md*
+- CI: unit tests and Quality run on every pull request; green ones merge
+
+Fixed:
+
+- Sky: a removed sky releases the page and leaves other skies alone
+- Explore: a sky placed inside a wrapper stays visible
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): explore, star names, horizon, CI
+
 ## [0.5.1] - 2026-11-28
 
 Fixed:
