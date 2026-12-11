@@ -60,6 +60,7 @@ test("the picture credit query asks for exactly the Commons file, whatever its n
   assert.deepEqual(titles("https://commons.wikimedia.org/wiki/File:Star.jpg"), ["File:Star.jpg"]);
   assert.deepEqual(titles("https://commons.wikimedia.org/wiki/File:Caf%C3%A9.jpg"), ["File:Café.jpg"]);
   assert.deepEqual(titles("https://commons.wikimedia.org/wiki/File:A&titles=B+C.jpg"), ["File:A&titles=B+C.jpg"]);
+  assert.deepEqual(titles("https://commons.wikimedia.org/wiki/File:100%.jpg"), ["File:100%.jpg"]);
   assert.equal(new URL(card.pictureQuery("de", "https://commons.wikimedia.org/wiki/File:A&action=edit.jpg")).searchParams.get("action"), "query");
 });
 

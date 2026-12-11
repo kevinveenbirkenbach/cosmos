@@ -82,8 +82,16 @@ export async function summary(lang, item) {
 }
 
 export function pictureQuery(lang, imagePage) {
-  const title = `File:${decodeURIComponent(imagePage.split("File:")[1])}`;
+  const title = `File:${decoded(imagePage.split("File:")[1])}`;
   return `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=Artist%7CAttribution%7CLicenseShortName&titles=${encodeURIComponent(title)}`;
+}
+
+function decoded(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
 }
 
 export function pictureCredit(answer) {
