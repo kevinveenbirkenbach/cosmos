@@ -77,8 +77,21 @@ export async function summary(lang, item) {
   const page = await json(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
   const thumbnail = page.thumbnail?.source;
   const imagePage = typeof thumbnail === "string" && new URL(thumbnail).hostname === "upload.wikimedia.org" ? filePage(thumbnail) : null;
-  const picture = imagePage ? await json(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=Artist%7CAttribution%7CLicenseShortName&titles=File:${imagePage.split("File:")[1]}`).then(pictureCredit, () => null) : null;
+  const picture = imagePage ? await json(pictureQuery(lang, imagePage)).then(pictureCredit, () => null) : null;
   return {title, text: typeof page.extract === "string" ? page.extract : "", image: picture ? thumbnail : null, imagePage, picture};
+}
+
+export function pictureQuery(lang, imagePage) {
+  const title = `File:${decoded(imagePage.split("File:")[1])}`;
+  return `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=Artist%7CAttribution%7CLicenseShortName&titles=${encodeURIComponent(title)}`;
+}
+
+function decoded(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
 }
 
 export function pictureCredit(answer) {

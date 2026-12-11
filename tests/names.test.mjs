@@ -55,6 +55,15 @@ test("a picture credit links the Commons file page; a local upload, possibly non
   assert.equal(card.filePage("https://upload.wikimedia.org/math/render/svg/x"), null);
 });
 
+test("the picture credit query asks for exactly the Commons file, whatever its name holds", () => {
+  const titles = (page) => new URL(card.pictureQuery("de", page)).searchParams.getAll("titles");
+  assert.deepEqual(titles("https://commons.wikimedia.org/wiki/File:Star.jpg"), ["File:Star.jpg"]);
+  assert.deepEqual(titles("https://commons.wikimedia.org/wiki/File:Caf%C3%A9.jpg"), ["File:Café.jpg"]);
+  assert.deepEqual(titles("https://commons.wikimedia.org/wiki/File:A&titles=B+C.jpg"), ["File:A&titles=B+C.jpg"]);
+  assert.deepEqual(titles("https://commons.wikimedia.org/wiki/File:100%.jpg"), ["File:100%.jpg"]);
+  assert.equal(new URL(card.pictureQuery("de", "https://commons.wikimedia.org/wiki/File:A&action=edit.jpg")).searchParams.get("action"), "query");
+});
+
 test("a picture is credited with the author and licence Commons names, and without a licence it is not shown", () => {
   const answer = (extmetadata) => ({query: {pages: {"-1": {imageinfo: [{extmetadata}]}}}});
   assert.deepEqual(card.pictureCredit(answer({Artist: {value: "<a href=\"x\">Ann</a>"}, LicenseShortName: {value: "CC BY 3.0"}})), {author: "<a href=\"x\">Ann</a>", licence: "CC BY 3.0"});
