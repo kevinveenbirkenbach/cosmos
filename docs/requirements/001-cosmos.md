@@ -82,7 +82,9 @@ Decided 2026-11-11:
     without any prompt on load from the timezone (tzdata coordinates); precise
     GPS is used silently when the browser already grants it, else only after a
     click in the panel. Coordinates stay in the browser's per-origin storage
-    and never reach a cookie or a server. When the timezone hides the place
+    and never reach a cookie or a server. Cosmos publishes the rounded place to
+    the page's scripts (006); a consumer that sends it to a server needs its
+    own legal basis, as for a tile service (005). When the timezone hides the place
     (`UTC`, `Etc/*`, as Tor Browser reports), the deployment default applies:
     the place of the host's timezone, which core passes as `zone` from
     `HOST_TIMEZONE`, unless the page passes coordinates. Rejected: a GPS prompt

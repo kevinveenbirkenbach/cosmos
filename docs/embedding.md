@@ -18,6 +18,7 @@ Infinito.Nexus apps load the library same-origin from the CDN path every vhost s
   - `cookieDomain`: the parent domain all apps share, so switching cosmos off once holds everywhere; without it the setting holds for this host only.
   - `hotkey`: replaces `alt+shift+c`, for example `ctrl+alt+k`.
   - `mode`: the app's default mode (`full`, `colors`, `off`), for example `colors` for an app whose own surfaces cover the sky; the visitor's choice still wins.
+  - `precision`: how precisely `window.cosmos.settings` publishes the place (see Menus), passed on as the `precision` attribute of the sky.
 
 Other pages load the public build, which every origin may fetch, and place the elements themselves:
 
@@ -30,7 +31,7 @@ Other pages load the public build, which every origin may fetch, and place the e
 
 | Element | Attributes |
 | --- | --- |
-| `<cosmos-sky>` | `latitude`, `longitude` (pin the place), `time` (an ISO instant that freezes the sky), `mode` (`full`, `colors`, `off`; the user's choice wins), `hotkey`, `explore-hotkey` (replaces `alt+shift+x`), `horizon` (`on`, `off`; the user's choice wins), `labels` (`never`, `click`, `always`; the user's choice wins), `wiki` (`on`, `off`; the user's choice wins), `tiles` (base URL of a tile service, see Regional horizon), `skyline`, `map` (`on`, `off`; the user's choice wins), `cookie-domain`, `azimuth`, `altitude`, `fov` (steer the view in degrees; while `azimuth` is set they win over the default view and the phone), `sky-top`, `sky-bottom` (`#rrggbb`, both set: custom sky colors, stars and stage still follow the sun) |
+| `<cosmos-sky>` | `latitude`, `longitude` (pin the place), `time` (an ISO instant that freezes the sky), `mode` (`full`, `colors`, `off`; the user's choice wins), `hotkey`, `explore-hotkey` (replaces `alt+shift+x`), `horizon` (`on`, `off`; the user's choice wins), `labels` (`never`, `click`, `always`; the user's choice wins), `wiki` (`on`, `off`; the user's choice wins), `tiles` (base URL of a tile service, see Regional horizon), `skyline`, `map` (`on`, `off`; the user's choice wins), `precision` (`0.1`, `0.01`, `exact`, `no-gps`; see Menus), `cookie-domain`, `azimuth`, `altitude`, `fov` (steer the view in degrees; while `azimuth` is set they win over the default view and the phone), `sky-top`, `sky-bottom` (`#rrggbb`, both set: custom sky colors, stars and stage still follow the sun) |
 | `<cosmos-globe>` | `size` in px, at most 48; a menu icon that opens the settings |
 
 Inside a frame, such as an app opened in the dashboard, the sky runs `colors` only and draws nothing.
@@ -66,8 +67,10 @@ Cosmos checks on every `refresh()`, at the latest once a minute; an app that cle
 
 - Any element with `data-cosmos-open` opens the settings on click.
 - `<cosmos-globe>` opens them on click, Enter or Space.
-- `window.cosmos.open()`, `close()`, `toggle()`, `refresh()`, `explore()`, `leave()`; `window.cosmos.settings` reads `{mode, orientation, horizon, labels, wiki, skyline, map, place, open, explore}` and takes `{mode, orientation, horizon, labels, wiki, skyline, map}`.
-- `cosmos:open`, `cosmos:close` and `cosmos:change` fire on `document`.
+- `window.cosmos.open()`, `close()`, `toggle()`, `refresh()`, `explore()`, `leave()`; `window.cosmos.settings` reads `{mode, orientation, horizon, labels, wiki, skyline, map, place, latitude, longitude, open, explore}` and takes `{mode, orientation, horizon, labels, wiki, skyline, map}`.
+- `place` names where the place of the sky comes from: `attribute`, `gps`, `timezone`, `default` or `none`. `latitude` and `longitude` are that place, rounded as `precision` sets; both are `null`, never `0, 0`, while the published place is unknown, so a reader falls back to its own default.
+- `precision` is a page or deployment setting, never a visitor choice in the panel or the cookie: `0.1` (default, about 11 km, for every source), `0.01` (about 1 km, as cosmos keeps a GPS place), `exact` (each source as precise as it comes: page coordinates exactly, GPS at 0.01°) or `no-gps` (a GPS place publishes the place cosmos would use without GPS, the timezone place, else the deployment default, while `place` stays `gps`; other places at 0.1°). Any other value reads as `0.1`. Cosmos sends the coordinates nowhere, they are only readable by the page's scripts; a finer value than `0.1` publishes a more precise place of the visitor to every script of the page, which the deployment that sets it answers for, and a script that sends the place to a server needs its own legal basis.
+- `cosmos:open`, `cosmos:close` and `cosmos:change` fire on `document` with the settings as `detail`. `cosmos:change` fires on a settings write, entering and leaving explore, a new stage, a located or forgotten GPS place, and a `latitude` or `longitude` change that moves the published coordinates to another cell.
 - A page opened with `#cosmos` shows the settings, with `#cosmos-explore` the explore mode.
 
 ## Explore

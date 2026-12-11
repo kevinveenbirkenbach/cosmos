@@ -1,5 +1,5 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {describe, tones, zonePlace} from "./astro.js";
+import {describe, publicPlace, skyPlace, tones, zonePlace} from "./astro.js";
 import {Base, SKY_CSS, clearDocument, element, emit, fadePage, icon, paintDocument, registerProps, sensorsGranted, sheet, surfacesCleared} from "./dom.js";
 import {MINUTE, finite, keysLabel, signed, wrap} from "./math.js";
 import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, prefsCookie, readPrefs, storedPlace} from "./prefs.js";
@@ -33,6 +33,7 @@ export class CosmosSky extends Base {
   #view = null;
   #following = false;
   #lastStage = "";
+  #lastCell = null;
   #noteText = "";
 
   constructor() {
@@ -91,7 +92,7 @@ export class CosmosSky extends Base {
   }
 
   get settings() {
-    return {mode: this.mode, orientation: this.#following ? "on" : "off", horizon: this.horizon, labels: this.labels, wiki: this.wiki, skyline: this.skyline, map: this.map, place: this.#placeNow().source, open: this.#isOpen(), explore: this.exploring};
+    return {mode: this.mode, orientation: this.#following ? "on" : "off", horizon: this.horizon, labels: this.labels, wiki: this.wiki, skyline: this.skyline, map: this.map, place: this.#placeNow().source, ...this.#published(), open: this.#isOpen(), explore: this.exploring};
   }
 
   set settings(value) {
@@ -144,7 +145,12 @@ export class CosmosSky extends Base {
       this.#paintSoon();
       return;
     }
+    const before = this.#lastCell;
     this.refresh();
+    // Exception: an upgraded element gets attributeChangedCallback before connectedCallback; null keeps that first refresh silent.
+    if (before !== null && this.#lastCell !== before) {
+      emit("change", this.settings);
+    }
   }
 
   open() {
@@ -220,6 +226,8 @@ export class CosmosSky extends Base {
     if (!this.isConnected) {
       return;
     }
+    const where = this.#placeNow();
+    this.#lastCell = JSON.stringify(this.#published());
     const mode = this.#drawMode();
     this.dataset.mode = mode;
     document.documentElement.setAttribute("data-cosmos-mode", mode);
@@ -230,7 +238,6 @@ export class CosmosSky extends Base {
       return;
     }
     const ms = this.#now();
-    const where = this.#placeNow();
     const look = tones(ms, where.latitude, where.longitude, this.#colors());
     paintDocument(look);
     this.dataset.scheme = look.scheme;
@@ -271,14 +278,12 @@ export class CosmosSky extends Base {
     return Number.isFinite(fixed) ? fixed : Date.now();
   }
 
-  #placeNow() {
-    if (finite(this.getAttribute("latitude")) && finite(this.getAttribute("longitude"))) {
-      return {latitude: Number(this.getAttribute("latitude")), longitude: Number(this.getAttribute("longitude")), source: "attribute"};
-    }
-    if (this.#gps) {
-      return {...this.#gps, source: "gps"};
-    }
-    return zonePlace(Intl.DateTimeFormat().resolvedOptions().timeZone, this.fallback);
+  #placeNow(withoutGps) {
+    return skyPlace(this.getAttribute("latitude"), this.getAttribute("longitude"), withoutGps ? null : this.#gps, zonePlace(Intl.DateTimeFormat().resolvedOptions().timeZone, this.fallback));
+  }
+
+  #published() {
+    return publicPlace(this.#placeNow(), this.getAttribute("precision"), this.#placeNow(true));
   }
 
   #isOpen() {

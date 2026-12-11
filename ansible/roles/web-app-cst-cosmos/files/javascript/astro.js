@@ -176,6 +176,25 @@ export function zonePlace(zone, fallback) {
   return {latitude: 0, longitude: 0, source: "none"};
 }
 
+export function skyPlace(latitude, longitude, gps, zoned) {
+  if (finite(latitude) && finite(longitude)) {
+    return {latitude: Number(latitude), longitude: Number(longitude), source: "attribute"};
+  }
+  return gps ? {...gps, source: "gps"} : zoned;
+}
+
+const SCALES = {"0.1": 10, "0.01": 100, exact: 0, "no-gps": 10};
+
+export function publicPlace(where, precision, withoutGps) {
+  const shown = precision === "no-gps" ? withoutGps : where;
+  if (shown.source === "none") {
+    return {latitude: null, longitude: null};
+  }
+  const scale = Object.hasOwn(SCALES, precision) ? SCALES[precision] : SCALES["0.1"];
+  const round = (value) => (scale ? Math.round(value * scale) / scale : value);
+  return {latitude: round(shown.latitude), longitude: round(shown.longitude)};
+}
+
 export const STAGE_LABELS = {night: "Night", astronomical: "Astronomical twilight", nautical: "Nautical twilight", civil: "Civil twilight", golden: "Golden hour", day: "Day"};
 export const SOURCE_LABELS = {attribute: "set by the page", gps: "precise location", timezone: "from the timezone", default: "deployment default", none: "unknown place"};
 
