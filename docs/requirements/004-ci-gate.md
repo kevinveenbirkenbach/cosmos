@@ -25,6 +25,11 @@ and nothing unchecked reaches Core, Skills or Security.
    `BOT_APP_CLIENT_ID` and `BOT_APP_PRIVATE_KEY`, enables auto-merge in the
    repository settings and adds a ruleset on `main` that requires the
    `test` and `quality` checks. Agents never touch secrets or settings.
+   Since 2026-12-11 (operator pick 6a3bbe25): Dependabot runs cannot read
+   environment secrets, so the operator also stores both names, for the
+   same App, as Dependabot secrets
+   (`gh secret set <name> --app dependabot`); the `dependabot` job of
+   `automerge.yml` reads them there.
 4. **Pins**: every third-party action is pinned to a full SHA with its
    version as a comment; Dependabot's existing grouped weekly update keeps
    them fresh and merges through auto-merge once green.
@@ -69,11 +74,16 @@ flowchart TD
 - [ ] The workflow grants `contents: read` at the top level and nothing more.
 - [ ] A non-draft pull request from this repository shows auto-merge enabled
   within five minutes of opening.
+- [ ] A Dependabot pull request shows auto-merge enabled by the `dependabot`
+  job, which reads `BOT_APP_CLIENT_ID` and `BOT_APP_PRIVATE_KEY` from the
+  Dependabot secrets.
 
 ### Repository settings
 
 - [ ] The ruleset on `main` lists `test` and `quality` as required checks,
   verified by `gh api repos/kevinveenbirkenbach/cosmos/rulesets`.
+- [ ] `gh secret list --app dependabot` lists `BOT_APP_CLIENT_ID` and
+  `BOT_APP_PRIVATE_KEY`.
 
 ### Tests
 
