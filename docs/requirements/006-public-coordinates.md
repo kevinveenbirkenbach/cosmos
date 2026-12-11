@@ -157,12 +157,17 @@ flowchart TD
 
 ### Event
 
-- [ ] Changing the `latitude` attribute to another cell fires exactly one
-  `cosmos:change` whose detail carries the new coordinates; a change
-  within the same rounded cell fires none.
-- [ ] `#forget()` after a GPS place fires one `cosmos:change` with the
+- [ ] Changing the `latitude` attribute to another cell, at a time and
+  place where the stage stays the same, fires exactly one `cosmos:change`
+  whose detail carries the new coordinates; a change within the same
+  rounded cell fires none.
+- [ ] A change within the same rounded cell that moves the sky into
+  another stage fires only the existing stage event, with unchanged
+  coordinates.
+- [ ] `#forget()` after a GPS place fires its `cosmos:change` with the
   fallback place, also with `precision="no-gps"`, where the published
-  coordinates stay the same.
+  coordinates stay the same; when the forget also changes the stage, the
+  existing stage event fires before it, and the two are not merged.
 
 ### No new traffic
 
