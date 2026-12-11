@@ -10,7 +10,7 @@ or a SHA-256.
 ## Regional horizon: horizon
 
 - **Name**: horizon, `horizon.mjs`, served as `javascript/upstream/horizon.js`
-- **Version**: the SHA-256 pinned in `tests/horizon-pin.test.mjs`
+- **Version**: the ref, commit and SHA-256 recorded in `tools/horizon.lock.json`
 - **URL**: <https://github.com/kevinveenbirkenbach/horizon>
 - **Licence**: MIT
 - **Data**: none embedded. With `skyline` or `map` on, the browser fetches
