@@ -43,10 +43,17 @@ Picks of 2026-12-09 plus the operator's "Write all 5" of 2026-12-11
 3. **The place the sky is drawn for**: the published
    coordinates are those of `#placeNow()`, rounded as decision 8 sets. A
    `none` source publishes `null` for both, never `0, 0`, so a reader falls
-   back to its own default.
-4. **Change event**: `cosmos:change` also fires when the
-   published coordinates change (attribute change, locate, forget), and
-   not when they stay equal after rounding.
+   back to its own default. The same holds whenever the place cosmos
+   publishes is unknown, whatever the label: with `no-gps`, a GPS place
+   whose time zone place is `none` and that has no deployment default
+   publishes `null` for both while `place` stays `gps`.
+4. **Change event**: every `cosmos:change` cosmos emits today (settings
+   write, entering and leaving explore mode, stage change, after
+   `#locate()` and after `#forget()`, all in `sky.js`) stays as it is and
+   carries the published coordinates.
+   The one new trigger is a change of the `latitude` or `longitude`
+   attribute: it fires `cosmos:change` only when the published
+   coordinates differ after rounding.
 5. **Cosmos itself sends nothing**: no new request, cookie or
    storage; the coordinates are only readable by scripts of the page.
    Decision 12 of 001 ("coordinates ... never reach a cookie or a
@@ -141,6 +148,9 @@ flowchart TD
 - [ ] With `precision="no-gps"`, a GPS place is published as the time zone
   place (else the default) with `place` `gps`, and an attribute place at
   0.1°.
+- [ ] With `precision="no-gps"`, a stubbed GPS position, the time zone
+  `Etc/UTC` and no `data-cosmos` default, both coordinates are `null`
+  and `place` is `gps`.
 - [ ] `precision="5"` or any other unknown value publishes like `0.1`.
 - [ ] The cosmos panel offers no precision control, and the `cosmos`
   cookie holds no precision.
@@ -151,7 +161,8 @@ flowchart TD
   `cosmos:change` whose detail carries the new coordinates; a change
   within the same rounded cell fires none.
 - [ ] `#forget()` after a GPS place fires one `cosmos:change` with the
-  fallback place.
+  fallback place, also with `precision="no-gps"`, where the published
+  coordinates stay the same.
 
 ### No new traffic
 
@@ -162,8 +173,9 @@ flowchart TD
 ### Weather
 
 - [ ] In a page with both layers, the weather request cell equals the
-  published `latitude` and `longitude` rounded to 0.1°; with the cosmos
-  source `none` it equals the `data-weather` default.
+  published `latitude` and `longitude` rounded to 0.1°; with `null`
+  coordinates it equals the `data-weather` default, whatever `place`
+  says.
 
 ### Tests
 
