@@ -138,7 +138,7 @@ export class CosmosSky extends Base {
   }
 
   attributeChangedCallback(name) {
-    if (!this.isConnected) {
+    if (!this.isConnected || this.#lastCell === null) {
       return;
     }
     if (VIEW_ATTRIBUTES.includes(name)) {
@@ -147,8 +147,7 @@ export class CosmosSky extends Base {
     }
     const before = this.#lastCell;
     this.refresh();
-    // Exception: an upgraded element gets attributeChangedCallback before connectedCallback; null keeps that first refresh silent.
-    if (name !== "precision" && before !== null && this.#lastCell !== before) {
+    if (name !== "precision" && this.#lastCell !== before) {
       emit("change", this.settings);
     }
   }
