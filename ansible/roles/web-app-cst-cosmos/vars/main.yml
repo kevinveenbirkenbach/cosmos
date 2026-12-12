@@ -1,8 +1,9 @@
 ---
 application_id: "web-app-cst-cosmos"
 domain: "{{ lookup('domain', application_id) }}"
-COSMOS_MODULES: "{{ lookup('ansible.builtin.file', 'modules.json') | from_json }}"
-COSMOS_SOURCE: "javascript"
+COSMOS_FILES: "{{ lookup('path_absolute', 'roles/web-app-cst-cosmos/files') }}"
+COSMOS_MODULES: "{{ lookup('ansible.builtin.file', [COSMOS_FILES, 'modules.json'] | path_join) | from_json }}"
+COSMOS_SOURCE: "{{ [COSMOS_FILES, 'javascript'] | path_join }}"
 COSMOS_ENTRY: "{{ COSMOS_MODULES | selectattr('entry', 'defined') | selectattr('entry', 'true') | map(attribute='dest') | first }}"
 COSMOS_CDN: "{{ lookup('cdn', application_id) }}"
 COSMOS_RELEASE: "{{ (query('ansible.builtin.file', *(COSMOS_MODULES | map(attribute='src') | map('regex_replace', '^', COSMOS_SOURCE ~ '/'))) | join('\n') | hash('sha256'))[:12] }}"
