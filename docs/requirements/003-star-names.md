@@ -99,26 +99,26 @@ flowchart TD
 - [ ] The star of HR 2061 carries the name `Betelgeuse`, constellation
   `Ori`, a spectral type starting with `M` and the Wikidata item that the
   English article `Betelgeuse` links to.
-- [ ] A catalogue star without an IAU name carries its Bayer or Flamsteed
+- [x] A catalogue star without an IAU name carries its Bayer or Flamsteed
   designation in Greek-letter form.
-- [ ] `NOTICE.md` names the IAU WGSN list, its URL and CC BY 4.0, and
+- [x] `NOTICE.md` names the IAU WGSN list, its URL and CC BY 4.0, and
   Wikidata (CC0).
 
 ### Labels
 
-- [ ] Without a `labels` setting no star name is painted.
-- [ ] `labels=always` paints `Sirius` next to Sirius when it is above the
+- [x] Without a `labels` setting no star name is painted.
+- [x] `labels=always` paints `Sirius` next to Sirius when it is above the
   horizon, and no name for a star of magnitude 3.0.
-- [ ] `labels=click` paints no name until a star is clicked in explore mode.
+- [x] `labels=click` paints no name until a star is clicked in explore mode.
 
 ### Popup
 
-- [ ] A click within 16 px of Sirius's drawn centre opens a card titled
+- [x] A click within 16 px of Sirius's drawn centre opens a card titled
   `Sirius`; a click 40 px away from every star opens none.
-- [ ] The card of Sirius shows its distance as about 8.7 light years, marked
+- [x] The card of Sirius shows its distance as about 8.7 light years, marked
   as approximate; Betelgeuse, whose catalogue parallax is 0.005 arcseconds,
   shows no distance.
-- [ ] On a page with `lang="de"` the card links to
+- [x] On a page with `lang="de"` the card links to
   `https://www.wikidata.org/wiki/Special:GoToLinkedPage/dewiki/<item>`.
 - [ ] With `wiki=off`, opening a card issues no network request.
 - [ ] With `wiki=on`, opening a card issues requests only to
