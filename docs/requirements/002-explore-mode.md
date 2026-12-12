@@ -88,8 +88,8 @@ flowchart TD
 
 ### Look-around
 
-- [ ] A horizontal drag of the canvas width turns the azimuth by the current
-  field of view.
+- [ ] A horizontal drag as long as the viewport height turns the azimuth by
+  the current field of view.
 - [x] Wheel and pinch clamp the field of view to 20..180 degrees.
 - [x] Arrow keys turn by 5 degrees and `+`/`-` zoom while exploring.
 
