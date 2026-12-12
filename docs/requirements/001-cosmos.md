@@ -207,7 +207,7 @@ flowchart TD
 - [ ] A script tag that carries `data-cosmos` (JSON config) mounts exactly one
       `<cosmos-sky>` into `<body>` and mounts it again after a page replaces
       its body.
-- [ ] `<cosmos-sky>` takes `latitude`, `longitude`, `time` (an ISO instant
+- [x] `<cosmos-sky>` takes `latitude`, `longitude`, `time` (an ISO instant
       that freezes the sky), `mode` (`full`, `colors`, `off`), `hotkey` and
       `cookie-domain`.
 - [ ] It sets `--cosmos-sky-top`, `--cosmos-sky-bottom`, `--cosmos-text`,
@@ -233,7 +233,7 @@ flowchart TD
 - [ ] A page load under the geolocation permission state `prompt` never calls
       `navigator.geolocation`; under `granted` it reads the position without a
       prompt; the panel's location button asks.
-- [ ] Coordinates are stored only in the origin's `localStorage`; the settings
+- [x] Coordinates are stored only in the origin's `localStorage`; the settings
       cookie never holds a coordinate.
 - [ ] The mapping from DeviceOrientation (alpha, beta, gamma, compass heading)
       to view azimuth and altitude matches fixed reference poses;
@@ -253,10 +253,10 @@ flowchart TD
       opens it holds no cosmos icon; every control is an icon button with
       `title` and `aria-label`, reachable by Tab, and closing it returns the
       focus to the opener.
-- [ ] Switching cosmos off writes the cookie `cosmos` with `SameSite=Lax;
+- [x] Switching cosmos off writes the cookie `cosmos` with `SameSite=Lax;
       Secure` on the configured cookie domain, and a page that starts with it
       starts with cosmos off.
-- [ ] `<cosmos-globe>` is at most 48 px, draws the Natural Earth land mask lit
+- [x] `<cosmos-globe>` is at most 48 px, draws the Natural Earth land mask lit
       by the current sun, and its sub-solar point matches reference values
       within 1° at two fixed instants.
 - [ ] With the panel closed and no orientation the sky repaints at most twice a
