@@ -6,7 +6,7 @@
     paths: "{{ COSMOS_MODULES | map(attribute='dest') | map('dirname') | select | unique | map('regex_replace', '^', COSMOS_CDN.role.release.js ~ '/') | list }}"
     mode: "0755"
 
-- name: "🌌 Publish the cosmos library of '{{ application_id }}' at release {{ COSMOS_RELEASE }} on the CDN"
+- name: "🌌 Publish cosmos {{ COSMOS_RELEASE }} of '{{ application_id }}' on the CDN"
   stack_host_copy:
     content: "{{ lookup('ansible.builtin.file', [COSMOS_SOURCE, cosmos_module.src] | path_join, rstrip=False) | regex_replace(COSMOS_VERSIONED, COSMOS_STAMP) }}"
     dest: "{{ [COSMOS_CDN.role.release.js, cosmos_module.dest] | path_join }}"
