@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion, requireDotenvValue } = require("./personas");
+const { resolveTimeout } = require("./timeouts");
 const { appBaseUrl, BERLIN, MOMENTS, sky, pin } = require("./_cosmos");
 
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
@@ -55,7 +56,7 @@ const near = (actual, expected) => actual.every((value, index) => Math.abs(value
 
 test.describe("regional horizon", () => {
   test("the copy of horizon.js is served under cosmos.js with the same headers", async ({ request }) => {
-    const [library, horizon] = await Promise.all([libraryPath, libraryPath.replace(/cosmos\.js$/, "upstream/horizon.js")].map((path) => request.get(`${appBaseUrl}${path}`)));
+    const [library, horizon] = await Promise.all([libraryPath, libraryPath.replace(/cosmos\.js$/, "upstream/horizon.js")].map((path) => request.get(`${appBaseUrl}${path}`, { timeout: resolveTimeout(30_000) })));
     expect(horizon.status()).toBe(200);
     for (const name of ["content-type", "cache-control", "access-control-allow-origin"]) {
       expect(horizon.headers()[name], name).toBe(library.headers()[name]);
@@ -75,7 +76,7 @@ test.describe("regional horizon", () => {
     await pin(page, { tiles: TILES });
     await expect(sky(page).locator('button[aria-label^="Draw the real hills"]')).toBeVisible();
     await expect(sky(page).locator('button[aria-label^="Lay the map"]')).toHaveAttribute("aria-pressed", "false");
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(resolveTimeout(500));
     expect(await loaded(page, /\/horizon\.js(\?|$)/), "no horizon.js while both switches are off").toEqual([]);
     expect(calls, "no tile while both switches are off").toEqual([]);
   });

@@ -11,7 +11,7 @@ export const LIGHT_YEAR_PARSEC = 3.26156;
 export const SPECTRAL = {O: "#9bb0ff", B: "#aabfff", A: "#cad7ff", F: "#f8f7ff", G: "#fff4ea", K: "#ffd2a1", M: "#ffcc6f"};
 const FETCH = {credentials: "omit", referrerPolicy: "no-referrer", mode: "cors"};
 const TEXT_LICENCE = "https://creativecommons.org/licenses/by-sa/4.0/";
-export const NAMES_CREDITS = [["Star names: IAU WGSN", "https://www.iau.org/public/themes/naming_stars/"], ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"]];
+export const NAMES_CREDITS = [["Star names: IAU WGSN", "https://www.iau.org/WG280/WG280/Home.aspx"], ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"]];
 
 export function reach(kind) {
   return kind in RADIUS ? RADIUS[kind] : RADIUS.mouse;

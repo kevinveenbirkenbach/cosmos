@@ -1,3 +1,4 @@
+// nocheck: mirrored-unit-test - vendored copy of kevinveenbirkenbach/horizon horizon.mjs, unit-tested there
 export const EARTH = 6371008.8;
 export const REFRACTION = 0.13;
 export const EYE = 2;

@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion } = require("./personas");
+const { resolveTimeout } = require("./timeouts");
 const { appBaseUrl, BERLIN, MOMENTS, sky, pin } = require("./_cosmos");
 
 const WIKI_HOSTS = ["www.wikidata.org", "en.wikipedia.org", "upload.wikimedia.org"];
@@ -31,7 +32,7 @@ const emptySpot = (page) =>
 
 test("labels: never loads no names, always names the bright stars, click names none before a pick", async ({ page }, testInfo) => {
   await nightSky(page, { labels: "never", wiki: "off" });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(resolveTimeout(500));
   expect(await namesRequests(page), "labels never and no explore load no names.js").toBe(0);
   await page.evaluate(() => (window.cosmos.settings = { labels: "always" }));
   await expect.poll(() => drawn(page, "Sirius"), { message: "always loads the names" }).toBeTruthy();
@@ -102,16 +103,16 @@ test.describe("live summary", () => {
         return route.fulfill({ status: 404, body: "" });
       }
       if (url.includes("prop=imageinfo")) {
-        return route.fulfill({ json: { query: { pages: { "-1": { imageinfo: [{ extmetadata: { Artist: { value: "<a href=\"https://commons.wikimedia.org/wiki/User:Ann\">Ann</a>" }, LicenseShortName: { value: "CC BY 3.0" } } }] } } } } });
+        return route.fulfill({ json: { query: { pages: { "-1": { imageinfo: [{ extmetadata: { Artist: { value: "<a href=\"https://example.org/wiki/User:Ann\">Ann</a>" }, LicenseShortName: { value: "CC BY 3.0" } } }] } } } } });
       }
-      return route.fulfill({ json: { extract: "Sirius is the brightest star <b>in</b> the night sky.", thumbnail: { source: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Sirius.jpg/320px-Sirius.jpg" } } });
+      return route.fulfill({ json: { extract: "Sirius is the brightest star <b>in</b> the night sky.", thumbnail: { source: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Canis_Major_constellation_map.svg/330px-Canis_Major_constellation_map.svg.png" } } });
     });
     await nightSky(page, { labels: "click", wiki: "on" });
     const sirius = await exploreTo(page, "Sirius");
     await page.mouse.click(sirius.x + 3, sirius.y + 2);
     await expect(card(page).locator(".summary p:not(.credit)")).toHaveText("Sirius is the brightest star <b>in</b> the night sky.");
     await expect(card(page).locator(".summary img")).toHaveAttribute("referrerpolicy", "no-referrer");
-    await expect(card(page).locator(".summary .credit a").last()).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Sirius.jpg");
+    await expect(card(page).locator(".summary .credit a").last()).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Canis_Major_constellation_map.svg");
     await expect(card(page).locator(".summary .credit a").last()).toHaveText("Picture: Ann, CC BY 3.0");
     expect(calls.map((url) => new URL(url).hostname).every((host) => WIKI_HOSTS.includes(host))).toBe(true);
     expect(calls.length).toBeGreaterThanOrEqual(2);
