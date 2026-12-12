@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion } = require("./personas");
+const { resolveTimeout } = require("./timeouts");
 const { appBaseUrl, BERLIN, MOMENTS, sky, pin } = require("./_cosmos");
 
 const WIKI_HOSTS = ["www.wikidata.org", "en.wikipedia.org", "upload.wikimedia.org"];
@@ -31,7 +32,7 @@ const emptySpot = (page) =>
 
 test("labels: never loads no names, always names the bright stars, click names none before a pick", async ({ page }, testInfo) => {
   await nightSky(page, { labels: "never", wiki: "off" });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(resolveTimeout(500));
   expect(await namesRequests(page), "labels never and no explore load no names.js").toBe(0);
   await page.evaluate(() => (window.cosmos.settings = { labels: "always" }));
   await expect.poll(() => drawn(page, "Sirius"), { message: "always loads the names" }).toBeTruthy();
