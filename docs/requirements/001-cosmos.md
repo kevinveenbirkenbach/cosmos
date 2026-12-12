@@ -200,8 +200,9 @@ flowchart TD
 
 ### Library
 
-- [ ] `ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs` is one ES
-      module with no `import`; a page that loads it through
+- [ ] `ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs` and every
+      module it loads import only relative paths inside that directory, with
+      no package and no build step; a page that loads it through
       `<script type="module">` has `<cosmos-sky>` and `<cosmos-globe>`
       defined.
 - [ ] A script tag that carries `data-cosmos` (JSON config) mounts exactly one
