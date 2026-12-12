@@ -146,6 +146,15 @@ test("a latitude change to another cell fires exactly one cosmos:change with the
   assert.deepEqual(changes(events), [{place: "attribute", latitude: 52.7, longitude: 13.4}], "a change inside the cell fires none");
 });
 
+test("a precision change fires no event yet keeps the next latitude change comparing against what is published now", async () => {
+  const {sky, events} = await skyIn({zone: "Europe/Berlin", config: {mode: "colors"}, attributes: {time: NOON, latitude: "52.52", longitude: "13.4"}});
+  assert.ok(sky.constructor.observedAttributes.includes("precision"), "the browser calls back on a precision change");
+  set(sky, "precision", "0.01");
+  assert.deepEqual(changes(events), [], "a precision change is no trigger of decision 4");
+  set(sky, "latitude", "52.50");
+  assert.deepEqual(changes(events), [{place: "attribute", latitude: 52.5, longitude: 13.4}]);
+});
+
 test("a change inside the cell that moves the sky into another stage fires only the stage event, with unchanged coordinates", async () => {
   const time = new Date(sunrise(52.52, 13.4, "2026-06-21T00:00:00Z")).toISOString();
   const {sky, root, events} = await skyIn({zone: "Europe/Berlin", config: {mode: "colors"}, attributes: {time, latitude: "52.52", longitude: "13.44"}});

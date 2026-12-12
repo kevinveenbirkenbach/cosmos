@@ -11,7 +11,7 @@ import {NAMES_CREDITS, StarCard, language, nearest, paintLabels, reach} from "./
 export const WIKI_NOTE = "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA.";
 
 export class CosmosSky extends Base {
-  static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", ...LANDSCAPE, "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
+  static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", "precision", ...LANDSCAPE, "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
   fallback = null;
   #landscape = new Landscape(() => this.#paintSoon());
   #creditLines = [];
@@ -148,7 +148,7 @@ export class CosmosSky extends Base {
     const before = this.#lastCell;
     this.refresh();
     // Exception: an upgraded element gets attributeChangedCallback before connectedCallback; null keeps that first refresh silent.
-    if (before !== null && this.#lastCell !== before) {
+    if (name !== "precision" && before !== null && this.#lastCell !== before) {
       emit("change", this.settings);
     }
   }
