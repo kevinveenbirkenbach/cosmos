@@ -11,9 +11,9 @@ export const SWITCHES = ["on", "off"];
 export const LABELS = ["never", "click", "always"];
 export const SPANS = ["day", "long"];
 export const PATHS = ["sun", "moon", "stars", ...PLANET_NAMES];
-export const PREFS = {mode: MODES, orientation: SWITCHES, horizon: SWITCHES, labels: LABELS, wiki: SWITCHES, skyline: SWITCHES, map: SWITCHES, planets: SWITCHES, span: SPANS, daystars: SWITCHES};
+export const PREFS = {mode: MODES, orientation: SWITCHES, horizon: SWITCHES, labels: LABELS, wiki: SWITCHES, skyline: SWITCHES, map: SWITCHES, planets: SWITCHES, span: SPANS, daystars: SWITCHES, constellations: SWITCHES};
 export const SETS = {paths: PATHS};
-export const LAYERS = Object.freeze({planets: "off", paths: Object.freeze([]), span: "day", daystars: "off"});
+export const LAYERS = Object.freeze({planets: "off", paths: Object.freeze([]), span: "day", daystars: "off", constellations: "off"});
 export const LANDSCAPE = ["skyline", "map"];
 
 export function setOf(value, allowed) {
@@ -50,9 +50,9 @@ export function layerPrefs(cookie) {
   return {...LAYERS, ...Object.fromEntries(Object.entries(readPrefs(cookie)).filter(([name]) => name in LAYERS))};
 }
 
-export function layerPressed({planets, daystars, paths, span}) {
+export function layerPressed({planets, daystars, paths, span, constellations}) {
   return {
-    planets: planets === "on", daystars: daystars === "on", span: span === "long",
+    planets: planets === "on", daystars: daystars === "on", span: span === "long", constellations: constellations === "on",
     sunPath: groupPressed(paths, ["sun"]), moonPath: groupPressed(paths, ["moon"]), planetPaths: groupPressed(paths, PLANET_NAMES), starPaths: groupPressed(paths, ["stars"]),
   };
 }

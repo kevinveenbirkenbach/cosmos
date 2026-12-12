@@ -31,7 +31,8 @@ export class Panel {
     this.#layers = [
       row("Sky",
         button("planets", "Draw the planets Mercury, Venus, Mars, Jupiter and Saturn", flip("planets")),
-        button("daystars", "Keep stars and planets visible by day, dimmed with a dark outline", flip("daystars"))),
+        button("constellations", "Draw the 88 constellations as stick figures with their Latin names, the zodiac highlighted along the ecliptic", flip("constellations")),
+        button("daystars", "Keep stars, planets and constellation lines visible by day, dimmed with a dark outline", flip("daystars"))),
       row("Paths",
         button("sunPath", "Draw the path of the sun", () => act.paths(["sun"])),
         button("moonPath", "Draw the path of the moon", () => act.paths(["moon"])),

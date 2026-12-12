@@ -5,11 +5,14 @@ const { appBaseUrl, BERLIN, MOMENTS, sky, pin } = require("./_cosmos");
 
 const JUPITER_HIGH = "2026-12-22T03:00:00Z";
 const BODIES = ["sun", "moon", "stars", "mercury", "venus", "mars", "jupiter", "saturn"];
-const ALL_ON = { planets: "on", daystars: "on", span: "long", paths: BODIES };
-const DEFAULTS = { planets: "off", daystars: "off", span: "day", paths: [] };
+const ALL_ON = { planets: "on", daystars: "on", span: "long", paths: BODIES, constellations: "on" };
+const DEFAULTS = { planets: "off", daystars: "off", span: "day", paths: [], constellations: "off" };
+const FIGURE_SOURCE = "Constellation figures: Stellarium western_SnT (Krizak, Piskor)";
+const FIGURE_FILE = "/upstream/constellations.js";
 const LABELS = {
   planets: "Draw the planets Mercury, Venus, Mars, Jupiter and Saturn",
-  daystars: "Keep stars and planets visible by day, dimmed with a dark outline",
+  constellations: "Draw the 88 constellations as stick figures with their Latin names, the zodiac highlighted along the ecliptic",
+  daystars: "Keep stars, planets and constellation lines visible by day, dimmed with a dark outline",
   sunPath: "Draw the path of the sun",
   moonPath: "Draw the path of the moon",
   planetPaths: "Draw the paths of the five planets",
@@ -39,6 +42,23 @@ const pinned = async (page, time) => {
   await expect(sky(page)).toHaveAttribute("data-mode", "full");
   await pin(page, { ...BERLIN, time });
 };
+const recordTexts = (page) =>
+  page.addInitScript(() => {
+    window.__cosmosTexts = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
+      window.__cosmosTexts.push({ text: String(text), x, y });
+      return fillText.call(this, text, x, y, ...rest);
+    };
+  });
+const freshTexts = async (page) => {
+  await page.evaluate(() => {
+    window.__cosmosTexts = [];
+    window.cosmos.refresh();
+  });
+  return page.evaluate(() => window.__cosmosTexts);
+};
+const writesOrion = async (page) => (await freshTexts(page)).some(({ text }) => text === "Orion");
 
 test.describe("sky layers", () => {
   test("every layer at its default, and a cookie of the release before, draw the pixels of a sky without a cookie", async ({ page }) => {
@@ -73,7 +93,7 @@ test.describe("sky layers", () => {
       await expect(toggle(page, name), `${name} after the reload`).toHaveAttribute("aria-pressed", "true");
     }
     const value = new URLSearchParams(await cosmosCookie(page));
-    expect(Object.fromEntries(["planets", "daystars", "span"].map((name) => [name, value.get(name)]))).toEqual({ planets: "on", daystars: "on", span: "long" });
+    expect(Object.fromEntries(["planets", "daystars", "span", "constellations"].map((name) => [name, value.get(name)]))).toEqual({ planets: "on", daystars: "on", span: "long", constellations: "on" });
     expect(value.get("paths").split(".").sort()).toEqual([...BODIES].sort());
   });
 
@@ -194,6 +214,42 @@ test.describe("sky layers", () => {
     expect(await fingerprint(page), "stars by day leaves the night alone").toBe(night);
   });
 
+  test("the constellations write Orion near its figure and name their source while on, nothing while off, and stay on across a reload", async ({ page }, testInfo) => {
+    await recordTexts(page);
+    await pinned(page, MOMENTS.night);
+    await settingsTo(page, { labels: "always" });
+    await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").stars.some((point) => point.name === "Betelgeuse")), { message: "the star names are loaded", timeout: resolveTimeout(10_000) }).toBe(true);
+    expect(await writesOrion(page), "no constellation name with the layer off").toBe(false);
+    await page.evaluate(() => window.cosmos.open());
+    const source = sky(page).locator(".panel .source");
+    await expect(source).not.toContainText(FIGURE_SOURCE);
+    await toggle(page, "constellations").click();
+    await expect(toggle(page, "constellations")).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => writesOrion(page), { message: "Orion is written", timeout: resolveTimeout(10_000) }).toBe(true);
+    const orion = (await freshTexts(page)).find(({ text }) => text === "Orion");
+    const figure = await page.evaluate(() => document.querySelector("cosmos-sky").stars.filter((point) => ["Betelgeuse", "Rigel", "Bellatrix", "Saiph"].includes(point.name)));
+    expect(figure.length, "the four corner stars of Orion are drawn").toBe(4);
+    const [xs, ys] = [figure.map(({ x }) => x), figure.map(({ y }) => y)];
+    expect(orion.x, "Orion's name within its figure, across").toBeGreaterThanOrEqual(Math.min(...xs) - 40);
+    expect(orion.x).toBeLessThanOrEqual(Math.max(...xs) + 40);
+    expect(orion.y, "Orion's name within its figure, up and down").toBeGreaterThanOrEqual(Math.min(...ys) - 40);
+    expect(orion.y).toBeLessThanOrEqual(Math.max(...ys) + 40);
+    await expect(source).toContainText(FIGURE_SOURCE);
+    await expect(source).toContainText("CC BY-SA 2.0");
+    await page.evaluate(() => window.cosmos.close());
+    await testInfo.attach("constellations-night", { body: await page.screenshot(), contentType: "image/png" });
+    await page.reload();
+    await pin(page, { ...BERLIN, time: MOMENTS.night });
+    await page.evaluate(() => window.cosmos.open());
+    await expect(toggle(page, "constellations"), "constellations after the reload").toHaveAttribute("aria-pressed", "true");
+    expect(new URLSearchParams(await cosmosCookie(page)).get("constellations")).toBe("on");
+    await expect.poll(() => writesOrion(page), { message: "Orion is written after the reload", timeout: resolveTimeout(10_000) }).toBe(true);
+    await toggle(page, "constellations").click();
+    await expect(toggle(page, "constellations")).toHaveAttribute("aria-pressed", "false");
+    expect(await writesOrion(page), "no constellation name once switched off").toBe(false);
+    await expect(source).not.toContainText(FIGURE_SOURCE);
+  });
+
   test("with every layer on cosmos makes no request, stores nothing and sets no other cookie", async ({ page }) => {
     await pinned(page, MOMENTS.night);
     await page.waitForTimeout(resolveTimeout(500));
@@ -207,7 +263,8 @@ test.describe("sky layers", () => {
     await page.evaluate(() => window.cosmos.open());
     await pin(page, { time: MOMENTS.noon });
     await page.waitForTimeout(resolveTimeout(1000));
-    expect(requests, "no request").toEqual([]);
+    const own = (url) => new URL(url).origin === new URL(appBaseUrl).origin && new URL(url).pathname.endsWith(FIGURE_FILE);
+    expect(requests.filter((url) => !own(url)), "no request beyond cosmos's own constellation line file").toEqual([]);
     expect(await storage(), "no new storage entry").toEqual(stored);
     expect(await names(), "no cookie beyond the cosmos cookie").toEqual(cookies);
     expect(await cosmosCookie(page)).toContain("planets=on");

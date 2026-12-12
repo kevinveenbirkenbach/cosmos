@@ -1,7 +1,7 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {css, mix, moon, star, starlight, sun} from "./astro/astro.js";
 import {DATA} from "./upstream/data.js";
-import {DAY, dayDot, dayInk, paintPaths, paintPlanets, skyBehind} from "./layers.js";
+import {DAY, dayDot, dayInk, glow, paintFigures, paintPaths, paintPlanets, skyBehind} from "./layers.js";
 import {RAD, asin, atan2, clamp, cos, finite, sin, wrap} from "./astro/math.js";
 
 export const REACH = 0.94;
@@ -210,6 +210,7 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, width, hei
   if (layers && layers.paths.length) {
     paintPaths(paint, scene, layers.paths, ms);
   }
+  const figures = layers && layers.figures && (shine > 0 || day) ? paintFigures(paint, scene, layers.figures, {ms, where, shine, day}) : [];
   const points = [];
   if (shine > 0 || day) {
     paint.fillStyle = "#ffffff";
@@ -220,8 +221,7 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, width, hei
       }
       const point = at(spot.alt, spot.az);
       if (Math.abs(point.lon) <= reach && inside(point, 4)) {
-        const alpha = clamp(1.15 - spot.mag * 0.17, 0.25, 1);
-        const radius = clamp(1.9 - 0.32 * spot.mag, 0.45, 2.6);
+        const {alpha, radius} = glow(spot.mag);
         if (day) {
           dayDot(paint, point, radius, "#ffffff", alpha * Math.max(shine, DAY.fill) * dim(spot.alt), dayInk(scene.sky(point)));
         } else {
@@ -269,7 +269,7 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, width, hei
       }
     });
   }
-  return {stars: points, planets};
+  return {stars: points, planets, figures};
 }
 
 export function paintGround(paint, sight, low, look, land) {

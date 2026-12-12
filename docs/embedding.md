@@ -66,7 +66,7 @@ Cosmos checks on every `refresh()`, at the latest once a minute; an app that cle
 
 - Any element with `data-cosmos-open` opens the settings on click.
 - `<cosmos-globe>` opens them on click, Enter or Space.
-- `window.cosmos.open()`, `close()`, `toggle()`, `refresh()`, `explore()`, `leave()`; `window.cosmos.settings` reads `{mode, orientation, horizon, labels, wiki, skyline, map, planets, paths, span, daystars, place, open, explore}` and takes `{mode, orientation, horizon, labels, wiki, skyline, map, planets, paths, span, daystars}`.
+- `window.cosmos.open()`, `close()`, `toggle()`, `refresh()`, `explore()`, `leave()`; `window.cosmos.settings` reads `{mode, orientation, horizon, labels, wiki, skyline, map, planets, paths, span, daystars, constellations, place, open, explore}` and takes `{mode, orientation, horizon, labels, wiki, skyline, map, planets, paths, span, daystars, constellations}`.
 - `cosmos:open`, `cosmos:close` and `cosmos:change` fire on `document`.
 - A page opened with `#cosmos` shows the settings, with `#cosmos-explore` the explore mode.
 
@@ -82,14 +82,15 @@ The names and facts ship as `upstream/names.js` next to `cosmos.js`, loaded only
 
 ## Sky layers
 
-Four settings of the `cosmos` cookie, all off by default, so a visitor who changes nothing sees the sky as before; the panel offers them in the rows Sky and Paths while the mode is `full`:
+Five settings of the `cosmos` cookie, all off by default, so a visitor who changes nothing sees the sky as before; the panel offers them in the rows Sky and Paths while the mode is `full`:
 
 - `planets` (`on`, `off`): Mercury, Venus, Mars, Jupiter and Saturn as dots sized and dimmed by their magnitude, from the JPL approximate Keplerian elements (Standish, valid 1800 to 2050), with their symbol beside them while `labels` is `always`. In explore mode a click near a planet opens its card with magnitude, rising and setting and a switch for its own path.
 - `paths`: the bodies whose path is drawn, any of `sun`, `moon`, `stars`, `mercury`, `venus`, `mars`, `jupiter`, `saturn`; `settings` takes them as an array, the cookie stores them joined by `.`. A planet whose path is on is drawn even with `planets` `off`. `stars` draws the daily circle of every star of magnitude 2.0 or brighter and of the star whose card is open.
 - `span` (`day`, `long`): `day` draws today's path from rising to setting with a mark on every hour, solid before now and dashed after now; `long` draws the path among the stars, the sun over a year (the ecliptic), the moon over a month and a planet over the 13 months around now. Stars always draw their daily circle.
-- `daystars` (`on`, `off`): stars and planets stay visible while the sun is up, at a reduced opacity with an outline of at least 3:1 against the sky behind them; the night sky stays as it is.
+- `daystars` (`on`, `off`): stars, planets and constellation lines stay visible while the sun is up, at a reduced opacity with an outline of at least 3:1 against the sky behind them, the lines in a colour of at least 3:1; the night sky stays as it is.
+- `constellations` (`on`, `off`): the stick figures of all 88 IAU constellations, thinner and dimmer than the stars, with their IAU Latin names at the figure's centre wherever no star name or planet symbol stands; the 12 zodiac figures in a highlight colour and the ecliptic as a thin line in the sun's colour. Figure stars fainter than the catalogue are drawn as small dots only while the layer is on. The figures are Stellarium's `western_SnT` (Krizak, Piskor) under CC BY-SA 2.0, shipped as `upstream/constellations.js` next to `cosmos.js` and loaded from there once the layer is switched on; the panel's source line names them while the layer is on, and a site that vendors cosmos carries the share-alike duty for that one file.
 
-With the horizon `on` nothing of a layer is drawn below the horizon; with it `off` paths continue dotted and dimmed below it. The layers send no request and store nothing beyond the `cosmos` cookie.
+With the horizon `on` nothing of a layer is drawn below the horizon; with it `off` paths and figure lines continue dotted and dimmed below it. The layers send no request beyond loading `upstream/constellations.js` from the library's own origin and store nothing beyond the `cosmos` cookie.
 
 ## Regional horizon
 

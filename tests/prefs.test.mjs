@@ -1,9 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {PLANET_NAMES} from "../ansible/roles/web-app-cst-cosmos/files/javascript/astro/planets.js";
-import {groupPressed, mergePrefs, prefsCookie, readPrefs, togglePaths} from "../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
+import {groupPressed, layerPrefs, layerPressed, mergePrefs, prefsCookie, readPrefs, togglePaths} from "../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
 
-const LAYER_KEYS = ["planets", "paths", "span", "daystars"];
+const LAYER_KEYS = ["planets", "paths", "span", "daystars", "constellations"];
 
 class Node {
   constructor(tag) {
@@ -72,6 +72,17 @@ test("settings take a path list, drop unknown bodies, clear it with an empty lis
   assert.deepEqual(mergePrefs(current, {planets: "on", span: "sideways"}), {mode: "full", paths: ["sun"], planets: "on"});
 });
 
+test("the constellations switch round-trips through the cosmos cookie, and a malformed value reads as no cookie at all", () => {
+  const cookie = prefsCookie({mode: "full", constellations: "on"}, "", false).split(";")[0];
+  assert.deepEqual(readPrefs(cookie), {mode: "full", constellations: "on"});
+  assert.equal(layerPressed(layerPrefs(cookie)).constellations, true);
+  assert.deepEqual(readPrefs("cosmos=constellations=maybe&planets=on"), {planets: "on"});
+  assert.deepEqual(layerPrefs("cosmos=constellations=1"), layerPrefs(""));
+  assert.equal(layerPressed(layerPrefs("")).constellations, false);
+  assert.deepEqual(mergePrefs({mode: "full"}, {constellations: "maybe"}), {mode: "full"});
+  assert.deepEqual(mergePrefs({mode: "full"}, {constellations: "on"}), {mode: "full", constellations: "on"});
+});
+
 test("the Planets toggle reads true with all five paths, mixed with some, false with none, and from mixed switches all five on", () => {
   assert.equal(groupPressed(PLANET_NAMES, PLANET_NAMES), "true");
   assert.equal(groupPressed(["sun", "mars"], PLANET_NAMES), "mixed");
@@ -86,7 +97,7 @@ test("the Planets toggle reads true with all five paths, mixed with some, false 
 test("the panel shows the Sky and Paths rows only in the full mode, with labelled toggles", async () => {
   const {calls, live} = await panel();
   const rows = [rowOf(live.node, "Sky"), rowOf(live.node, "Paths")];
-  assert.deepEqual(rows.map((row) => buttonsOf(row).length), [2, 5]);
+  assert.deepEqual(rows.map((row) => buttonsOf(row).length), [3, 5]);
   for (const button of rows.flatMap(buttonsOf)) {
     assert.ok(button.getAttribute("title"), "a title");
     assert.equal(button.getAttribute("aria-label"), button.getAttribute("title"));
@@ -100,4 +111,12 @@ test("the panel shows the Sky and Paths rows only in the full mode, with labelle
   assert.equal(planets.getAttribute("aria-pressed"), "mixed");
   planets.listeners.click();
   assert.deepEqual(calls.at(-1), ["paths", PLANET_NAMES]);
+  const flipped = buttonsOf(rows[0]).map((button) => {
+    button.listeners.click();
+    return calls.at(-1).join(" ");
+  });
+  const figures = buttonsOf(rows[0])[flipped.indexOf("flip constellations")];
+  assert.ok(figures, "a Sky toggle flips the constellations");
+  sync(true, {constellations: true});
+  assert.equal(figures.getAttribute("aria-pressed"), "true");
 });

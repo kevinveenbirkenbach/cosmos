@@ -7,7 +7,7 @@ import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.
 import {Explorer} from "./explore.js";
 import {Panel} from "./panel.js";
 import {NAMES_CREDITS, StarCard, language, nearest, paintLabels, reach} from "./card.js";
-import {Overlay, paintSymbols, planetFacts} from "./layers.js";
+import {FIGURE_CREDITS, Overlay, paintFigureNames, paintSymbols, planetFacts} from "./layers.js";
 
 export const WIKI_NOTE = "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA.";
 
@@ -21,7 +21,7 @@ export class CosmosSky extends Base {
   #namesLoad = null;
   #points = [];
   #planetPoints = [];
-  #overlay = new Overlay();
+  #overlay = new Overlay(() => this.#paintSoon());
   #card = null;
   #returnFocus = null;
   #leaveButton = null;
@@ -480,14 +480,16 @@ export class CosmosSky extends Base {
     const region = this.#landscape.at(this.getAttribute("tiles"), where, this.#layers());
     const bare = this.horizon === "off";
     const layers = this.#overlay.layers(this.#layered, typeof this.#card?.index === "number" ? this.#card.index : null, ms, where, bare);
-    ({stars: this.#points, planets: this.#planetPoints} = paintSky(paint, {ms, where, look, view, turned, bare, width, height, land: region ? region : FLAT, layers}));
-    this.#credits.show([...(region ? region.credits : []), ...(this.#names ? NAMES_CREDITS : [])], this.#panel?.source);
+    const drawn = paintSky(paint, {ms, where, look, view, turned, bare, width, height, land: region ? region : FLAT, layers});
+    ({stars: this.#points, planets: this.#planetPoints} = drawn);
+    this.#credits.show([...(region ? region.credits : []), ...(this.#names ? NAMES_CREDITS : []), ...(layers && layers.figures ? FIGURE_CREDITS : [])], this.#panel?.source);
     if (this.labels === "always") {
       this.#loadNames();
     }
     const taken = this.#names ? paintLabels(paint, this.#points, this.#names, {always: this.labels === "always", picked: this.labels === "never" ? null : this.#card?.index}) : [];
-    if (this.labels === "always" && this.#planetPoints.length) {
-      paintSymbols(paint, this.#planetPoints, taken);
+    const boxes = this.labels === "always" && this.#planetPoints.length ? paintSymbols(paint, this.#planetPoints, taken) : taken;
+    if (drawn.figures.length) {
+      paintFigureNames(paint, drawn.figures, boxes);
     }
     this.#card?.follow([...this.#points, ...this.#planetPoints]);
   }
