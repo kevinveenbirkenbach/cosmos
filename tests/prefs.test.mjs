@@ -1,0 +1,103 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {PLANET_NAMES} from "../ansible/roles/web-app-cst-cosmos/files/javascript/astro/planets.js";
+import {groupPressed, mergePrefs, prefsCookie, readPrefs, togglePaths} from "../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
+
+const LAYER_KEYS = ["planets", "paths", "span", "daystars"];
+
+class Node {
+  constructor(tag) {
+    this.tag = tag;
+    this.attributes = new Map();
+    this.children = [];
+    this.listeners = {};
+    this.hidden = false;
+  }
+
+  setAttribute(name, value) {
+    this.attributes.set(name, String(value));
+  }
+
+  getAttribute(name) {
+    return this.attributes.get(name) ?? null;
+  }
+
+  append(...nodes) {
+    this.children.push(...nodes);
+  }
+
+  addEventListener(name, listener) {
+    this.listeners[name] = listener;
+  }
+
+  matches() {
+    return false;
+  }
+}
+
+function panel() {
+  globalThis.document = {createElement: (tag) => new Node(tag), createElementNS: (namespace, tag) => new Node(tag)};
+  const calls = [];
+  const act = new Proxy({}, {get: (_, name) => (...args) => calls.push([name, ...args])});
+  return import("../ansible/roles/web-app-cst-cosmos/files/javascript/panel.js").then(({Panel}) => ({calls, live: new Panel(act)}));
+}
+
+const rowOf = (node, label) => node.children.find((child) => child.getAttribute("role") === "group" && child.getAttribute("aria-label") === label);
+const buttonsOf = (row) => row.children.filter((child) => child.tag === "button");
+
+test("a malformed or unknown layer value reads as its default and a path list keeps only known bodies", () => {
+  assert.deepEqual(readPrefs("cosmos=planets=maybe&paths=sun.pluto&span=x"), {paths: ["sun"]});
+  assert.deepEqual(readPrefs("cosmos=paths=pluto.&daystars=1"), {});
+  assert.deepEqual(readPrefs("cosmos=paths=venus.sun.venus&planets=on&span=long&daystars=on"), {planets: "on", span: "long", daystars: "on", paths: ["sun", "venus"]});
+});
+
+test("a cookie of the release before reads with every layer at its default", () => {
+  const old = readPrefs("cosmos=mode=full&orientation=off&horizon=off&labels=always&wiki=off&skyline=on&map=off");
+  assert.deepEqual(Object.keys(old).filter((name) => LAYER_KEYS.includes(name)), []);
+  assert.equal(old.horizon, "off");
+});
+
+test("the layers round-trip through the one cosmos cookie, the path set as dot-joined names", () => {
+  const cookie = prefsCookie({mode: "full", planets: "on", paths: ["moon", "sun", "jupiter", "pluto"], span: "long", daystars: "off"}, "", true);
+  assert.equal(cookie, "cosmos=mode=full&planets=on&span=long&daystars=off&paths=sun.moon.jupiter; Path=/; Max-Age=31536000; SameSite=Lax; Secure");
+  assert.deepEqual(readPrefs(cookie.split(";")[0]), {mode: "full", planets: "on", span: "long", daystars: "off", paths: ["sun", "moon", "jupiter"]});
+  assert.equal(prefsCookie({paths: []}, "", false), "cosmos=; Path=/; Max-Age=31536000; SameSite=Lax");
+});
+
+test("settings take a path list, drop unknown bodies, clear it with an empty list and ignore anything else", () => {
+  const current = {mode: "full", paths: ["sun"]};
+  assert.deepEqual(mergePrefs(current, {paths: ["mars", "pluto"]}), {mode: "full", paths: ["mars"]});
+  assert.deepEqual(mergePrefs(current, {paths: []}), {mode: "full", paths: []});
+  assert.deepEqual(mergePrefs(current, {paths: "mars"}), current);
+  assert.deepEqual(mergePrefs(current, {planets: "on", span: "sideways"}), {mode: "full", paths: ["sun"], planets: "on"});
+});
+
+test("the Planets toggle reads true with all five paths, mixed with some, false with none, and from mixed switches all five on", () => {
+  assert.equal(groupPressed(PLANET_NAMES, PLANET_NAMES), "true");
+  assert.equal(groupPressed(["sun", "mars"], PLANET_NAMES), "mixed");
+  assert.equal(groupPressed(["sun"], PLANET_NAMES), "false");
+  const all = togglePaths(["sun", "mars"], PLANET_NAMES);
+  assert.equal(groupPressed(all, PLANET_NAMES), "true");
+  assert.ok(all.includes("sun"));
+  assert.deepEqual(togglePaths(all, PLANET_NAMES), ["sun"]);
+  assert.deepEqual(togglePaths(["moon"], ["sun"]), ["moon", "sun"]);
+});
+
+test("the panel shows the Sky and Paths rows only in the full mode, with labelled toggles", async () => {
+  const {calls, live} = await panel();
+  const rows = [rowOf(live.node, "Sky"), rowOf(live.node, "Paths")];
+  assert.deepEqual(rows.map((row) => buttonsOf(row).length), [2, 5]);
+  for (const button of rows.flatMap(buttonsOf)) {
+    assert.ok(button.getAttribute("title"), "a title");
+    assert.equal(button.getAttribute("aria-label"), button.getAttribute("title"));
+  }
+  const sync = (layers, pressed) => live.sync({pressed, hidden: {}, landscape: false, layers, note: "", hint: ""});
+  sync(false, {planetPaths: "mixed"});
+  assert.ok(rows.every((row) => row.hidden), "hidden outside the full mode");
+  sync(true, {planetPaths: "mixed"});
+  assert.ok(rows.every((row) => !row.hidden), "shown in the full mode");
+  const planets = buttonsOf(rows[1])[2];
+  assert.equal(planets.getAttribute("aria-pressed"), "mixed");
+  planets.listeners.click();
+  assert.deepEqual(calls.at(-1), ["paths", PLANET_NAMES]);
+});

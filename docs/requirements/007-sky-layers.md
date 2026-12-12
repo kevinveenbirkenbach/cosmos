@@ -19,7 +19,7 @@ this document.
 1. **Today** (context, no decision): cosmos draws the sky colours, the sun,
    the moon and about 900 stars of the Yale Bright Star Catalogue down to
    magnitude 4.5 (`tools/data.py`), no planet, no path and no
-   constellation. Stars fade in with `starlight()` (`astro.js`) only once
+   constellation. Stars fade in with `starlight()` (`astro/astro.js`) only once
    the sun is 6° below the horizon. Every visitor setting lives in the
    `cosmos` cookie (`PREFS`, `readPrefs()`, `prefsCookie()` in `prefs.js`,
    one year, `SameSite=Lax`); the panel (`panel.js`) is a popover of icon

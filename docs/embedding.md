@@ -66,7 +66,7 @@ Cosmos checks on every `refresh()`, at the latest once a minute; an app that cle
 
 - Any element with `data-cosmos-open` opens the settings on click.
 - `<cosmos-globe>` opens them on click, Enter or Space.
-- `window.cosmos.open()`, `close()`, `toggle()`, `refresh()`, `explore()`, `leave()`; `window.cosmos.settings` reads `{mode, orientation, horizon, labels, wiki, skyline, map, place, open, explore}` and takes `{mode, orientation, horizon, labels, wiki, skyline, map}`.
+- `window.cosmos.open()`, `close()`, `toggle()`, `refresh()`, `explore()`, `leave()`; `window.cosmos.settings` reads `{mode, orientation, horizon, labels, wiki, skyline, map, planets, paths, span, daystars, place, open, explore}` and takes `{mode, orientation, horizon, labels, wiki, skyline, map, planets, paths, span, daystars}`.
 - `cosmos:open`, `cosmos:close` and `cosmos:change` fire on `document`.
 - A page opened with `#cosmos` shows the settings, with `#cosmos-explore` the explore mode.
 
@@ -79,6 +79,17 @@ Explore brings the sky in front of the page: the page fades out and takes no cli
 `labels` sets how stars are named: `never` (default) writes no name, `click` names the star picked in explore mode, `always` writes the IAU name of every visible star of magnitude 2.5 or brighter. A click or tap in explore mode picks the star drawn nearest to the pointer, within 16 CSS pixels for a mouse and 24 for a touch; `Enter` on the sky picks the star nearest to the centre. The pick opens a card with the name, designation, constellation, magnitude, spectral type and, for a parallax of at least 0.010 arcseconds, the approximate distance, plus a link to the Wikipedia article in the page language (`<html lang>`). `Esc` closes the card first, then leaves explore.
 
 The names and facts ship as `upstream/names.js` next to `cosmos.js`, loaded only once labels are `always` or explore starts. All of it works offline. With `wiki` `on` (default `off`) the card also fetches the article summary at click time from `www.wikidata.org` and `<lang>.wikipedia.org`, and its picture from `upload.wikimedia.org` when the picture is a Wikimedia Commons file whose licence `<lang>.wikipedia.org` names, credited with that author and licence, without cookies, referrer or place; like every request, these reach the Wikimedia hosts in the United States from the visitor's IP address. A page that sets `wiki="on"` itself, instead of leaving the switch to the visitor, needs its own legal basis or the visitor's consent for that transfer. A page that allows this needs those hosts in its Content Security Policy: `connect-src https://www.wikidata.org https://*.wikipedia.org` and `img-src https://upload.wikimedia.org`.
+
+## Sky layers
+
+Four settings of the `cosmos` cookie, all off by default, so a visitor who changes nothing sees the sky as before; the panel offers them in the rows Sky and Paths while the mode is `full`:
+
+- `planets` (`on`, `off`): Mercury, Venus, Mars, Jupiter and Saturn as dots sized and dimmed by their magnitude, from the JPL approximate Keplerian elements (Standish, valid 1800 to 2050), with their symbol beside them while `labels` is `always`. In explore mode a click near a planet opens its card with magnitude, rising and setting and a switch for its own path.
+- `paths`: the bodies whose path is drawn, any of `sun`, `moon`, `stars`, `mercury`, `venus`, `mars`, `jupiter`, `saturn`; `settings` takes them as an array, the cookie stores them joined by `.`. A planet whose path is on is drawn even with `planets` `off`. `stars` draws the daily circle of every star of magnitude 2.0 or brighter and of the star whose card is open.
+- `span` (`day`, `long`): `day` draws today's path from rising to setting with a mark on every hour, solid before now and dashed after now; `long` draws the path among the stars, the sun over a year (the ecliptic), the moon over a month and a planet over the 13 months around now. Stars always draw their daily circle.
+- `daystars` (`on`, `off`): stars and planets stay visible while the sun is up, at a reduced opacity with an outline of at least 3:1 against the sky behind them; the night sky stays as it is.
+
+With the horizon `on` nothing of a layer is drawn below the horizon; with it `off` paths continue dotted and dimmed below it. The layers send no request and store nothing beyond the `cosmos` cookie.
 
 ## Regional horizon
 

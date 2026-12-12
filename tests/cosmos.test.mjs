@@ -1,6 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
+import {dirname, join, relative, resolve} from "node:path";
+import {fileURLToPath} from "node:url";
 import * as cosmos from "../ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs";
 
 const DAY = 86400000;
@@ -222,20 +224,44 @@ test("a page steers the view by attributes, else it faces the equator or follows
   assert.deepEqual(cosmos.skyView({azimuth: "45", altitude: "", fov: "x"}, 52.5, null), {altitude: 0, fov: 180, anchor: 0.86, azimuth: 45});
 });
 
-test("the library is strict-CSP modules importing only their own siblings, without audio, agent graph or foreign theme writes", () => {
-  const imports = [...source.matchAll(/^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\bimport\("([^"]+)"\)/gm)].map((match) => (match[1] ? match[1] : match[2]));
-  assert.ok(imports.length > 0);
-  for (const target of imports) {
-    const [, name] = target.match(/^\.\/((?:[a-z]+\/)?[a-z]+\.js)$/) ?? [];
-    assert.ok(name, `${target} is no plain sibling module: the role stamps the release version on every sibling import`);
-    assert.ok(modules.includes(name), `${target} does not exist next to the library`);
+const ROOT = fileURLToPath(LIBRARY);
+const IMPORT = /^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\bimport\("([^"]+)"\)/gm;
+const importedFrom = (importer, target) => {
+  if (!/^\.\.?\//.test(target) || !target.endsWith(".js")) {
+    return null;
   }
+  const resolved = resolve(dirname(resolve(ROOT, importer)), target);
+  return resolved.startsWith(ROOT) ? relative(ROOT, resolved) : null;
+};
+
+test("the library is strict-CSP modules importing only relative paths inside their own directory, without audio, agent graph or foreign theme writes", () => {
+  let count = 0;
+  for (const importer of modules) {
+    const text = readFileSync(new URL(importer, LIBRARY), "utf8");
+    for (const match of text.matchAll(IMPORT)) {
+      const target = match[1] ? match[1] : match[2];
+      const name = importedFrom(importer, target);
+      assert.ok(name, `${importer} imports ${target}: not a relative .js path inside the library, which the role stamps with the release version`);
+      assert.ok(modules.includes(name), `${importer} imports ${target}, which does not exist in the library`);
+      count += 1;
+    }
+  }
+  assert.ok(count > 0);
   assert.doesNotMatch(source, /^\s*import\s+["']/m);
   assert.doesNotMatch(source, /AudioContext|<audio|new Audio\(|\.mp3|\.ogg/);
   assert.doesNotMatch(source, /ForceGraph|3d-force-graph/);
   assert.doesNotMatch(source, /innerHTML|insertAdjacentHTML|setAttribute\("style"|<style/);
   assert.doesNotMatch(source, /--design-|data-design-theme|colorScheme|color-scheme/);
   assert.doesNotMatch(source, /(documentElement|root)\.style\b/);
+});
+
+test("the import guard accepts relative paths inside the library and rejects a bare package and a path that escapes it", () => {
+  assert.equal(importedFrom("sky.js", "./astro/astro.js"), join("astro", "astro.js"));
+  assert.equal(importedFrom(join("astro", "paths.js"), "../upstream/data.js"), join("upstream", "data.js"));
+  assert.equal(importedFrom("sky.js", "lodash"), null);
+  assert.equal(importedFrom("sky.js", "three/build/three.js"), null);
+  assert.equal(importedFrom("sky.js", "../cosmos.test.js"), null);
+  assert.equal(importedFrom(join("astro", "astro.js"), "../../../outside.js"), null);
 });
 
 test("the role publishes every library module once, siblings under their own name, and exactly one entry", () => {

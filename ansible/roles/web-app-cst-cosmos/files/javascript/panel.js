@@ -1,5 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {element, icon} from "./dom.js";
+import {PLANET_NAMES} from "./astro/planets.js";
 
 export class Panel {
   node;
@@ -8,6 +9,7 @@ export class Panel {
   #note;
   #hint;
   #landscape;
+  #layers;
   #opener = null;
 
   constructor(act) {
@@ -26,6 +28,17 @@ export class Panel {
     this.#landscape = row("Landscape",
       button("skyline", "Draw the real hills and mountains around this place on the horizon", flip("skyline")),
       button("map", "Lay the map of this region on the ground below the horizon", flip("map")));
+    this.#layers = [
+      row("Sky",
+        button("planets", "Draw the planets Mercury, Venus, Mars, Jupiter and Saturn", flip("planets")),
+        button("daystars", "Keep stars and planets visible by day, dimmed with a dark outline", flip("daystars"))),
+      row("Paths",
+        button("sunPath", "Draw the path of the sun", () => act.paths(["sun"])),
+        button("moonPath", "Draw the path of the moon", () => act.paths(["moon"])),
+        button("planetPaths", "Draw the paths of the five planets", () => act.paths(PLANET_NAMES)),
+        button("starPaths", "Draw the daily circles of the brightest stars", () => act.paths(["stars"])),
+        button("span", "Draw the long paths: the sun over a year, the moon over a month, the planets over 13 months", act.span)),
+    ];
     this.node = element("div", {class: "panel", popover: "auto", role: "dialog", "aria-label": "Cosmos settings"},
       element("header", {}, element("cosmos-globe", {size: "28", tabindex: "-1"}), element("strong", {}, "Cosmos"),
         button("close", "Close the cosmos settings (Esc)", () => this.hide())),
@@ -47,6 +60,7 @@ export class Panel {
         button("always", "Write the names of the brightest stars", set({labels: "always"})),
         button("wiki", "Load a summary and a picture from Wikipedia when a star card opens; this sends your IP address to Wikimedia in the USA", flip("wiki"))),
       this.#landscape,
+      ...this.#layers,
       this.source,
       this.#hint);
     this.node.addEventListener("toggle", (event) => {
@@ -80,7 +94,7 @@ export class Panel {
     }
   }
 
-  sync({pressed, hidden, landscape, note, hint}) {
+  sync({pressed, hidden, landscape, layers, note, hint}) {
     for (const [name, on] of Object.entries(pressed)) {
       this.#buttons[name].setAttribute("aria-pressed", String(on));
     }
@@ -88,6 +102,7 @@ export class Panel {
       this.#buttons[name].hidden = gone;
     }
     this.#landscape.hidden = !landscape;
+    this.#layers.forEach((node) => (node.hidden = !layers));
     this.#note.textContent = note;
     this.#hint.textContent = hint;
   }

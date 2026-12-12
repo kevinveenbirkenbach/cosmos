@@ -141,6 +141,23 @@ SOFTWARE.
   neither would take its Wikidata position and V magnitude; at the pinned
   versions every figure star has an HR number.
 
+## Planet positions: JPL approximate Keplerian elements
+
+- **Name**: Keplerian elements for approximate positions of the major
+  planets (table 1, valid 1800 AD to 2050 AD), E. M. Standish, Solar System
+  Dynamics Group, Jet Propulsion Laboratory, California Institute of
+  Technology.
+- **URL**: <https://ssd.jpl.nasa.gov/planets/approx_pos.html>
+- **Licence**: a work of the United States government, not subject to
+  copyright in the United States.
+- **Used**: `astro/planets.js` computes the positions of Mercury, Venus, Mars,
+  Jupiter and Saturn from these elements and their rates per century.
+- **Test reference**: the positions of the same five planets from JPL
+  Horizons (<https://ssd.jpl.nasa.gov/api/horizons.api>) for 2026-12-12
+  00:00 UTC, committed as `tests/fixtures/horizons-2026-12-12.json`. The unit
+  tests compare the computed positions with them; nothing of Horizons ships
+  in the library.
+
 ## Land mask: Natural Earth
 
 - **Name**: Natural Earth 1:110m physical vectors, Land (`ne_110m_land`)

@@ -1,7 +1,7 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {DATA} from "./upstream/data.js";
 import {element, icon} from "./dom.js";
-import {clamp} from "./math.js";
+import {clamp} from "./astro/math.js";
 
 export const RADIUS = {mouse: 16, pen: 16, touch: 24, keyboard: Infinity};
 export const TAP = 5;
@@ -51,12 +51,20 @@ export function paintLabels(paint, points, names, {always, picked}) {
   paint.font = "500 12px system-ui, sans-serif";
   paint.textAlign = "left";
   paint.fillStyle = "rgb(255 255 255 / 0.8)";
+  const boxes = [];
   for (const point of points) {
     if (labelled(point, names, always, picked)) {
       const [name, designation] = names[point.index];
-      paint.fillText(name ? name : designation, point.x + 6, point.y - 4);
+      const text = name ? name : designation;
+      paint.fillText(text, point.x + 6, point.y - 4);
+      boxes.push({x: point.x + 6, y: point.y - 16, width: paint.measureText(text).width, height: 15});
     }
   }
+  return boxes;
+}
+
+export function clock(ms, lang) {
+  return ms === null ? "not today" : new Intl.DateTimeFormat(lang, {hour: "2-digit", minute: "2-digit"}).format(ms);
 }
 
 async function json(url) {
@@ -156,6 +164,28 @@ export class StarCard {
     if (wiki && item) {
       summary(lang, item).then((found) => this.#fill(extra, found), () => null);
     }
+  }
+
+  openPlanet(point, {label, color, mag, rise, set, path, lang}, toggle) {
+    this.#remove();
+    const swatch = element("span", {class: "swatch", "aria-hidden": "true"});
+    swatch.style.background = `rgb(${color.join(" ")})`;
+    const close = element("button", {type: "button", class: "close", title: "Close the planet card", "aria-label": "Close the planet card"}, icon("close"));
+    close.addEventListener("click", () => this.close());
+    const draw = `Draw the path of ${label}`;
+    const track = element("button", {type: "button", class: "path", title: draw, "aria-label": draw, "aria-pressed": String(path)}, icon("planetPaths"));
+    track.addEventListener("click", () => track.setAttribute("aria-pressed", String(toggle())));
+    this.#node = element("section", {class: "panel card", role: "dialog", "aria-label": label},
+      element("header", {}, element("h2", {}, swatch, label), close),
+      element("dl", {},
+        ...fact("Magnitude", mag.toFixed(1)),
+        ...fact("Rises", clock(rise, lang)),
+        ...fact("Sets", clock(set, lang))),
+      track);
+    this.index = point.index;
+    this.#root.append(this.#node);
+    this.follow([point]);
+    close.focus({preventScroll: true});
   }
 
   follow(points) {

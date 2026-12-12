@@ -29,7 +29,7 @@ Picks of 2026-12-09 plus the operator's "Write all 5" of 2026-12-11
    GPS place (`#locate()` rounds it to 0.01°, `keepPlace()` in `prefs.js`
    keeps it in `localStorage`), then `zonePlace()` of the browser's time
    zone with the deployment default `home()` of `data-cosmos` as fallback
-   (`astro.js`, set in `mount()`). The coordinates show only in the panel
+   (`astro/astro.js`, set in `mount()`). The coordinates show only in the panel
    note, at one decimal. `cosmos:change` (`emit()` in `dom.js`) fires on a
    stage change, after `#locate()` and after `#forget()`, not when the
    `latitude` or `longitude` attribute changes
