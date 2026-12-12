@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion } = require("./personas");
+const { resolveTimeout } = require("./timeouts");
 const { appBaseUrl, sky, pin, servePage } = require("./_cosmos");
 
 const MUNICH = { latitude: 48.1374, longitude: 11.5755 };
@@ -27,7 +28,7 @@ const traffic = async (page, path) => {
   page.on("request", (request) => requests.push(request.url()));
   await probe(page, path, {});
   await expect(sky(page)).toHaveAttribute("data-mode", /full|colors/);
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(resolveTimeout(1000));
   const storage = await page.evaluate(() => ({ local: Object.keys(localStorage).sort(), session: Object.keys(sessionStorage) }));
   return { requests, storage, cookies: (await page.context().cookies()).map((cookie) => cookie.name) };
 };
@@ -69,7 +70,7 @@ test.describe("public coordinates", () => {
     await expect(page.locator("html")).toHaveAttribute("data-cosmos-stage", "day");
     expect(await page.evaluate(() => window.__placeChanges)).toEqual([{ place: "attribute", latitude: 52.7, longitude: 13.4 }]);
     await pin(page, { latitude: "52.74" });
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(resolveTimeout(500));
     expect(await page.evaluate(() => window.__placeChanges), "a change inside the cell fires none").toHaveLength(1);
   });
 
