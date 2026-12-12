@@ -11,7 +11,8 @@ visitor who changes nothing sees cosmos exactly as before.
 ## Decisions (operator-confirmed 2026-12-12; do not re-litigate)
 
 Picks of 2026-12-12 (cards ffb9037024ba1f9c, 47f2fc210d1ab2c8,
-021d4bd16dfed946, 34ac256fa22add0f, 13f7222ad2aed149, d2f0af7973633057).
+021d4bd16dfed946, 34ac256fa22add0f, 13f7222ad2aed149, d2f0af7973633057,
+e3044ff770b6f38f).
 Decisions marked *proposal* are confirmed by the operator's `Write it` on
 this document.
 
@@ -82,11 +83,17 @@ this document.
    layer is on; the code stays MIT. A consumer that vendors cosmos (core,
    skills) carries the share-alike duty for that one file. Rejected: an
    own line set (about 700 lines drawn by hand); d3-celestial (no data
-   licence stated). *Proposal*: `tools/data.py` resolves the Hipparcos
-   numbers of the figures to coordinates from the Hipparcos main
-   catalogue (ESA 1997, CDS VizieR I/239, credited in `NOTICE.md`), so
-   the line file carries its own vertices and the stars fainter than 4.5
-   on a line (about 12 %) are drawn only while the layer is on.
+   licence stated).
+   **Vertices from the Yale catalogue through Wikidata** (pick
+   e3044ff770b6f38f "Wikidata CC0 + Yale BSC"): `tools/data.py` maps the
+   Hipparcos numbers of the figures to HR numbers through Wikidata (CC0)
+   and takes position (J2000) and magnitude from the Yale Bright Star
+   Catalogue it already pins; a figure star without an HR number takes
+   its coordinates from Wikidata. The line file carries its own vertices,
+   and the stars fainter than 4.5 on a line (about 12 %) are drawn only
+   while the layer is on. Rejected: the Hipparcos main catalogue (ESA,
+   CC BY-NC 3.0 IGO, non-commercial, incompatible with CC BY-SA and MIT);
+   the HYG database (would move the file to CC BY-SA 4.0).
 10. **One panel, one rhythm** (*proposal*): two new rows below Star names,
     Sky (Planets, Constellations, Stars by day) and Paths (Sun, Moon,
     Planets, Stars, span), with new icons in the existing stroke style of
@@ -206,13 +213,14 @@ flowchart TD
 
 - [ ] The line file holds 88 constellations, each with its IAU
   abbreviation and Latin name, and every vertex within 0.01° of its
-  Hipparcos position (unit test against the fixture the data tool wrote).
+  Yale catalogue position, or its Wikidata position for a star without an
+  HR number (unit test against the fixture the data tool wrote).
 - [ ] With `constellations=on`, `Orion` is written near Orion's figure
   and the 12 zodiac figures use the highlight colour; with `off`, no line
   and no line-only star is drawn.
 - [ ] `NOTICE.md` names Stellarium western_SnT, Krizak and Piskor, CC
-  BY-SA 2.0 with its URL, and the Hipparcos catalogue; the panel source
-  line names the figures while the layer is on.
+  BY-SA 2.0 with its URL, and Wikidata (CC0) for the Hipparcos to HR
+  mapping; the panel source line names the figures while the layer is on.
 
 ### Panel and accessibility
 

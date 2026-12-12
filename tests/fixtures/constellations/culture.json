@@ -1,0 +1,7 @@
+{
+  "id": "western_SnT",
+  "constellations": [
+    {"common_name": {"english": "Leo"}, "iau": "Leo", "id": "CON western_SnT Leo", "lines": [[49669, 50583], ["thin", 50583, 54872]]},
+    {"common_name": {"english": "Sextans"}, "iau": "Sex", "id": "CON western_SnT Sex", "lines": [[49641, 51437]]}
+  ]
+}

@@ -8,6 +8,7 @@
   {"src": "math.js", "dest": "math.js"},
   {"src": "panel.js", "dest": "panel.js"},
   {"src": "prefs.js", "dest": "prefs.js"},
+  {"src": "upstream/constellations.js", "dest": "upstream/constellations.js"},
   {"src": "upstream/data.js", "dest": "upstream/data.js"},
   {"src": "upstream/horizon.js", "dest": "upstream/horizon.js"},
   {"src": "upstream/names.js", "dest": "upstream/names.js"},
