@@ -263,7 +263,7 @@ test("a data-cosmos-open opener gets a panel of labelled icon buttons in Tab ord
       title: button.getAttribute("title") || "",
       label: button.getAttribute("aria-label") || "",
       icon: Boolean(button.querySelector("svg")) && button.textContent.trim() === "",
-      hidden: button.hidden,
+      hidden: !button.checkVisibility(),
     }))
   );
   expect(buttons.length, "the panel holds buttons").toBeGreaterThan(0);

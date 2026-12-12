@@ -29,7 +29,7 @@ jobs:
         run: gh pr merge --auto --merge "$PR_URL"
 
   dependabot:
-    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository && (startsWith(github.head_ref, 'dependabot/github_actions/github-actions-version-') || startsWith(github.head_ref, 'dependabot/github_actions/github-actions-security-')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
 
