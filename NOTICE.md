@@ -76,7 +76,7 @@ SOFTWARE.
 - **Version**: file `IAU-CSN.txt`
   (SHA-256 `84fac0c90f1b19abc491c2793469e0caa7b003ad1bc93a790ca41147010d0eb0`).
 - **URL**: <https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt>,
-  <https://www.iau.org/public/themes/naming_stars/>
+  <https://www.iau.org/WG280/WG280/Home.aspx>
 - **Licence**: CC BY 4.0
 - **Licence URL**: <https://creativecommons.org/licenses/by/4.0/>
 - **Extracted**: the first column of `names.js`: the proper name of each
