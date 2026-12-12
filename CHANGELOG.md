@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.1] - 2026-12-12
+
+Fixed:
+
+- Horizon: the regional skyline loads near the poles again
+- Star card: picture credits work for Commons names with special characters
+- Star card: a Commons file name with a stray % keeps the summary
+- Role: credits link the current IAU star-name page, no dead link
+- Role: passes the Infinito.Nexus core lint and link checks
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): fixes for core, horizon, card
+
 ## [0.6.0] - 2026-12-11
 
 Added:
