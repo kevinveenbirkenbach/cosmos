@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.2] - 2026-12-12
+
+Fixed:
+
+- Role: Playwright runs of other roles find the cosmos module list again
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): role fix for Infinito.Nexus core
+
 ## [0.6.1] - 2026-12-12
 
 Fixed:
