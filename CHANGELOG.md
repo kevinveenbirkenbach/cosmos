@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.6.3] - 2026-12-12
+
+Changed:
+
+- CI: Dependabot waits 7 days before proposing an action update
+- CI: bumps of the bot key and Quality actions need a human merge
+
+Fixed:
+
+- Tests: Tab order counts only visible buttons; passes without tiles
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): core CI fix, Dependabot hardening
+
 ## [0.6.2] - 2026-12-12
 
 Fixed:

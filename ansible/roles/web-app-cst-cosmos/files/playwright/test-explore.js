@@ -31,8 +31,11 @@ test("explore takes the pointer, hides the page and gives every click and the fo
   expect((await hostStyle(page)).pointer).toBe("auto");
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("#explore-probe")).opacity), { timeout: resolveTimeout(2_000) }).toBe("0");
   const box = await page.locator("#explore-probe").boundingBox();
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  expect(await page.evaluate(() => window.__probeClicks), "a click while exploring never reaches the page").toBe(0);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.__probeClicks), "a press and drag while exploring never reaches the page").toBe(0);
   await page.keyboard.press("Escape");
   expect(await exploring(page)).toBe(false);
   expect(await hostStyle(page)).toEqual({ pointer: "none", z: "-1" });
