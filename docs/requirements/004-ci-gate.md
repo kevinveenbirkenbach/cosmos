@@ -33,6 +33,11 @@ and nothing unchecked reaches Core, Skills or Security.
 4. **Pins**: every third-party action is pinned to a full SHA with its
    version as a comment; Dependabot's existing grouped weekly update keeps
    them fresh and merges through auto-merge once green.
+   Operator note 2026-12-12 (pick c4957197): Dependabot waits a 7-day
+   cooldown before proposing a release, and bumps of
+   `actions/create-github-app-token` and the Quality pin
+   (`infinito-nexus/quality*`) land in their own `key-handler-*` group that
+   `automerge.yml` skips, so a human merges them.
 
 ## Approach
 
@@ -77,6 +82,9 @@ flowchart TD
 - [ ] A Dependabot pull request shows auto-merge enabled by the `dependabot`
   job, which reads `BOT_APP_CLIENT_ID` and `BOT_APP_PRIVATE_KEY` from the
   Dependabot secrets.
+- [ ] `.github/dependabot.yml` sets `cooldown.default-days: 7`, and the
+  `dependabot` job condition of `automerge.yml` skips every
+  `github.head_ref` starting with `dependabot/github_actions/key-handler-`.
 
 ### Repository settings
 
