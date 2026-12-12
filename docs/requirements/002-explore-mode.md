@@ -90,8 +90,8 @@ flowchart TD
 
 - [ ] A horizontal drag of the canvas width turns the azimuth by the current
   field of view.
-- [ ] Wheel and pinch clamp the field of view to 20..180 degrees.
-- [ ] Arrow keys turn by 5 degrees and `+`/`-` zoom while exploring.
+- [x] Wheel and pinch clamp the field of view to 20..180 degrees.
+- [x] Arrow keys turn by 5 degrees and `+`/`-` zoom while exploring.
 
 ### Horizon switch
 
@@ -99,7 +99,7 @@ flowchart TD
   cookie and the panel toggle reflects it.
 - [ ] With horizon off, no ground polygon is painted and a star at altitude
   -30 degrees is drawn at 40 % of its above-horizon alpha.
-- [ ] With horizon off, the altitude can be turned to -90 degrees.
+- [x] With horizon off, the altitude can be turned to -90 degrees.
 - [ ] Attribute `horizon="off"` applies when the cookie has no `horizon`.
 
 ### Compatibility

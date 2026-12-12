@@ -74,7 +74,9 @@ flowchart TD
 - [x] Without the `tiles` attribute the panel shows neither toggle.
 - [x] Switching `skyline` on requests `horizon.mjs` once and only tiles under
   the `tiles` base URL.
-- [x] The served `horizon.mjs` matches the sha256 pinned in
+- [x] The served `horizon.mjs` matches the sha256 recorded in
+  `tools/horizon.lock.json`, which `tools/horizon.py <tag|commit>` writes
+  together with the copy (operator pick eac59fcc, 2026-12-11), checked by
   `tests/horizon-pin.test.mjs`.
 
 ### Skyline
@@ -92,7 +94,7 @@ flowchart TD
 
 ### Tests
 
-- Unit: `tests/horizon-pin.test.mjs` pins the copy; `tests/regional.test.mjs`
+- Unit: `tests/horizon-pin.test.mjs` checks the copy against its lock; `tests/regional.test.mjs`
   covers the profile-to-edge mapping and the azimuthal equidistant ground
   mapping.
 - Integration: the role deploy serves `horizon.mjs` next to `cosmos.mjs`

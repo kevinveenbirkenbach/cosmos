@@ -60,8 +60,8 @@ flowchart TD
 
 ### Checks
 
-- [ ] `.github/workflows/ci.yml` has the jobs `test` and `quality`.
-- [ ] The `quality` job's `uses:` names a 40-character SHA of
+- [x] `.github/workflows/ci.yml` has the jobs `test` and `quality`.
+- [x] The `quality` job's `uses:` names a 40-character SHA of
   infinito-nexus/quality followed by a `# vX.Y.Z` comment.
 - [ ] A pull request with a failing unit test shows the `test` check red.
 - [ ] `quality check --base origin/main` run locally on the branch, the
@@ -71,8 +71,8 @@ flowchart TD
 
 - [ ] `.github/workflows/automerge.yml` triggers on `pull_request_target`
   and its job condition excludes drafts and forks.
-- [ ] The workflow grants `contents: read` at the top level and nothing more.
-- [ ] A non-draft pull request from this repository shows auto-merge enabled
+- [x] The workflow grants `contents: read` at the top level and nothing more.
+- [x] A non-draft pull request from this repository shows auto-merge enabled
   within five minutes of opening.
 - [ ] A Dependabot pull request shows auto-merge enabled by the `dependabot`
   job, which reads `BOT_APP_CLIENT_ID` and `BOT_APP_PRIVATE_KEY` from the

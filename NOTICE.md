@@ -10,7 +10,7 @@ or a SHA-256.
 ## Regional horizon: horizon
 
 - **Name**: horizon, `horizon.mjs`, served as `javascript/upstream/horizon.js`
-- **Version**: the SHA-256 pinned in `tests/horizon-pin.test.mjs`
+- **Version**: the ref, commit and SHA-256 recorded in `tools/horizon.lock.json`
 - **URL**: <https://github.com/kevinveenbirkenbach/horizon>
 - **Licence**: MIT
 - **Data**: none embedded. With `skyline` or `map` on, the browser fetches
@@ -76,7 +76,7 @@ SOFTWARE.
 - **Version**: file `IAU-CSN.txt`
   (SHA-256 `84fac0c90f1b19abc491c2793469e0caa7b003ad1bc93a790ca41147010d0eb0`).
 - **URL**: <https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt>,
-  <https://www.iau.org/public/themes/naming_stars/>
+  <https://www.iau.org/WG280/WG280/Home.aspx>
 - **Licence**: CC BY 4.0
 - **Licence URL**: <https://creativecommons.org/licenses/by/4.0/>
 - **Extracted**: the first column of `names.js`: the proper name of each
