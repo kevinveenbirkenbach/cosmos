@@ -12,7 +12,7 @@ const {
 } = require("./personas");
 test.use({ ignoreHTTPSErrors: true });
 
-const { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin, servePage } = require("./_cosmos");
 
 const canonicalDomain = requireDotenvValue(process.env.CANONICAL_DOMAIN, "CANONICAL_DOMAIN");
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
@@ -26,11 +26,6 @@ const watchProblems = (page) => {
     }
   });
   return problems;
-};
-const servePage = async (page, path, body, headers = {}) => {
-  const url = `${appBaseUrl}${path}`;
-  await page.route(url, (route) => route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", headers, body }));
-  return gotoOnion(page, url);
 };
 const COSMOS_PROPS = ["--cosmos-scheme", "--cosmos-sky-bottom", "--cosmos-sky-top", "--cosmos-stage", "--cosmos-sun-altitude", "--cosmos-text"];
 
@@ -437,6 +432,7 @@ test("a page under a self-only CSP draws the sky without any violation", async (
 require("./test-explore");
 require("./test-names");
 require("./test-regional");
+require("./test-place");
 
 test("guest: public-landing → auth chain → never authenticated", async ({ page }) => {
   await runGuestFlow(page);
