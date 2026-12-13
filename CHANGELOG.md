@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.4] - 2026-12-12
+
+Fixed:
+
+- Tests: the explore check drags instead of tapping; passes at night too
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): core CI fix for the explore check
+
 ## [0.6.3] - 2026-12-12
 
 Changed:

@@ -39,6 +39,7 @@ web-app-cst-cosmos:
 
 - [javascript/](./ansible/roles/web-app-cst-cosmos/files/javascript/) holds the library: the entry *cosmos.mjs*, served as *cosmos.js*, the sibling modules it imports, served next to it, and *upstream/*, which holds what comes from upstream sources and is never edited by hand: the generated data and a pinned copy of [horizon](https://github.com/kevinveenbirkenbach/horizon). On publishing, the role appends *?v=* with the content hash of the whole library to every import, so a cached old module never meets a new one. `node --test "tests/*.test.mjs"` runs the [unit tests](./tests/).
 - `python3 -m tools.data ansible/roles/web-app-cst-cosmos/files/javascript/upstream tools/wikidata-hr.json` rebuilds the embedded stars, land mask and time zones of *upstream/*, the star names and facts of *names.js* and the constellation figures of *constellations.js* from the pinned sources in [NOTICE.md](./NOTICE.md).
+- CI runs the role's [Playwright specs](./ansible/roles/web-app-cst-cosmos/files/playwright/) against the standalone page that [tests/e2e/](./tests/e2e/) serves, with stand-ins for the Infinito.Nexus helpers; the login flows stay with the core deploy. The run's screenshots are the *playwright* artifact.
 - [docs/requirements/](./docs/requirements/) holds the requirements.
 
 ## License

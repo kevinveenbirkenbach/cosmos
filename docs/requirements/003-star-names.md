@@ -54,8 +54,9 @@ a picture and a link, so that the background becomes a sky I can learn from.
    A page that sets `wiki="on"` itself needs its own legal basis or consent
    for the transfer to the US Wikimedia hosts. Core needs a CSP entry
    (`connect-src` for `www.wikidata.org` and `*.wikipedia.org`, `img-src`
-   for `upload.wikimedia.org`) for pages that allow it; that entry ships as a
-   patch to the core owner, not in this repository. Rejected: an always-on
+   for `upload.wikimedia.org` and `thumb.wikimedia.org`) for pages that
+   allow it; that entry ships as a patch to the core owner, not in this
+   repository. Rejected: an always-on
    fetch, because it calls out on every click without consent; summaries and
    pictures bundled at build time, because of picture licences and size.
 7. **Text**: every new UI string goes through the role's translation files
@@ -122,8 +123,9 @@ flowchart TD
   `https://www.wikidata.org/wiki/Special:GoToLinkedPage/dewiki/<item>`.
 - [ ] With `wiki=off`, opening a card issues no network request.
 - [ ] With `wiki=on`, opening a card issues requests only to
-  `www.wikidata.org`, the page language's `wikipedia.org` and
-  `upload.wikimedia.org`, and no request carries a latitude or longitude.
+  `www.wikidata.org`, the page language's `wikipedia.org`,
+  `upload.wikimedia.org` and `thumb.wikimedia.org`, and no request carries a
+  latitude or longitude.
 - [ ] With `labels=never` and explore never started, no `names.js` request
   is made.
 - [ ] The card is reachable and closable by keyboard and has an accessible

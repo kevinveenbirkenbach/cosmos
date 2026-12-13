@@ -11,6 +11,7 @@ export const LIGHT_YEAR_PARSEC = 3.26156;
 export const SPECTRAL = {O: "#9bb0ff", B: "#aabfff", A: "#cad7ff", F: "#f8f7ff", G: "#fff4ea", K: "#ffd2a1", M: "#ffcc6f"};
 const FETCH = {credentials: "omit", referrerPolicy: "no-referrer", mode: "cors"};
 const TEXT_LICENCE = "https://creativecommons.org/licenses/by-sa/4.0/";
+const PICTURE_HOSTS = ["upload.wikimedia.org", "thumb.wikimedia.org"];
 export const NAMES_CREDITS = [["Star names: IAU WGSN", "https://www.iau.org/WG280/WG280/Home.aspx"], ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"]];
 
 export function reach(kind) {
@@ -84,9 +85,9 @@ export async function summary(lang, item) {
   }
   const page = await json(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
   const thumbnail = page.thumbnail?.source;
-  const imagePage = typeof thumbnail === "string" && new URL(thumbnail).hostname === "upload.wikimedia.org" ? filePage(thumbnail) : null;
+  const imagePage = typeof thumbnail === "string" ? filePage(thumbnail) : null;
   const picture = imagePage ? await json(pictureQuery(lang, imagePage)).then(pictureCredit, () => null) : null;
-  return {title, text: typeof page.extract === "string" ? page.extract : "", image: picture ? thumbnail : null, imagePage, picture};
+  return {title, text: typeof page.extract === "string" ? page.extract : "", image: picture ? thumbnail.split(/[?#]/)[0] : null, imagePage, picture};
 }
 
 export function pictureQuery(lang, imagePage) {
@@ -113,9 +114,11 @@ function plain(html) {
 }
 
 export function filePage(source) {
-  const parts = new URL(source).pathname.split("/");
+  const url = new URL(source);
+  const parts = url.pathname.split("/");
   const name = parts[3] === "thumb" ? parts[6] : parts[5];
-  return parts[1] === "wikipedia" && parts[2] === "commons" && name ? `https://commons.wikimedia.org/wiki/File:${name}` : null;
+  const trusted = url.protocol === "https:" && PICTURE_HOSTS.includes(url.hostname);
+  return trusted && parts[1] === "wikipedia" && parts[2] === "commons" && name ? `https://commons.wikimedia.org/wiki/File:${name}` : null;
 }
 
 function credit(href, text) {
