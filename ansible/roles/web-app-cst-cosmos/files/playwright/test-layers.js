@@ -5,7 +5,7 @@ const JUPITER_HIGH = "2026-12-22T03:00:00Z";
 const BODIES = ["sun", "moon", "stars", "mercury", "venus", "mars", "jupiter", "saturn"];
 const ALL_ON = { planets: "on", daystars: "on", span: "long", paths: BODIES, constellations: "on" };
 const DEFAULTS = { planets: "off", daystars: "off", span: "day", paths: [], constellations: "off" };
-const FIGURE_SOURCE = "Constellation figures: Stellarium western_SnT (Krizak, Piskor)";
+const FIGURE_SOURCE = "Constellation figures adapted from Stellarium western_SnT (Krizak, Piskor; Stellarium Team)";
 const FIGURE_FILE = "/upstream/constellations.js";
 const LABELS = {
   planets: "Draw the planets Mercury, Venus, Mars, Jupiter and Saturn",
@@ -65,13 +65,14 @@ test.describe("sky layers", () => {
       await page.context().clearCookies();
       await pinned(page, time);
       night = await fingerprint(page);
+      const fresh = await page.evaluate(() => document.querySelector("cosmos-sky").settings);
       await settingsTo(page, DEFAULTS);
       expect(await fingerprint(page), `layers at their defaults at ${time}`).toBe(night);
       await page.context().clearCookies();
       await page.context().addCookies([{ name: "cosmos", value: "mode=full&horizon=on&labels=never&wiki=off", url: appBaseUrl }]);
       await pinned(page, time);
       expect(await fingerprint(page), `an old cookie at ${time}`).toBe(night);
-      expect(await page.evaluate(() => document.querySelector("cosmos-sky").settings)).toMatchObject(DEFAULTS);
+      expect(await page.evaluate(() => document.querySelector("cosmos-sky").settings)).toEqual(fresh);
     }
     await settingsTo(page, { planets: "on" });
     expect(await fingerprint(page), "the planets change the night sky, so the comparison above can tell").not.toBe(night);

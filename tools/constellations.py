@@ -9,7 +9,7 @@ CULTURE_URL = (
 CULTURE_SHA256 = "7c61c6f88f50b84e43e276c3f9f67422faec63f4a13ca8e60c22bfc3da064340"
 LICENCE = [
     [
-        "Constellation figures: Stellarium western_SnT (Krizak, Piskor)",
+        "Constellation figures adapted from Stellarium western_SnT (Krizak, Piskor; Stellarium Team)",
         "https://github.com/Stellarium/stellarium-skycultures/tree/2d80ce70984c14bba7da2d31a0f9b27e292861c9/western_SnT",
     ],
     ["CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0/"],
