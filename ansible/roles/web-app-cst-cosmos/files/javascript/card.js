@@ -118,6 +118,38 @@ function fact(term, ...value) {
   return [element("dt", {}, term), element("dd", {}, ...value)];
 }
 
+export class Credits {
+  #root;
+  #panelSource;
+  #lines = [];
+  #node = null;
+
+  constructor(root, panelSource) {
+    this.#root = root;
+    this.#panelSource = panelSource;
+  }
+
+  render() {
+    for (const node of [this.#node, this.#panelSource()]) {
+      if (node) {
+        node.textContent = "";
+        node.append(...this.#lines.flatMap(([text, href], index) => [...(index ? [" · "] : []), credit(href, text)]));
+        node.hidden = !this.#lines.length;
+      }
+    }
+  }
+
+  update(lines) {
+    if (lines.length && !this.#node) {
+      this.#node = this.#root.appendChild(element("p", {class: "credits"}));
+    }
+    if (lines.join() !== this.#lines.join()) {
+      this.#lines = lines;
+      this.render();
+    }
+  }
+}
+
 export class StarCard {
   index = null;
   #root;

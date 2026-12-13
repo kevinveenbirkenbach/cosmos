@@ -1,13 +1,12 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {describe, publicPlace, skyPlace, tones, zonePlace} from "./astro.js";
-import {Credits} from "./credits.js";
 import {Base, SKY_CSS, clearDocument, element, emit, fadePage, icon, paintDocument, registerProps, sensorsGranted, sheet, surfacesCleared} from "./dom.js";
 import {MINUTE, finite, keysLabel, signed, wrap} from "./math.js";
 import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, prefsCookie, readPrefs, storedPlace} from "./prefs.js";
 import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js";
 import {Explorer} from "./explore.js";
 import {Panel} from "./panel.js";
-import {NAMES_CREDITS, StarCard, language, nearest, paintLabels, reach} from "./card.js";
+import {Credits, NAMES_CREDITS, StarCard, language, nearest, paintLabels, reach} from "./card.js";
 
 export const WIKI_NOTE = "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA.";
 

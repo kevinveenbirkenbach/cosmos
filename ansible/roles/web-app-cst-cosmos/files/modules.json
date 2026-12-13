@@ -2,7 +2,6 @@
   {"src": "cosmos.mjs", "dest": "cosmos.js", "entry": true},
   {"src": "astro.js", "dest": "astro.js"},
   {"src": "card.js", "dest": "card.js"},
-  {"src": "credits.js", "dest": "credits.js"},
   {"src": "dom.js", "dest": "dom.js"},
   {"src": "explore.js", "dest": "explore.js"},
   {"src": "globe.js", "dest": "globe.js"},
