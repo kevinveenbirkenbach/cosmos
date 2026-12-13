@@ -3,7 +3,9 @@ const { gotoOnion } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
 const { appBaseUrl, BERLIN, MOMENTS, sky, pin } = require("./_cosmos");
 
-const WIKI_HOSTS = ["www.wikidata.org", "en.wikipedia.org", "upload.wikimedia.org"];
+const PICTURE_HOSTS = ["upload.wikimedia.org", "thumb.wikimedia.org"];
+const WIKI_HOSTS = ["www.wikidata.org", "en.wikipedia.org", ...PICTURE_HOSTS];
+const THUMBNAIL = "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Canis_Major_constellation_map.svg/330px-Canis_Major_constellation_map.svg.png";
 const card = (page) => sky(page).locator(".card");
 const drawn = (page, name) => page.evaluate((wanted) => document.querySelector("cosmos-sky").stars.find((point) => point.name === wanted), name);
 const namesRequests = (page) => page.evaluate(() => performance.getEntriesByType("resource").filter((entry) => /\/names\.js(\?|$)/.test(entry.name)).length);
@@ -91,7 +93,7 @@ test.describe("live summary", () => {
 
   test("wiki on fetches the summary from Wikidata and Wikipedia only, without the place", async ({ page }) => {
     const calls = [];
-    await page.route(/^https:\/\/(www\.wikidata\.org|[a-z]+\.wikipedia\.org|upload\.wikimedia\.org)\//, (route) => {
+    await page.route(/^https:\/\/(www\.wikidata\.org|[a-z]+\.wikipedia\.org|upload\.wikimedia\.org|thumb\.wikimedia\.org)\/.*/, (route) => {
       const url = route.request().url();
       calls.push(url);
       const host = new URL(url).hostname;
@@ -99,19 +101,20 @@ test.describe("live summary", () => {
         const item = new URL(url).searchParams.get("ids");
         return route.fulfill({ json: { entities: { [item]: { sitelinks: { enwiki: { title: "Sirius" } } } } } });
       }
-      if (host === "upload.wikimedia.org") {
+      if (PICTURE_HOSTS.includes(host)) {
         return route.fulfill({ status: 404, body: "" });
       }
       if (url.includes("prop=imageinfo")) {
         return route.fulfill({ json: { query: { pages: { "-1": { imageinfo: [{ extmetadata: { Artist: { value: "<a href=\"https://example.org/wiki/User:Ann\">Ann</a>" }, LicenseShortName: { value: "CC BY 3.0" } } }] } } } } });
       }
-      return route.fulfill({ json: { extract: "Sirius is the brightest star <b>in</b> the night sky.", thumbnail: { source: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Canis_Major_constellation_map.svg/330px-Canis_Major_constellation_map.svg.png" } } });
+      return route.fulfill({ json: { extract: "Sirius is the brightest star <b>in</b> the night sky.", thumbnail: { source: `${THUMBNAIL}?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail` } } });
     });
     await nightSky(page, { labels: "click", wiki: "on" });
     const sirius = await exploreTo(page, "Sirius");
     await page.mouse.click(sirius.x + 3, sirius.y + 2);
     await expect(card(page).locator(".summary p:not(.credit)")).toHaveText("Sirius is the brightest star <b>in</b> the night sky.");
     await expect(card(page).locator(".summary img")).toHaveAttribute("referrerpolicy", "no-referrer");
+    await expect(card(page).locator(".summary img"), "the tracking query is dropped").toHaveAttribute("src", THUMBNAIL);
     await expect(card(page).locator(".summary .credit a").last()).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Canis_Major_constellation_map.svg");
     await expect(card(page).locator(".summary .credit a").last()).toHaveText("Picture: Ann, CC BY 3.0");
     expect(calls.map((url) => new URL(url).hostname).every((host) => WIKI_HOSTS.includes(host))).toBe(true);
