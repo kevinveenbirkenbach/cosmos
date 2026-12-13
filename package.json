@@ -1,3 +1,7 @@
 {
-  "type": "module"
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
 }

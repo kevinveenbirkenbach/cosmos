@@ -26,6 +26,40 @@ jobs:
       - name: Run the unit tests
         run: node --test "tests/*.test.mjs"
 
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+    env:
+      APP_BASE_URL: http://localhost:4173
+      CANONICAL_DOMAIN: localhost
+      COSMOS_LIBRARY_PATH: /js/cosmos.js
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Playwright
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Stage the role specs
+        run: node tests/e2e/stage.mjs
+
+      - name: Run the role specs against the standalone page
+        run: npx playwright test --config tests/e2e/playwright.config.cjs
+
+      - name: Upload screenshots and report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v4.6.1
+        with:
+          name: playwright
+          path: |
+            build/e2e/test-results
+            build/e2e/report
+          retention-days: 14
+
   quality:
     permissions:
       contents: read
