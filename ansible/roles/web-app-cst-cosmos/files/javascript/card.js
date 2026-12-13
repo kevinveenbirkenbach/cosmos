@@ -129,6 +129,61 @@ function fact(term, ...value) {
   return [element("dt", {}, term), element("dd", {}, ...value)];
 }
 
+export class Credits {
+  #root;
+  #panelSource;
+  #lines = [];
+  #node = null;
+
+  constructor(root, panelSource) {
+    this.#root = root;
+    this.#panelSource = panelSource;
+  }
+
+  render() {
+    for (const node of [this.#node, this.#panelSource()]) {
+      if (node) {
+        node.textContent = "";
+        node.append(...this.#lines.flatMap(([text, href], index) => [...(index ? [" · "] : []), credit(href, text)]));
+        node.hidden = !this.#lines.length;
+      }
+    }
+  }
+
+  update(lines) {
+    if (lines.length && !this.#node) {
+      this.#node = this.#root.appendChild(element("p", {class: "credits"}));
+    }
+    if (lines.join() !== this.#lines.join()) {
+      this.#lines = lines;
+      this.render();
+    }
+  }
+}
+
+export class Names {
+  list = null;
+  #load = null;
+  #loaded;
+
+  constructor(loaded) {
+    this.#loaded = loaded;
+  }
+
+  load() {
+    this.#load ??= import("./upstream/names.js").then((module) => {
+      this.list = module.NAMES;
+      this.#loaded();
+      return module.NAMES;
+    }, (error) => {
+      this.#load = null;
+      console.warn("cosmos: star names failed to load", error);
+      return null;
+    });
+    return this.#load;
+  }
+}
+
 export class StarCard {
   index = null;
   #root;

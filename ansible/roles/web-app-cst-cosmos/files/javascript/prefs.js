@@ -71,6 +71,9 @@ export function skyAttributes(config) {
   if (config.tiles) {
     attributes.tiles = config.tiles;
   }
+  if (config.precision) {
+    attributes.precision = config.precision;
+  }
   return attributes;
 }
 

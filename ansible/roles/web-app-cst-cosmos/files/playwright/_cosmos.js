@@ -1,4 +1,4 @@
-const { normalizeBaseUrl, requireDotenvValue } = require("./personas");
+const { gotoOnion, normalizeBaseUrl, requireDotenvValue } = require("./personas");
 
 const appBaseUrl = normalizeBaseUrl(requireDotenvValue(process.env.APP_BASE_URL, "APP_BASE_URL"));
 const BERLIN = { latitude: "52.5", longitude: "13.4" };
@@ -14,5 +14,10 @@ const pin = (page, attributes) =>
       element.setAttribute(name, value);
     }
   }, attributes);
+const servePage = async (page, path, body, headers = {}) => {
+  const url = `${appBaseUrl}${path}`;
+  await page.route(url, (route) => route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", headers, body }));
+  return gotoOnion(page, url);
+};
 
-module.exports = { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin };
+module.exports = { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin, servePage };

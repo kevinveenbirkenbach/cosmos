@@ -126,45 +126,45 @@ flowchart TD
 
 ### Public state
 
-- [ ] With `latitude="52.5200"` and `longitude="13.4050"` set and no
+- [x] With `latitude="52.5200"` and `longitude="13.4050"` set and no
   `precision`, `window.cosmos.settings` carries `latitude` `52.5`,
   `longitude` `13.4` and `place` `attribute`.
-- [ ] With a stubbed GPS position of 48.1374, 11.5755 and no `precision`,
+- [x] With a stubbed GPS position of 48.1374, 11.5755 and no `precision`,
   the settings carry `48.1`, `11.6` and `place` `gps`.
-- [ ] With the time zone `Etc/UTC` and no `data-cosmos` default, both
+- [x] With the time zone `Etc/UTC` and no `data-cosmos` default, both
   coordinates are `null` and `place` is `none`.
 - [ ] `settings.place` still returns the source label, and the existing
   Playwright checks of it pass unchanged.
 
 ### Precision setting
 
-- [ ] Without `precision`, no published value carries more than one
+- [x] Without `precision`, no published value carries more than one
   decimal, for every source (unit test over every source).
-- [ ] `data-cosmos` `{"precision": "0.01"}` reaches the `<cosmos-sky>`
+- [x] `data-cosmos` `{"precision": "0.01"}` reaches the `<cosmos-sky>`
   attribute `precision`, and the stubbed GPS place is published as
   `48.14`, `11.58`.
-- [ ] With `precision="exact"`, the attribute place is published exactly
+- [x] With `precision="exact"`, the attribute place is published exactly
   as set and the GPS place at 0.01°.
-- [ ] With `precision="no-gps"`, a GPS place is published as the time zone
+- [x] With `precision="no-gps"`, a GPS place is published as the time zone
   place (else the default) with `place` `gps`, and an attribute place at
   0.1°.
-- [ ] With `precision="no-gps"`, a stubbed GPS position, the time zone
+- [x] With `precision="no-gps"`, a stubbed GPS position, the time zone
   `Etc/UTC` and no `data-cosmos` default, both coordinates are `null`
   and `place` is `gps`.
-- [ ] `precision="5"` or any other unknown value publishes like `0.1`.
-- [ ] The cosmos panel offers no precision control, and the `cosmos`
+- [x] `precision="5"` or any other unknown value publishes like `0.1`.
+- [x] The cosmos panel offers no precision control, and the `cosmos`
   cookie holds no precision.
 
 ### Event
 
-- [ ] Changing the `latitude` attribute to another cell, at a time and
+- [x] Changing the `latitude` attribute to another cell, at a time and
   place where the stage stays the same, fires exactly one `cosmos:change`
   whose detail carries the new coordinates; a change within the same
   rounded cell fires none.
-- [ ] A change within the same rounded cell that moves the sky into
+- [x] A change within the same rounded cell that moves the sky into
   another stage fires only the existing stage event, with unchanged
   coordinates.
-- [ ] `#forget()` after a GPS place fires its `cosmos:change` with the
+- [x] `#forget()` after a GPS place fires its `cosmos:change` with the
   fallback place, also with `precision="no-gps"`, where the published
   coordinates stay the same; when the forget also changes the stage, the
   existing stage event fires before it, and the two are not merged.

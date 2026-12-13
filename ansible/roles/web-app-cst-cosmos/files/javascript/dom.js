@@ -195,33 +195,3 @@ export const Base = "HTMLElement" in globalThis ? globalThis.HTMLElement : class
 export function skyElement() {
   return document.querySelector("cosmos-sky");
 }
-
-export class Credits {
-  #root;
-  #node = null;
-  #lines = [];
-
-  constructor(root) {
-    this.#root = root;
-  }
-
-  show(lines, source) {
-    if (lines.length && !this.#node) {
-      this.#node = this.#root.appendChild(element("p", {class: "credits"}));
-    }
-    if (lines.join() !== this.#lines.join()) {
-      this.#lines = lines;
-      this.render(source);
-    }
-  }
-
-  render(source) {
-    for (const node of [this.#node, source]) {
-      if (node) {
-        node.textContent = "";
-        node.append(...this.#lines.flatMap(([text, href], index) => [...(index ? [" · "] : []), element("a", {href, target: "_blank", rel: "noopener noreferrer"}, text)]));
-        node.hidden = !this.#lines.length;
-      }
-    }
-  }
-}

@@ -1,24 +1,23 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {describe, tones, zonePlace} from "./astro/astro.js";
-import {Base, Credits, SKY_CSS, clearDocument, element, emit, fadePage, icon, paintDocument, registerProps, sensorsGranted, sheet, surfacesCleared} from "./dom.js";
+import {describe, publicPlace, skyPlace, tones, zonePlace} from "./astro/astro.js";
+import {Base, SKY_CSS, clearDocument, element, emit, fadePage, icon, paintDocument, registerProps, sensorsGranted, sheet, surfacesCleared} from "./dom.js";
 import {MINUTE, finite, keysLabel, signed, wrap} from "./astro/math.js";
 import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, layerPrefs, layerPressed, mergePrefs, prefsCookie, readPrefs, storedPlace, togglePaths} from "./prefs.js";
 import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js";
 import {Explorer} from "./explore.js";
 import {Panel} from "./panel.js";
-import {NAMES_CREDITS, StarCard, language, nearest, paintLabels, reach} from "./card.js";
+import {Credits, NAMES_CREDITS, Names, StarCard, language, nearest, paintLabels, reach} from "./card.js";
 import {FIGURE_CREDITS, Overlay, paintFigureNames, paintSymbols, planetFacts} from "./layers.js";
 
 export const WIKI_NOTE = "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA.";
 
 export class CosmosSky extends Base {
-  static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", ...LANDSCAPE, "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
+  static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", "precision", ...LANDSCAPE, "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
   fallback = null;
   #landscape = new Landscape(() => this.#paintSoon());
   #credits;
   #explorer = null;
-  #names = null;
-  #namesLoad = null;
+  #names = new Names(() => this.#paintSoon());
   #points = [];
   #planetPoints = [];
   #overlay = new Overlay(() => this.#paintSoon());
@@ -35,13 +34,15 @@ export class CosmosSky extends Base {
   #view = null;
   #following = false;
   #lastStage = "";
+  #lastCell = null;
+  #placePending = false;
   #noteText = "";
 
   constructor() {
     super();
     this.#root = this.attachShadow({mode: "open"});
     this.#root.adoptedStyleSheets = [sheet(SKY_CSS)];
-    this.#credits = new Credits(this.#root);
+    this.#credits = new Credits(this.#root, () => this.#panel?.source);
   }
 
   get paints() {
@@ -81,7 +82,7 @@ export class CosmosSky extends Base {
   }
 
   get stars() {
-    return this.#points.map((point) => ({...point, name: this.#names ? this.#names[point.index][0] : null}));
+    return this.#points.map((point) => ({...point, name: this.#names.list ? this.#names.list[point.index][0] : null}));
   }
 
   get bodies() {
@@ -98,7 +99,7 @@ export class CosmosSky extends Base {
   }
 
   get settings() {
-    return {mode: this.mode, orientation: this.#following ? "on" : "off", horizon: this.horizon, labels: this.labels, wiki: this.wiki, skyline: this.skyline, map: this.map, ...layerPrefs(document.cookie), place: this.#placeNow().source, open: this.#isOpen(), explore: this.exploring};
+    return {mode: this.mode, orientation: this.#following ? "on" : "off", horizon: this.horizon, labels: this.labels, wiki: this.wiki, skyline: this.skyline, map: this.map, ...layerPrefs(document.cookie), place: this.#placeNow().source, ...this.#published(), open: this.#isOpen(), explore: this.exploring};
   }
 
   set settings(value) {
@@ -116,7 +117,12 @@ export class CosmosSky extends Base {
     document.addEventListener("visibilitychange", this.#onVisibility);
     window.addEventListener("resize", this.#onResize);
     this.#syncOrientation();
+    const before = this.#lastCell;
     this.refresh();
+    if (this.#placePending && before !== null && this.#lastCell !== before) {
+      emit("change", this.settings);
+    }
+    this.#placePending = false;
     this.#askPermissionlessGps();
   }
 
@@ -140,13 +146,21 @@ export class CosmosSky extends Base {
 
   attributeChangedCallback(name) {
     if (!this.isConnected) {
+      this.#placePending ||= this.#lastCell !== null && name !== "precision" && !VIEW_ATTRIBUTES.includes(name);
+      return;
+    }
+    if (this.#lastCell === null) {
       return;
     }
     if (VIEW_ATTRIBUTES.includes(name)) {
       this.#paintSoon();
       return;
     }
+    const before = this.#lastCell;
     this.refresh();
+    if (name !== "precision" && this.#lastCell !== before) {
+      emit("change", this.settings);
+    }
   }
 
   open() {
@@ -186,7 +200,7 @@ export class CosmosSky extends Base {
       horizon: () => this.#floor(), steer: () => this.#paintSoon(), leave: () => this.leave(),
       busy: () => this.#isOpen() || Boolean(this.#card?.close()), tap: (x, y, kind) => this.#pick(x, y, kind),
     });
-    this.#loadNames();
+    this.#names.load();
     this.#returnFocus = document.activeElement;
     if (!this.#leaveButton) {
       this.#leaveButton = this.#root.appendChild(element("button", {type: "button", class: "leave", title: "Leave the sky (Esc)", "aria-label": "Leave the sky (Esc)"}, icon("close")));
@@ -223,6 +237,8 @@ export class CosmosSky extends Base {
     if (!this.isConnected) {
       return;
     }
+    const where = this.#placeNow();
+    this.#lastCell = JSON.stringify(this.#published());
     const mode = this.#drawMode();
     this.dataset.mode = mode;
     document.documentElement.setAttribute("data-cosmos-mode", mode);
@@ -233,7 +249,6 @@ export class CosmosSky extends Base {
       return;
     }
     const ms = this.#now();
-    const where = this.#placeNow();
     const look = tones(ms, where.latitude, where.longitude, this.#colors());
     paintDocument(look);
     this.dataset.scheme = look.scheme;
@@ -274,14 +289,12 @@ export class CosmosSky extends Base {
     return Number.isFinite(fixed) ? fixed : Date.now();
   }
 
-  #placeNow() {
-    if (finite(this.getAttribute("latitude")) && finite(this.getAttribute("longitude"))) {
-      return {latitude: Number(this.getAttribute("latitude")), longitude: Number(this.getAttribute("longitude")), source: "attribute"};
-    }
-    if (this.#gps) {
-      return {...this.#gps, source: "gps"};
-    }
-    return zonePlace(Intl.DateTimeFormat().resolvedOptions().timeZone, this.fallback);
+  #placeNow(withoutGps) {
+    return skyPlace(this.getAttribute("latitude"), this.getAttribute("longitude"), withoutGps ? null : this.#gps, zonePlace(Intl.DateTimeFormat().resolvedOptions().timeZone, this.fallback));
+  }
+
+  #published() {
+    return publicPlace(this.#placeNow(), this.getAttribute("precision"), this.#placeNow(true));
   }
 
   #isOpen() {
@@ -293,23 +306,8 @@ export class CosmosSky extends Base {
     return readPrefs(document.cookie)[name] || (PREFS[name].includes(attribute) ? attribute : fallback);
   }
 
-  #loadNames() {
-    if (!this.#namesLoad) {
-      this.#namesLoad = import("./upstream/names.js").then((module) => {
-        this.#names = module.NAMES;
-        this.#paintSoon();
-        return module.NAMES;
-      }, (error) => {
-        this.#namesLoad = null;
-        console.warn("cosmos: star names failed to load", error);
-        return null;
-      });
-    }
-    return this.#namesLoad;
-  }
-
   async #pick(x, y, kind) {
-    const names = await this.#loadNames();
+    const names = await this.#names.load();
     if (!names || !this.#explorer) {
       return;
     }
@@ -356,7 +354,7 @@ export class CosmosSky extends Base {
     ]);
     const hint = `${keysLabel(this.hotkey)} opens and closes this panel, ${keysLabel(this.exploreHotkey)} explores the sky.${this.wiki === "on" ? ` ${WIKI_NOTE}` : ""}`;
     this.#panel.sync({pressed, hidden: {orientation: !this.#canFollow(), forget: !this.#gps}, landscape: this.hasAttribute("tiles"), layers: this.mode === "full", note: this.#noteText, hint});
-    this.#credits.render(this.#panel.source);
+    this.#credits.render();
   }
 
   #layers() {
@@ -482,11 +480,11 @@ export class CosmosSky extends Base {
     const layers = this.#overlay.layers(this.#layered, typeof this.#card?.index === "number" ? this.#card.index : null, ms, where, bare);
     const drawn = paintSky(paint, {ms, where, look, view, turned, bare, width, height, land: region ? region : FLAT, layers});
     ({stars: this.#points, planets: this.#planetPoints} = drawn);
-    this.#credits.show([...(region ? region.credits : []), ...(this.#names ? NAMES_CREDITS : []), ...(layers && layers.figures ? FIGURE_CREDITS : [])], this.#panel?.source);
+    this.#credits.update([...(region ? region.credits : []), ...(this.#names.list ? NAMES_CREDITS : []), ...(layers && layers.figures ? FIGURE_CREDITS : [])]);
     if (this.labels === "always") {
-      this.#loadNames();
+      this.#names.load();
     }
-    const taken = this.#names ? paintLabels(paint, this.#points, this.#names, {always: this.labels === "always", picked: this.labels === "never" ? null : this.#card?.index}) : [];
+    const taken = this.#names.list ? paintLabels(paint, this.#points, this.#names.list, {always: this.labels === "always", picked: this.labels === "never" ? null : this.#card?.index}) : [];
     const boxes = this.labels === "always" && this.#planetPoints.length ? paintSymbols(paint, this.#planetPoints, taken) : taken;
     if (drawn.figures.length) {
       paintFigureNames(paint, drawn.figures, boxes);
