@@ -55,6 +55,41 @@ test("a picture credit links the Commons file page; a local upload, possibly non
   assert.equal(card.filePage("https://upload.wikimedia.org/math/render/svg/x"), null);
 });
 
+const wikimedia = (thumbnail) => async (url) => {
+  const {hostname, searchParams} = new URL(url);
+  const body = hostname === "www.wikidata.org"
+    ? {entities: {Q3409: {sitelinks: {enwiki: {title: "Sirius"}}}}}
+    : searchParams.get("prop") === "imageinfo"
+      ? {query: {pages: {"-1": {imageinfo: [{extmetadata: {LicenseShortName: {value: "CC BY 3.0"}}}]}}}}
+      : {extract: "Sirius.", thumbnail: {source: thumbnail}};
+  return {ok: true, json: async () => body};
+};
+
+test("a thumb.wikimedia.org thumbnail of a Commons file is shown without its tracking query and credited; a local one is not", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", wikimedia("https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Canis_Major_constellation_map.svg/330px-Canis_Major_constellation_map.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"));
+  const found = await card.summary("en", "Q3409");
+  assert.equal(found.imagePage, "https://commons.wikimedia.org/wiki/File:Canis_Major_constellation_map.svg");
+  assert.equal(found.image, "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Canis_Major_constellation_map.svg/330px-Canis_Major_constellation_map.svg.png");
+  assert.deepEqual(found.picture, {author: "", licence: "CC BY 3.0"});
+  fetch.mock.mockImplementation(wikimedia("https://thumb.wikimedia.org/wikipedia/en/thumb/a/ab/Star.png/320px-Star.png"));
+  fetch.mock.resetCalls();
+  const local = await card.summary("en", "Q3409");
+  assert.equal(local.image, null);
+  assert.equal(local.imagePage, null);
+  assert.equal(fetch.mock.callCount(), 2, "no licence lookup for a local upload");
+});
+
+test("a picture over plain http is not shown, from either Wikimedia host", () => {
+  assert.equal(card.filePage("http://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Star.jpg/320px-Star.jpg"), null);
+  assert.equal(card.filePage("http://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Star.jpg/320px-Star.jpg"), null);
+});
+
+test("a picture from a host that only looks like a Wikimedia host is not shown", () => {
+  assert.equal(card.filePage("https://thumb.wikimedia.org.evil.example/wikipedia/commons/thumb/b/b9/Star.jpg/320px-Star.jpg"), null);
+  assert.equal(card.filePage("https://upload.wikimedia.org.evil.example/wikipedia/commons/thumb/b/b9/Star.jpg/320px-Star.jpg"), null);
+  assert.equal(card.filePage("https://evil.example/wikipedia/commons/thumb/b/b9/Star.jpg/320px-Star.jpg"), null);
+});
+
 test("the picture credit query asks for exactly the Commons file, whatever its name holds", () => {
   const titles = (page) => new URL(card.pictureQuery("de", page)).searchParams.getAll("titles");
   assert.deepEqual(titles("https://commons.wikimedia.org/wiki/File:Star.jpg"), ["File:Star.jpg"]);
