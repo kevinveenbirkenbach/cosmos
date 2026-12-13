@@ -146,6 +146,30 @@ test("a latitude change to another cell fires exactly one cosmos:change with the
   assert.deepEqual(changes(events), [{place: "attribute", latitude: 52.7, longitude: 13.4}], "a change inside the cell fires none");
 });
 
+function detached(sky) {
+  sky.isConnected = false;
+  sky.disconnectedCallback();
+}
+
+test("a latitude change while detached to another cell fires exactly one cosmos:change at reconnect with the new coordinates", async () => {
+  const {sky, events} = await skyIn({zone: "Europe/Berlin", config: {mode: "colors"}, attributes: {time: NOON, latitude: "52.52", longitude: "13.405"}});
+  detached(sky);
+  set(sky, "latitude", "52.71");
+  assert.deepEqual(changes(events), [], "nothing fires while detached");
+  sky.isConnected = true;
+  sky.connectedCallback();
+  assert.deepEqual(changes(events), [{place: "attribute", latitude: 52.7, longitude: 13.4}]);
+});
+
+test("a precision change while detached fires no cosmos:change at reconnect", async () => {
+  const {sky, events} = await skyIn({zone: "Europe/Berlin", config: {mode: "colors"}, attributes: {time: NOON, latitude: "52.52", longitude: "13.405"}});
+  detached(sky);
+  set(sky, "precision", "0.01");
+  sky.isConnected = true;
+  sky.connectedCallback();
+  assert.deepEqual(changes(events), []);
+});
+
 test("an element upgraded with its attributes in place fires one change at connect, carrying what it publishes", async () => {
   const {sky, events} = await skyIn({zone: "Etc/UTC", config: {mode: "colors"}});
   const upgraded = new sky.constructor();

@@ -34,6 +34,7 @@ export class CosmosSky extends Base {
   #following = false;
   #lastStage = "";
   #lastCell = null;
+  #placePending = false;
   #noteText = "";
 
   constructor() {
@@ -115,7 +116,12 @@ export class CosmosSky extends Base {
     document.addEventListener("visibilitychange", this.#onVisibility);
     window.addEventListener("resize", this.#onResize);
     this.#syncOrientation();
+    const before = this.#lastCell;
     this.refresh();
+    if (this.#placePending && before !== null && this.#lastCell !== before) {
+      emit("change", this.settings);
+    }
+    this.#placePending = false;
     this.#askPermissionlessGps();
   }
 
@@ -138,7 +144,11 @@ export class CosmosSky extends Base {
   }
 
   attributeChangedCallback(name) {
-    if (!this.isConnected || this.#lastCell === null) {
+    if (!this.isConnected) {
+      this.#placePending ||= this.#lastCell !== null && name !== "precision" && !VIEW_ATTRIBUTES.includes(name);
+      return;
+    }
+    if (this.#lastCell === null) {
       return;
     }
     if (VIEW_ATTRIBUTES.includes(name)) {
