@@ -1,10 +1,10 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {PLANETS, PLANET_NAMES, planet, planetNamed} from "../ansible/roles/web-app-cst-cosmos/files/javascript/astro/planets.js";
-import {RISING, locator, longPath, passage} from "../ansible/roles/web-app-cst-cosmos/files/javascript/astro/paths.js";
+import {PLANETS, PLANET_NAMES, planet, planetNamed} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/planets.js";
+import {RISING, locator, longPath, passage} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/paths.js";
 
-const HORIZONS = JSON.parse(readFileSync(new URL("./fixtures/horizons-2026-12-12.json", import.meta.url), "utf8"));
+const HORIZONS = JSON.parse(readFileSync(new URL("../fixtures/horizons-2026-12-12.json", import.meta.url), "utf8"));
 const RAD = Math.PI / 180;
 const BERLIN = {latitude: 52.5, longitude: 13.4};
 const separation = (a, b) => Math.acos(Math.min(1, Math.sin(a.dec * RAD) * Math.sin(b.dec * RAD) + Math.cos(a.dec * RAD) * Math.cos(b.dec * RAD) * Math.cos((a.ra - b.ra) * RAD))) / RAD;

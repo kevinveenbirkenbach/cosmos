@@ -234,9 +234,9 @@ flowchart TD
 
 ### Tests
 
-- Unit: a new `tests/planets.test.mjs` (JPL positions against Horizons,
-  paths, retrograde loop), `tests/paths.test.mjs` (day and long paths,
-  star circles, horizon cut), `tests/constellations.test.mjs` (line file
+- Unit: a new `tests/sky/planets.test.mjs` (JPL positions against Horizons,
+  paths, retrograde loop), `tests/sky/paths.test.mjs` (day and long paths,
+  star circles, horizon cut), `tests/sky/constellations.test.mjs` (line file
   shape and vertices), `tests/prefs.test.mjs` or the existing prefs tests
   (new keys, malformed values, old cookie), each with a negative control
   that fails on the release before this one.

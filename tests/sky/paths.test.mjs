@@ -1,10 +1,10 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {DATA} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
-import {centuries, obliquity, sun} from "../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
-import {HOUR, STAR_PATHS, dayPath, longPath, skyPaths} from "../ansible/roles/web-app-cst-cosmos/files/javascript/astro/paths.js";
-import {LINE, paintPaths, segments} from "../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
-import {DESK, FLAT, sceneOf, unplace} from "../ansible/roles/web-app-cst-cosmos/files/javascript/view.js";
+import {DATA} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
+import {centuries, obliquity, sun} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
+import {HOUR, STAR_PATHS, dayPath, longPath, skyPaths} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/paths.js";
+import {LINE, paintPaths, segments} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
+import {DESK, FLAT, sceneOf, unplace} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/view.js";
 
 const RAD = Math.PI / 180;
 const DAY = 86400000;

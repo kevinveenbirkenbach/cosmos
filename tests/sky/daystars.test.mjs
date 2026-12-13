@@ -1,10 +1,10 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {NAMES} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/names.js";
-import {contrast, mix, skyAt} from "../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
-import {DAY, Overlay, dayInk} from "../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
-import {layerPrefs} from "../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
-import {BERLIN, NIGHT, NOON, OFF, draw, rgb, skyAround} from "./fixtures/canvas.mjs";
+import {NAMES} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/names.js";
+import {contrast, mix, skyAt} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
+import {DAY, Overlay, dayInk} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
+import {layerPrefs} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
+import {BERLIN, NIGHT, NOON, OFF, draw, rgb, skyAround} from "../fixtures/canvas.mjs";
 
 const SIRIUS = NAMES.findIndex(([name]) => name === "Sirius");
 
