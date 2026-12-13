@@ -7,6 +7,13 @@ CULTURE_URL = (
     "2d80ce70984c14bba7da2d31a0f9b27e292861c9/western_SnT/index.json"
 )
 CULTURE_SHA256 = "7c61c6f88f50b84e43e276c3f9f67422faec63f4a13ca8e60c22bfc3da064340"
+LICENCE = [
+    [
+        "Constellation figures: Stellarium western_SnT (Krizak, Piskor)",
+        "https://github.com/Stellarium/stellarium-skycultures/tree/2d80ce70984c14bba7da2d31a0f9b27e292861c9/western_SnT",
+    ],
+    ["CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0/"],
+]
 MAPPING = pathlib.Path(__file__).with_name("hip.json")
 ZODIAC = {"Ari", "Tau", "Gem", "Cnc", "Leo", "Vir", "Lib", "Sco", "Sgr", "Cap", "Aqr", "Psc"}
 
@@ -74,18 +81,16 @@ def figures(culture, mapping, points):
     ]
 
 
-def module(culture, mapping, points):
+def module(rows):
     """
     Args:
-        culture: The parsed index.json of the sky culture.
-        mapping: The content of tools/hip.json.
-        points: The rounded [ra, dec, V magnitude] of the Yale catalogue per HR number.
+        rows: What figures returns.
 
     Returns:
-        The CONSTELLATIONS export line of constellations.js.
+        The LICENCE and CONSTELLATIONS export lines of constellations.js.
     """
-    table = json.dumps(figures(culture, mapping, points), ensure_ascii=False, separators=(",", ":"))
-    return f"export const CONSTELLATIONS = {table};\n"
+    table = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+    return f"export const LICENCE = {json.dumps(LICENCE, separators=(',', ':'))};\nexport const CONSTELLATIONS = {table};\n"
 
 
 def main():
@@ -96,7 +101,7 @@ def main():
     parser.add_argument("target", type=pathlib.Path, help="file to write")
     args = parser.parse_args()
     inputs = [json.loads(path.read_text(encoding="utf-8")) for path in (args.culture, args.mapping, args.points)]
-    args.target.write_text(module(*inputs), encoding="utf-8")
+    args.target.write_text(module(figures(*inputs)), encoding="utf-8")
 
 
 if __name__ == "__main__":

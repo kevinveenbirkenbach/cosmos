@@ -1,4 +1,5 @@
 const { gotoOnion, normalizeBaseUrl, requireDotenvValue } = require("./personas");
+const { resolveTimeout } = require("./timeouts");
 
 const appBaseUrl = normalizeBaseUrl(requireDotenvValue(process.env.APP_BASE_URL, "APP_BASE_URL"));
 const BERLIN = { latitude: "52.5", longitude: "13.4" };
@@ -20,4 +21,4 @@ const servePage = async (page, path, body, headers = {}) => {
   return gotoOnion(page, url);
 };
 
-module.exports = { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin, servePage };
+module.exports = { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin, servePage, gotoOnion, resolveTimeout };

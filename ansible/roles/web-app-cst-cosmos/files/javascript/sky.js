@@ -7,7 +7,7 @@ import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.
 import {Explorer} from "./explore.js";
 import {Panel} from "./panel.js";
 import {Credits, NAMES_CREDITS, Names, StarCard, language, nearest, paintLabels, reach} from "./card.js";
-import {FIGURE_CREDITS, Overlay, paintFigureNames, paintSymbols, planetFacts} from "./layers.js";
+import {Overlay, paintFigureNames, paintSymbols, planetFacts} from "./layers.js";
 
 export const WIKI_NOTE = "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA.";
 
@@ -480,7 +480,7 @@ export class CosmosSky extends Base {
     const layers = this.#overlay.layers(this.#layered, typeof this.#card?.index === "number" ? this.#card.index : null, ms, where, bare);
     const drawn = paintSky(paint, {ms, where, look, view, turned, bare, width, height, land: region ? region : FLAT, layers});
     ({stars: this.#points, planets: this.#planetPoints} = drawn);
-    this.#credits.update([...(region ? region.credits : []), ...(this.#names.list ? NAMES_CREDITS : []), ...(layers && layers.figures ? FIGURE_CREDITS : [])]);
+    this.#credits.update([...(region ? region.credits : []), ...(this.#names.list ? NAMES_CREDITS : []), ...(layers && layers.figures ? layers.figures.credits : [])]);
     if (this.labels === "always") {
       this.#names.load();
     }

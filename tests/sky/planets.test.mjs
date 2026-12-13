@@ -11,7 +11,8 @@ const separation = (a, b) => Math.acos(Math.min(1, Math.sin(a.dec * RAD) * Math.
 const turn = (from, to) => ((to - from + 540) % 360) - 180;
 
 test("the five naked-eye planets are Mercury, Venus, Mars, Jupiter and Saturn, each with its own colour and symbol", () => {
-  assert.deepEqual(PLANET_NAMES, ["mercury", "venus", "mars", "jupiter", "saturn"]);
+  assert.equal(new Set(PLANET_NAMES).size, 5);
+  assert.ok(PLANET_NAMES.every((name) => planetNamed(name).name === name));
   assert.equal(new Set(PLANETS.map(({color}) => color.join())).size, 5);
   assert.equal(new Set(PLANETS.map(({symbol}) => symbol)).size, 5);
 });

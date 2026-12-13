@@ -7,7 +7,7 @@ import re
 import urllib.request
 from decimal import ROUND_HALF_UP, Decimal
 
-from tools.constellations import CULTURE_SHA256, CULTURE_URL, MAPPING, module
+from tools.constellations import CULTURE_SHA256, CULTURE_URL, MAPPING, figures, module
 from tools.names import IAU_SHA256, IAU_URL, iau, rows
 
 STARS_URL = (
@@ -183,14 +183,14 @@ def main():
     header = source.split("\n", 1)[0]
     (args.library / "names.js").write_text(f"{header}\nexport const NAMES = {json.dumps(table, ensure_ascii=False, separators=(',', ':'))};\n", encoding="utf-8")
     culture = json.loads(fetch(CULTURE_URL, CULTURE_SHA256))
-    figures = module(culture, json.loads(MAPPING.read_text(encoding="utf-8")), points(catalogue))
-    (args.library / "constellations.js").write_text(f"{header}\n{figures}", encoding="utf-8")
+    lines = module(figures(culture, json.loads(MAPPING.read_text(encoding="utf-8")), points(catalogue)))
+    (args.library / "constellations.js").write_text(f"{header}\n{lines}", encoding="utf-8")
     fraction = int.from_bytes(mask).bit_count() / (WIDTH * HEIGHT)
     named = sum(1 for row in table if row[0])
     print(
         f"{target}: {len(data['stars'])} stars, land fraction {fraction:.4f}, "
         f"{len(data['zones'])} zones, DATA line {len(line)} bytes; names.js: {named} IAU names; "
-        f"constellations.js: {len(culture['constellations'])} figures, {len(figures)} bytes"
+        f"constellations.js: {len(culture['constellations'])} figures, {len(lines)} bytes"
     )
 
 

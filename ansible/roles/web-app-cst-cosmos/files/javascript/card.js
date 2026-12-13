@@ -171,15 +171,17 @@ export class Names {
   }
 
   load() {
-    this.#load ??= import("./upstream/names.js").then((module) => {
-      this.list = module.NAMES;
-      this.#loaded();
-      return module.NAMES;
-    }, (error) => {
-      this.#load = null;
-      console.warn("cosmos: star names failed to load", error);
-      return null;
-    });
+    if (!this.#load) {
+      this.#load = import("./upstream/names.js").then((module) => {
+        this.list = module.NAMES;
+        this.#loaded();
+        return module.NAMES;
+      }, (error) => {
+        this.#load = null;
+        console.warn("cosmos: star names failed to load", error);
+        return null;
+      });
+    }
     return this.#load;
   }
 }

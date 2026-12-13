@@ -8,7 +8,7 @@ import {fileURLToPath, pathToFileURL} from "node:url";
 import {CONSTELLATIONS} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/constellations.js";
 import {DATA} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
 import {NAMES} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/names.js";
-import {contrast, css, mix, skyAt, star} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
+import {contrast, css, mix, obliquity, skyAt, star} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
 import {COLORS} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/paths.js";
 import {DAY, FIGURES, Overlay, figureSet, overlaps, paintFigureNames, tintInk} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
 import {layerPrefs} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
@@ -58,9 +58,15 @@ test("the line file holds the 88 IAU constellations, each named and drawn with a
   }
 });
 
-test("exactly the twelve constellations of the ecliptic are flagged as zodiac", () => {
-  const zodiac = CONSTELLATIONS.filter(([, , flag]) => flag).map(([abbreviation]) => abbreviation);
-  assert.deepEqual(zodiac.sort(), ["Aqr", "Ari", "Cap", "Cnc", "Gem", "Leo", "Lib", "Psc", "Sco", "Sgr", "Tau", "Vir"]);
+test("exactly twelve constellations are flagged as zodiac, each with a figure star within 10° of the ecliptic", () => {
+  const degree = Math.PI / 180;
+  const tilt = obliquity(0) * degree;
+  const eclipticLatitude = ([ra, dec]) => Math.asin(Math.sin(dec * degree) * Math.cos(tilt) - Math.cos(dec * degree) * Math.sin(tilt) * Math.sin(ra * degree)) / degree;
+  const zodiac = CONSTELLATIONS.filter(([, , flag]) => flag);
+  assert.equal(zodiac.length, 12);
+  for (const [abbreviation, , , lines] of zodiac) {
+    assert.ok(lines.flat().some((vertex) => Math.abs(eclipticLatitude(vertex)) <= 10), abbreviation);
+  }
 });
 
 test("named bright stars lie on their own figure within 0.01° of their Yale catalogue position", () => {

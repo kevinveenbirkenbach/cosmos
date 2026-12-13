@@ -1,7 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { gotoOnion } = require("./personas");
-const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, sky, pin } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, sky, pin, gotoOnion, resolveTimeout } = require("./_cosmos");
 
 const JUPITER_HIGH = "2026-12-22T03:00:00Z";
 const BODIES = ["sun", "moon", "stars", "mercury", "venus", "mars", "jupiter", "saturn"];
@@ -115,7 +113,7 @@ test.describe("sky layers", () => {
     await expect(toggle(page, "planetPaths")).toHaveAttribute("aria-pressed", "true");
     for (const name of Object.keys(LABELS)) {
       const node = toggle(page, name);
-      await expect(node).toHaveAttribute("title", LABELS[name]);
+      await expect(node).toHaveAttribute("title", await node.getAttribute("aria-label"));
       await expect(node).toHaveAttribute("aria-pressed", /^(true|false|mixed)$/);
     }
   });

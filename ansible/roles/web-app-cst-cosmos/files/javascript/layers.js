@@ -10,10 +10,6 @@ export const DAY = {contrast: 3, fill: 0.55, outline: 1};
 export const SYMBOL = {font: "500 12px system-ui, sans-serif", gap: 6, height: 14};
 export const FIGURES = {line: [138, 160, 204], zodiac: [200, 152, 255], alpha: 0.35, ecliptic: 0.3, width: 0.8, label: 0.6, font: "italic 500 11px system-ui, sans-serif", height: 13};
 export const SPELLED = {Bootes: "Boötes"};
-export const FIGURE_CREDITS = [
-  ["Constellation figures: Stellarium western_SnT (Krizak, Piskor)", "https://github.com/Stellarium/stellarium-skycultures/tree/2d80ce70984c14bba7da2d31a0f9b27e292861c9/western_SnT"],
-  ["CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0/"],
-];
 
 export function glow(mag) {
   return {alpha: clamp(1.15 - mag * 0.17, 0.25, 1), radius: clamp(1.9 - 0.32 * mag, 0.45, 2.6)};
@@ -94,7 +90,7 @@ export class Overlay {
   #load() {
     if (!this.#loading) {
       this.#loading = import("./upstream/constellations.js").then((module) => {
-        this.#figures = figureSet(module.CONSTELLATIONS);
+        this.#figures = {...figureSet(module.CONSTELLATIONS), credits: module.LICENCE};
         this.#loaded();
       }, (error) => {
         this.#loading = null;
@@ -111,16 +107,29 @@ export function planetFacts(name, ms, where) {
   return {label: body.label, color: body.color, mag: planet(body, ms, where.latitude, where.longitude).mag, rise: pass.rise, set: pass.set};
 }
 
-export function dayDot(paint, spot, radius, fill, alpha, ink) {
+function fillDot(paint, spot, radius, fill, alpha) {
   paint.globalAlpha = alpha;
   paint.fillStyle = fill;
   paint.beginPath();
   paint.arc(spot.x, spot.y, radius, 0, Math.PI * 2);
   paint.fill();
+}
+
+export function dayDot(paint, spot, radius, fill, alpha, ink) {
+  fillDot(paint, spot, radius, fill, alpha);
   paint.globalAlpha = 1;
   paint.strokeStyle = css(ink);
   paint.lineWidth = DAY.outline;
   paint.stroke();
+}
+
+function shineDot(paint, scene, point, spot, {fill, shine, day}) {
+  const {alpha, radius} = glow(spot.mag);
+  if (day) {
+    dayDot(paint, point, radius, fill, alpha * Math.max(shine, DAY.fill) * scene.dim(spot.alt), dayInk(scene.sky(point)));
+  } else {
+    fillDot(paint, point, radius, fill, shine * alpha * scene.dim(spot.alt));
+  }
 }
 
 function visible(scene, point) {
@@ -206,16 +215,7 @@ export function paintPlanets(paint, scene, names, {ms, where, shine, day}) {
     if (!point || !(shine > 0 || day)) {
       continue;
     }
-    const {alpha, radius} = glow(spot.mag);
-    if (day) {
-      dayDot(paint, point, radius, css(body.color), alpha * Math.max(shine, DAY.fill) * scene.dim(spot.alt), dayInk(scene.sky(point)));
-    } else {
-      paint.globalAlpha = shine * alpha * scene.dim(spot.alt);
-      paint.fillStyle = css(body.color);
-      paint.beginPath();
-      paint.arc(point.x, point.y, radius, 0, Math.PI * 2);
-      paint.fill();
-    }
+    shineDot(paint, scene, point, spot, {fill: css(body.color), shine, day});
     drawn.push({index: name, planet: name, label: body.label, symbol: body.symbol, x: point.x, y: point.y, mag: spot.mag});
   }
   paint.globalAlpha = 1;
@@ -292,16 +292,7 @@ export function paintFigures(paint, scene, {figures, lonely, ecliptic}, {ms, whe
     if (!point) {
       continue;
     }
-    const {alpha, radius} = glow(spot.mag);
-    if (day) {
-      dayDot(paint, point, radius, "#ffffff", alpha * Math.max(shine, DAY.fill) * scene.dim(spot.alt), dayInk(scene.sky(point)));
-    } else {
-      paint.globalAlpha = shine * alpha * scene.dim(spot.alt);
-      paint.fillStyle = "#ffffff";
-      paint.beginPath();
-      paint.arc(point.x, point.y, radius, 0, Math.PI * 2);
-      paint.fill();
-    }
+    shineDot(paint, scene, point, spot, {fill: "#ffffff", shine, day});
   }
   paint.globalAlpha = 1;
   return anchors;
