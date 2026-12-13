@@ -1,5 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {describe, publicPlace, skyPlace, tones, zonePlace} from "./astro.js";
+import {Credits} from "./credits.js";
 import {Base, SKY_CSS, clearDocument, element, emit, fadePage, icon, paintDocument, registerProps, sensorsGranted, sheet, surfacesCleared} from "./dom.js";
 import {MINUTE, finite, keysLabel, signed, wrap} from "./math.js";
 import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, prefsCookie, readPrefs, storedPlace} from "./prefs.js";
@@ -14,8 +15,7 @@ export class CosmosSky extends Base {
   static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", "precision", ...LANDSCAPE, "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
   fallback = null;
   #landscape = new Landscape(() => this.#paintSoon());
-  #creditLines = [];
-  #credits = null;
+  #credits;
   #explorer = null;
   #names = null;
   #namesLoad = null;
@@ -41,6 +41,7 @@ export class CosmosSky extends Base {
     super();
     this.#root = this.attachShadow({mode: "open"});
     this.#root.adoptedStyleSheets = [sheet(SKY_CSS)];
+    this.#credits = new Credits(this.#root, () => this.#panel?.source);
   }
 
   get paints() {
@@ -353,7 +354,7 @@ export class CosmosSky extends Base {
     ]);
     const hint = `${keysLabel(this.hotkey)} opens and closes this panel, ${keysLabel(this.exploreHotkey)} explores the sky.${this.wiki === "on" ? ` ${WIKI_NOTE}` : ""}`;
     this.#panel.sync({pressed, hidden: {orientation: !this.#canFollow(), forget: !this.#gps}, landscape: this.hasAttribute("tiles"), note: this.#noteText, hint});
-    this.#renderCredits();
+    this.#credits.render();
   }
 
   #layers() {
@@ -362,27 +363,6 @@ export class CosmosSky extends Base {
 
   #floor() {
     return this.horizon === "off" || this.#layers().includes("map") ? "off" : "on";
-  }
-
-  #renderCredits() {
-    for (const node of [this.#credits, this.#panel?.source]) {
-      if (node) {
-        node.textContent = "";
-        node.append(...this.#creditLines.flatMap(([text, href], index) => [...(index ? [" · "] : []), element("a", {href, target: "_blank", rel: "noopener noreferrer"}, text)]));
-        node.hidden = !this.#creditLines.length;
-      }
-    }
-  }
-
-  #credit(region) {
-    const lines = [...(region ? region.credits : []), ...(this.#names ? NAMES_CREDITS : [])];
-    if (lines.length && !this.#credits) {
-      this.#credits = this.#root.appendChild(element("p", {class: "credits"}));
-    }
-    if (lines.join() !== this.#creditLines.join()) {
-      this.#creditLines = lines;
-      this.#renderCredits();
-    }
   }
 
   #canFollow() {
@@ -497,7 +477,7 @@ export class CosmosSky extends Base {
     const view = explored ? explored : skyView(steer, where.latitude, phone);
     const region = this.#landscape.at(this.getAttribute("tiles"), where, this.#layers());
     this.#points = paintSky(paint, {ms, where, look, view, turned, bare: this.horizon === "off", width, height, land: region ? region : FLAT});
-    this.#credit(region);
+    this.#credits.update([...(region ? region.credits : []), ...(this.#names ? NAMES_CREDITS : [])]);
     if (this.labels === "always") {
       this.#loadNames();
     }
