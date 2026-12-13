@@ -35,6 +35,9 @@ jobs:
       APP_BASE_URL: http://localhost:4173
       CANONICAL_DOMAIN: localhost
       COSMOS_LIBRARY_PATH: /js/cosmos.js
+    defaults:
+      run:
+        working-directory: tests/e2e
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,10 +48,10 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Stage the role specs
-        run: node tests/e2e/stage.mjs
+        run: node stage.mjs
 
       - name: Run the role specs against the standalone page
-        run: npx playwright test --config tests/e2e/playwright.config.cjs
+        run: npx playwright test --config playwright.config.cjs
 
       - name: Upload screenshots and report
         if: ${{ !cancelled() }}
@@ -56,8 +59,8 @@ jobs:
         with:
           name: playwright
           path: |
-            build/e2e/test-results
-            build/e2e/report
+            tests/e2e/build/test-results
+            tests/e2e/build/report
           retention-days: 14
 
   quality:
