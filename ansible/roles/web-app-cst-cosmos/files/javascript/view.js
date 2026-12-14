@@ -1,7 +1,8 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {css, mix, moon, star, starlight, sun} from "./astro.js";
+import {css, mix, moon, star, starlight, sun} from "./astro/astro.js";
 import {DATA} from "./upstream/data.js";
-import {RAD, asin, atan2, clamp, cos, finite, sin, wrap} from "./math.js";
+import {DAY, dayDot, dayInk, glow, paintFigures, paintPaths, paintPlanets, skyBehind} from "./layers.js";
+import {RAD, asin, atan2, clamp, cos, finite, sin, wrap} from "./astro/math.js";
 
 export const REACH = 0.94;
 export const DESK = {altitude: 0, fov: 180, anchor: 0.86};
@@ -167,18 +168,29 @@ export function horizon(sight, steps, profile) {
   }).sort((a, b) => a.x - b.x);
 }
 
-export function paintSky(paint, {ms, where, look, view, turned, bare, width, height, land}) {
+export function sceneOf({view, bare, width, height, land}) {
   const profile = land.profile;
-  const dim = (alt) => (bare && alt <= 0 ? EXPLORE.below : 1);
   const sight = lens(view, width, height);
-  const at = (alt, az) => place(sight, alt, az);
-  const inside = (spot, margin) => spot.x >= -margin && spot.x <= width + margin && spot.y >= -margin && spot.y <= height + margin;
-  const reach = view.square ? (width / sight.kx) / 2 + 10 : view.fov / 2 + 10;
+  return {
+    sight, profile, bare, width,
+    dim: (alt) => (bare && alt <= 0 ? EXPLORE.below : 1),
+    at: (alt, az) => place(sight, alt, az),
+    inside: (spot, margin) => spot.x >= -margin && spot.x <= width + margin && spot.y >= -margin && spot.y <= height + margin,
+    reach: view.square ? (width / sight.kx) / 2 + 10 : view.fov / 2 + 10,
+    clearance: (alt, az) => (bare ? alt : alt - ridge(profile, az) - 0.5),
+  };
+}
+
+export function paintSky(paint, {ms, where, look, view, turned, bare, width, height, land, layers}) {
+  const scene = sceneOf({view, bare, width, height, land});
+  const {profile, sight, dim, at, inside, reach} = scene;
   const light = sun(ms, where.latitude, where.longitude);
   const night = moon(ms, where.latitude, where.longitude);
   const low = at(0, view.azimuth);
   const high = at(90, view.azimuth);
-  const air = paint.createLinearGradient(low.x + (high.x - low.x) / REACH, low.y + (high.y - low.y) / REACH, low.x, low.y);
+  const top = {x: low.x + (high.x - low.x) / REACH, y: low.y + (high.y - low.y) / REACH};
+  scene.sky = (spot) => skyBehind(look, top, low, spot);
+  const air = paint.createLinearGradient(top.x, top.y, low.x, low.y);
   air.addColorStop(0, css(look.top));
   air.addColorStop(1, css(look.bottom));
   paint.fillStyle = air;
@@ -194,8 +206,13 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, width, hei
     paint.fillRect(0, 0, width, height);
   }
   const shine = starlight(light.alt);
+  const day = Boolean(layers && layers.daystars) && shine < 1;
+  if (layers && layers.paths.length) {
+    paintPaths(paint, scene, layers.paths, ms);
+  }
+  const figures = layers && layers.figures && (shine > 0 || day) ? paintFigures(paint, scene, layers.figures, {ms, where, shine, day}) : [];
   const points = [];
-  if (shine > 0) {
+  if (shine > 0 || day) {
     paint.fillStyle = "#ffffff";
     for (const [index, entry] of DATA.stars.entries()) {
       const spot = star(entry, ms, where.latitude, where.longitude);
@@ -204,15 +221,21 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, width, hei
       }
       const point = at(spot.alt, spot.az);
       if (Math.abs(point.lon) <= reach && inside(point, 4)) {
-        paint.globalAlpha = shine * clamp(1.15 - spot.mag * 0.17, 0.25, 1) * dim(spot.alt);
-        paint.beginPath();
-        paint.arc(point.x, point.y, clamp(1.9 - 0.32 * spot.mag, 0.45, 2.6), 0, Math.PI * 2);
-        paint.fill();
+        const {alpha, radius} = glow(spot.mag);
+        if (day) {
+          dayDot(paint, point, radius, "#ffffff", alpha * Math.max(shine, DAY.fill) * dim(spot.alt), dayInk(scene.sky(point)));
+        } else {
+          paint.globalAlpha = shine * alpha * dim(spot.alt);
+          paint.beginPath();
+          paint.arc(point.x, point.y, radius, 0, Math.PI * 2);
+          paint.fill();
+        }
         points.push({index, x: point.x, y: point.y, mag: spot.mag});
       }
     }
     paint.globalAlpha = 1;
   }
+  const planets = layers && layers.planets.length ? paintPlanets(paint, scene, layers.planets, {ms, where, shine, day}) : [];
   const sunAt = at(light.alt, light.az);
   paint.globalAlpha = dim(light.alt);
   if ((bare || light.alt > -2) && Math.abs(sunAt.lon) <= reach && inside(sunAt, 100)) {
@@ -246,7 +269,7 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, width, hei
       }
     });
   }
-  return points;
+  return {stars: points, planets, figures};
 }
 
 export function paintGround(paint, sight, low, look, land) {

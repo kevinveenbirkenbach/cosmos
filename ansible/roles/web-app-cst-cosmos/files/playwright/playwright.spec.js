@@ -432,6 +432,7 @@ test("a page under a self-only CSP draws the sky without any violation", async (
 require("./test-explore");
 require("./test-names");
 require("./test-regional");
+require("./test-layers");
 require("./test-place");
 
 test("guest: public-landing → auth chain → never authenticated", async ({ page }) => {

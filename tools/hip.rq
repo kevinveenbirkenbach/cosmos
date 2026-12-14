@@ -1,0 +1,8 @@
+SELECT ?code ?hr ?related ?ra ?dec ?mag ?filter WHERE {
+  VALUES ?code { CODES }
+  ?star wdt:P528 ?code .
+  OPTIONAL { ?star wdt:P528 ?hr . FILTER(STRSTARTS(?hr, "HR ")) }
+  OPTIONAL { ?star wdt:P527|wdt:P361 ?part . ?part wdt:P528 ?related . FILTER(STRSTARTS(?related, "HR ")) }
+  OPTIONAL { ?star wdt:P6257 ?ra ; wdt:P6258 ?dec . }
+  OPTIONAL { ?star p:P1215 ?statement . ?statement ps:P1215 ?mag . OPTIONAL { ?statement pq:P1227 ?filter } }
+}

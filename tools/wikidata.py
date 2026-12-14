@@ -13,6 +13,25 @@ AGENT = "cosmos-data/1.0 (star catalogue build tool)"
 ITEM = re.compile(r"/entity/(Q\d+)$")
 
 
+def bindings(query, codes):
+    """
+    Args:
+        query: Path of a SPARQL file whose CODES placeholder lists catalogue codes.
+        codes: The catalogue codes to put there, for example "HR 2061".
+
+    Returns:
+        The result rows of the Wikidata query service.
+    """
+    sparql = query.read_text(encoding="utf-8").replace("CODES", " ".join(json.dumps(code) for code in codes))
+    request = urllib.request.Request(
+        ENDPOINT,
+        data=urllib.parse.urlencode({"query": sparql, "format": "json"}).encode(),
+        headers={"User-Agent": AGENT, "Accept": "application/sparql-results+json"},
+    )
+    with urllib.request.urlopen(request, timeout=120) as response:
+        return json.load(response)["results"]["bindings"]
+
+
 def items(numbers):
     """
     Args:
@@ -23,17 +42,8 @@ def items(numbers):
         carrying the catalogue code and the systems they are part of, the one
         with the most Wikipedia articles, the lower id on a tie.
     """
-    codes = " ".join(json.dumps(f"HR {int(hr)}") for hr in numbers)
-    sparql = QUERY.read_text(encoding="utf-8").replace("CODES", codes)
-    request = urllib.request.Request(
-        ENDPOINT,
-        data=urllib.parse.urlencode({"query": sparql, "format": "json"}).encode(),
-        headers={"User-Agent": AGENT, "Accept": "application/sparql-results+json"},
-    )
-    with urllib.request.urlopen(request, timeout=120) as response:
-        bindings = json.load(response)["results"]["bindings"]
     best = {}
-    for row in bindings:
+    for row in bindings(QUERY, [f"HR {int(hr)}" for hr in numbers]):
         hr = row["code"]["value"].removeprefix("HR ")
         for key, links in (("star", "starLinks"), ("system", "systemLinks")):
             if key not in row:

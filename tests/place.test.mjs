@@ -1,6 +1,6 @@
 import {mock, test} from "node:test";
 import assert from "node:assert/strict";
-import {stage, sun} from "../ansible/roles/web-app-cst-cosmos/files/javascript/astro.js";
+import {stage, sun} from "../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
 import {DATA} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
 import {browser, load} from "./browser.mjs";
 

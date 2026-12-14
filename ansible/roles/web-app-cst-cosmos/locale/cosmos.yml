@@ -58,3 +58,22 @@ names_credit: "Star names: IAU WGSN"
 group_landscape: Landscape
 skyline: Draw the real hills and mountains around this place on the horizon
 map: Lay the map of this region on the ground below the horizon
+group_sky: Sky
+planets: Draw the planets Mercury, Venus, Mars, Jupiter and Saturn
+daystars: Keep stars and planets visible by day, dimmed with a dark outline
+group_paths: Paths
+path_sun: Draw the path of the sun
+path_moon: Draw the path of the moon
+path_planets: Draw the paths of the five planets
+path_stars: Draw the daily circles of the brightest stars
+path_span: "Draw the long paths: the sun over a year, the moon over a month, the planets over 13 months"
+planet_close: Close the planet card
+planet_path: "Draw the path of {planet}"
+planet_rises: Rises
+planet_sets: Sets
+planet_not_today: not today
+planet_mercury: Mercury
+planet_venus: Venus
+planet_mars: Mars
+planet_jupiter: Jupiter
+planet_saturn: Saturn

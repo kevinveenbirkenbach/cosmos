@@ -1,0 +1,12 @@
+{
+  "source": "JPL Horizons, geocentric astrometric ICRF right ascension and declination (QUANTITIES 1) and apparent magnitude (QUANTITIES 9), fetched 2026-12-12",
+  "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='{id}'&OBJ_DATA='NO'&MAKE_EPHEM='YES'&EPHEM_TYPE='OBSERVER'&CENTER='500@399'&TLIST='2026-12-12 00:00'&QUANTITIES='1,9'&ANG_FORMAT='DEG'&EXTRA_PREC='YES'",
+  "instant": "2026-12-12T00:00:00Z",
+  "planets": {
+    "mercury": {"id": "199", "ra": 246.522524467, "dec": -21.446842952, "mag": -0.700},
+    "venus": {"id": "299", "ra": 213.669940776, "dec": -10.755243126, "mag": -4.782},
+    "mars": {"id": "499", "ra": 158.055385137, "dec": 12.027462323, "mag": 0.243},
+    "jupiter": {"id": "599", "ra": 149.163566490, "dec": 13.429888398, "mag": -2.269},
+    "saturn": {"id": "699", "ra": 7.937646010, "dec": 0.660894256, "mag": 0.658}
+  }
+}

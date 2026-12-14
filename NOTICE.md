@@ -1,11 +1,13 @@
 # Notice
 
-cosmos is released under the MIT licence (see `LICENSE`). It embeds data from
-the third-party sources below; its icons are its own. `tools/data.py`
+cosmos is released under the MIT licence (see `LICENSE`), except
+`ansible/roles/web-app-cst-cosmos/files/javascript/upstream/constellations.js`,
+which is under CC BY-SA 2.0 (see Constellation figures below). It embeds data
+from the third-party sources below; its icons are its own. `tools/data.py`
 regenerates the `DATA` line of
-`ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js` and the star
-facts of `names.js` next to it from them; it pins each download to a commit
-or a SHA-256.
+`ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js`, the star
+facts of `names.js` and the figures of `constellations.js` next to it from
+them; it pins each download to a commit or a SHA-256.
 
 ## Regional horizon: horizon
 
@@ -98,6 +100,63 @@ SOFTWARE.
   links to. With the `wiki` setting on, the card loads the article summary
   and its picture from Wikipedia at click time; that text and picture keep
   their own licences shown on Wikipedia and are never stored.
+
+## Constellation figures: Stellarium sky culture western_SnT
+
+- **Name**: Western (Sky & Telescope) sky culture `western_SnT` of
+  Stellarium: the constellation figures of _Sky & Telescope_ magazine, by Paul
+  Krizak and Jonathan E. Piskor, reworked by the Stellarium Team.
+- **Version**: `Stellarium/stellarium-skycultures` commit
+  `2d80ce70984c14bba7da2d31a0f9b27e292861c9`, file `western_SnT/index.json`
+  (SHA-256 `7c61c6f88f50b84e43e276c3f9f67422faec63f4a13ca8e60c22bfc3da064340`).
+- **URL**: <https://github.com/Stellarium/stellarium-skycultures/tree/2d80ce70984c14bba7da2d31a0f9b27e292861c9/western_SnT>
+- **Licence**: CC BY-SA 2.0, as stated in `western_SnT/description.md` of the
+  same commit ("## License  CC BY-SA 2.0").
+- **Licence URL**: <https://creativecommons.org/licenses/by-sa/2.0/>
+- **Extracted**: `upstream/constellations.js`: per constellation its IAU
+  abbreviation, its name as the sky culture gives it, a zodiac flag for the
+  twelve constellations of the ecliptic and the figure's polylines, without
+  the culture's thin and bold style marks. Each vertex is the figure's
+  Hipparcos star, resolved through the Wikidata mapping below to its Yale Bright
+  Star Catalogue entry (see above), whose J2000 right ascension and
+  declination (degrees, rounded to 0.01) and `Vmag` (rounded to 0.1) it
+  carries. **This one file is under CC BY-SA 2.0**, not MIT: whoever
+  redistributes it, for example by vendoring cosmos, keeps it under CC BY-SA
+  2.0 with this attribution.
+
+## Figure stars: Wikidata
+
+- **Name**: Wikidata items carrying the `HIP <n>` catalogue code (property
+  P528) of each figure star, with their `HR <n>` codes, the `HR <n>` codes of
+  their components (P527) or of the system they belong to (P361), right
+  ascension (P6257), declination (P6258) and apparent magnitude (P1215).
+- **Version**: query `tools/hip.rq`, result committed as `tools/hip.json`,
+  written by `python3 -m tools.hip tools/hip.json`.
+- **URL**: <https://www.wikidata.org/>
+- **Licence**: CC0 1.0: "All data in Wikidata has a CC0 license."
+  (<https://www.wikidata.org/wiki/Wikidata:Licensing>)
+- **Licence URL**: <https://creativecommons.org/publicdomain/zero/1.0/>
+- **Extracted**: the HR number of every figure star: its own, else the
+  brightest catalogue entry among its components or its system. A star with
+  neither would take its Wikidata position and V magnitude; at the pinned
+  versions every figure star has an HR number.
+
+## Planet positions: JPL approximate Keplerian elements
+
+- **Name**: Keplerian elements for approximate positions of the major
+  planets (table 1, valid 1800 AD to 2050 AD), E. M. Standish, Solar System
+  Dynamics Group, Jet Propulsion Laboratory, California Institute of
+  Technology.
+- **URL**: <https://ssd.jpl.nasa.gov/planets/approx_pos.html>
+- **Licence**: a work of the United States government, not subject to
+  copyright in the United States.
+- **Used**: `astro/planets.js` computes the positions of Mercury, Venus, Mars,
+  Jupiter and Saturn from these elements and their rates per century.
+- **Test reference**: the positions of the same five planets from JPL
+  Horizons (<https://ssd.jpl.nasa.gov/api/horizons.api>) for 2026-12-12
+  00:00 UTC, committed as `tests/fixtures/horizons-2026-12-12.json`. The unit
+  tests compare the computed positions with them; nothing of Horizons ships
+  in the library.
 
 ## Land mask: Natural Earth
 

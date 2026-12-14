@@ -1,5 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {finite} from "./math.js";
+import {finite} from "./astro/math.js";
+import {PLANET_NAMES} from "./astro/planets.js";
 
 export const HOTKEY = "alt+shift+c";
 export const EXPLORE_HOTKEY = "alt+shift+x";
@@ -8,8 +9,53 @@ export const PLACE_KEY = "cosmos-place";
 export const MODES = ["full", "colors", "off"];
 export const SWITCHES = ["on", "off"];
 export const LABELS = ["never", "click", "always"];
-export const PREFS = {mode: MODES, orientation: SWITCHES, horizon: SWITCHES, labels: LABELS, wiki: SWITCHES, skyline: SWITCHES, map: SWITCHES};
+export const SPANS = ["day", "long"];
+export const PATHS = ["sun", "moon", "stars", ...PLANET_NAMES];
+export const PREFS = {mode: MODES, orientation: SWITCHES, horizon: SWITCHES, labels: LABELS, wiki: SWITCHES, skyline: SWITCHES, map: SWITCHES, planets: SWITCHES, span: SPANS, daystars: SWITCHES, constellations: SWITCHES};
+export const SETS = {paths: PATHS};
+export const LAYERS = Object.freeze({planets: "off", paths: Object.freeze([]), span: "day", daystars: "off", constellations: "off"});
 export const LANDSCAPE = ["skyline", "map"];
+
+export function setOf(value, allowed) {
+  const parts = Array.isArray(value) ? value : typeof value === "string" ? value.split(".") : null;
+  return parts ? allowed.filter((name) => parts.includes(name)) : null;
+}
+
+export function mergePrefs(current, value) {
+  const next = {...current};
+  for (const [name, allowed] of Object.entries(PREFS)) {
+    if (allowed.includes(value?.[name])) {
+      next[name] = value[name];
+    }
+  }
+  for (const [name, allowed] of Object.entries(SETS)) {
+    if (Array.isArray(value?.[name])) {
+      next[name] = setOf(value[name], allowed);
+    }
+  }
+  return next;
+}
+
+export function togglePaths(current, names) {
+  const all = names.every((name) => current.includes(name));
+  return all ? current.filter((name) => !names.includes(name)) : [...current, ...names];
+}
+
+export function groupPressed(current, names) {
+  const on = names.filter((name) => current.includes(name)).length;
+  return on === names.length ? "true" : on ? "mixed" : "false";
+}
+
+export function layerPrefs(cookie) {
+  return {...LAYERS, ...Object.fromEntries(Object.entries(readPrefs(cookie)).filter(([name]) => name in LAYERS))};
+}
+
+export function layerPressed({planets, daystars, paths, span, constellations}) {
+  return {
+    planets: planets === "on", daystars: daystars === "on", span: span === "long", constellations: constellations === "on",
+    sunPath: groupPressed(paths, ["sun"]), moonPath: groupPressed(paths, ["moon"]), planetPaths: groupPressed(paths, PLANET_NAMES), starPaths: groupPressed(paths, ["stars"]),
+  };
+}
 
 export function skyAttributes(config) {
   const attributes = {};
@@ -56,6 +102,12 @@ export function readPrefs(cookie) {
       prefs[name] = params.get(name);
     }
   }
+  for (const [name, allowed] of Object.entries(SETS)) {
+    const set = setOf(params.get(name), allowed);
+    if (set && set.length) {
+      prefs[name] = set;
+    }
+  }
   return prefs;
 }
 
@@ -64,6 +116,12 @@ export function prefsCookie(prefs, domain, secure) {
   for (const [name, allowed] of Object.entries(PREFS)) {
     if (allowed.includes(prefs[name])) {
       params.set(name, prefs[name]);
+    }
+  }
+  for (const [name, allowed] of Object.entries(SETS)) {
+    const set = setOf(prefs[name], allowed);
+    if (set && set.length) {
+      params.set(name, set.join("."));
     }
   }
   return [`${COOKIE}=${params}`, "Path=/", "Max-Age=31536000", "SameSite=Lax", ...(domain ? [`Domain=${domain}`] : []), ...(secure ? ["Secure"] : [])].join("; ");
