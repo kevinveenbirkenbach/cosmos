@@ -24,15 +24,16 @@ and nothing unchecked reaches Core, Skills or Security.
    Since 2026-12-14 (operator picks on decisions fdc51df5 and 70f508de,
    after PR 22 merged with its `e2e` job red): merging needs the check run
    `merge-approved`, required on `main` and bound to the merge App, so no
-   pull request workflow can produce it. The `approve` job posts it, for
+   pull request workflow can produce it. The `label` job posts it, for
    the labelled head commit only, when the label `automerge` is added to a
-   pull request against `main` by a user that `.github/CODEOWNERS` of the
-   base commit lists for `*`, and arms auto-merge with
+   pull request against `main` by a user that `.github/CODEOWNERS` on
+   `main` lists for `*`, and arms auto-merge with
    `--match-head-commit`. The `dependabot` job posts it for the commit
-   Dependabot pushed. A later push makes a new head without that check, so
+   Dependabot pushed. Every job runs the scripts in `.github/automerge/`
+   from a checkout of `main`, never of the pull request. A later push makes a new head without that check, so
    it never merges until a code owner adds the label again (remove it
    first). Removing the label posts a failing `merge-approved` on the
-   current head and disarms auto-merge; a re-run of an old `approve` run
+   current head and disarms auto-merge; a re-run of an old `label` run
    stops unless the live pull request is still open, on `main`, labelled
    and at the labelled commit. Left open: a push landing just before the
    label is approved with it, so the check run's title names the approved
@@ -66,7 +67,7 @@ and nothing unchecked reaches Core, Skills or Security.
    (`infinito-nexus/quality*`) land in their own `key-handler-*` group, and
    a single-dependency security pull request carries no group name, so a
    human merges both. A pull request written by an agent or a person merges
-   only after a code owner's `automerge` label through the `approve` job.
+   only after a code owner's `automerge` label through the `label` job.
 
 ## Approach
 
