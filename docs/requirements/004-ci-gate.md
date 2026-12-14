@@ -21,6 +21,16 @@ and nothing unchecked reaches Core, Skills or Security.
    from this repository only, a GitHub App token enables
    `gh pr merge --auto --merge`. Forks never get the token. Rejected: a
    personal access token, because it outlives a rotation of the app key.
+   Since 2026-12-14 (operator pick on decision fdc51df5, after PR 22
+   merged with its `e2e` job red): the `enable` job runs only when the label
+   `automerge` is added by a user that `.github/CODEOWNERS` of the base
+   commit lists for `*`; a later push drops the label and disables
+   auto-merge, so every new head needs a new label. `e2e` is a required
+   check and the protection applies to admins too. Rejected: merging every
+   pull request from this repository once green, because push access then
+   equals merge access and a pull request can edit the workflow behind its
+   own required checks; no auto-merge at all and a bot author with a
+   required review, both safer but slower or needing a new App identity.
 3. **Operator steps**: the operator creates the environment `updater` with
    `BOT_APP_CLIENT_ID` and `BOT_APP_PRIVATE_KEY`, enables auto-merge in the
    repository settings and adds a ruleset on `main` that requires the
@@ -80,8 +90,11 @@ flowchart TD
 - [ ] `.github/workflows/automerge.yml` triggers on `pull_request_target`
   and its job condition excludes drafts and forks.
 - [x] The workflow grants `contents: read` at the top level and nothing more.
-- [x] A non-draft pull request from this repository shows auto-merge enabled
-  within five minutes of opening.
+- [ ] A non-draft pull request from this repository shows auto-merge enabled
+  within five minutes after a code owner adds the label `automerge`, and
+  stays without auto-merge when anyone else adds it.
+- [ ] A push to a labelled pull request removes the label `automerge` and
+  disables its auto-merge.
 - [ ] A Dependabot pull request shows auto-merge enabled by the `dependabot`
   job, which reads `BOT_APP_CLIENT_ID` and `BOT_APP_PRIVATE_KEY` from the
   Dependabot secrets.
