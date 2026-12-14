@@ -304,8 +304,8 @@ export function paintFigureNames(paint, anchors, taken) {
   const boxes = [...taken];
   for (const {name, x, y, color, alpha} of anchors) {
     const width = paint.measureText(name).width;
-    const free = [0, FIGURES.height, -FIGURES.height]
-      .map((shift) => ({x: x - width / 2, y: y + shift - FIGURES.height / 2, width, height: FIGURES.height}))
+    const free = [0, 1, -1, 2, -2, 3, -3]
+      .map((lines) => ({x: x - width / 2, y: y + lines * FIGURES.height - FIGURES.height / 2, width, height: FIGURES.height}))
       .find((box) => !overlaps(box, boxes));
     if (free) {
       boxes.push(free);
