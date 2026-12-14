@@ -143,6 +143,10 @@ test("Orion's name is written inside its figure and moves aside, or stays unwrit
   const moved = written(drawn.figures, [label]).find(({text}) => text === "Orion");
   assert.ok(moved && moved.y !== free.y, "the name moves off the label");
   assert.ok(!overlaps({x: moved.x - 15, y: moved.y - FIGURES.height + 3, width: 30, height: FIGURES.height}, [label]));
+  const belt = {x: orion.x - 5, y: orion.y - 1.2 * FIGURES.height, width: 10, height: 2.4 * FIGURES.height};
+  const aside = written(drawn.figures, [belt]).find(({text}) => text === "Orion");
+  assert.ok(aside, "labels above and below the centre, like the belt stars, push the name further aside instead of dropping it");
+  assert.ok(!overlaps({x: aside.x - 15, y: aside.y - FIGURES.height + 3, width: 30, height: FIGURES.height}, [belt]));
   const covered = {x: orion.x - 60, y: orion.y - 60, width: 120, height: 120};
   assert.equal(written(drawn.figures, [covered]).find(({text}) => text === "Orion"), undefined, "no free place, no name");
 });
