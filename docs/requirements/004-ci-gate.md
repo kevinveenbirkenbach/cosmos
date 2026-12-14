@@ -25,20 +25,25 @@ and nothing unchecked reaches Core, Skills or Security.
    after PR 22 merged with its `e2e` job red): merging needs the check run
    `merge-approved`, required on `main` and bound to the merge App, so no
    pull request workflow can produce it. The `label` job posts it, for
-   the labelled head commit only, when the label `automerge` is added to a
-   pull request against `main` by a user that `.github/CODEOWNERS` on
-   `main` lists for `*`, and arms auto-merge with
-   `--match-head-commit`. The `dependabot` job posts it for the commit
+   the labelled head commit only, when the label `operator-approved`
+   (quality requirement 014, decision 8) is added to a pull request
+   against `main` by a user that `.github/CODEOWNERS` on `main` lists for
+   `*`, and arms auto-merge with `--match-head-commit`. Before that it
+   checks that the latest `operator-approved` event in the issue events is
+   that user adding it, and that the live pull request is still open, on
+   `main`, labelled and at the labelled commit, so a re-run of an old run
+   approves nothing. The `dependabot` job posts it for the commit
    Dependabot pushed. Every job runs the scripts in `.github/automerge/`
-   from a checkout of `main`, never of the pull request. A later push makes a new head without that check, so
-   it never merges until a code owner adds the label again (remove it
-   first). Removing the label posts a failing `merge-approved` on the
-   current head and disarms auto-merge; a re-run of an old `label` run
-   stops unless the live pull request is still open, on `main`, labelled
-   and at the labelled commit. Left open: a push landing just before the
-   label is approved with it, so the check run's title names the approved
-   commit. `e2e` is a required check and the protection applies to admins
-   too. Rejected: merging every pull request from this repository once
+   from a checkout of `main`, never of the pull request, and label runs
+   of one pull request never overlap. A later push makes a new head
+   without that check, so it never merges until a code owner adds the
+   label again (remove it first). Removing the label disarms auto-merge
+   and posts a failing `merge-approved` on every commit of the pull
+   request. Left open: a push landing just before the label is approved
+   with it, so the check run's title names the approved commit; a labelled
+   commit pushed away from the pull request and back after the label was
+   removed keeps its approval. `e2e` is a required check and the
+   protection applies to admins too. Rejected: merging every pull request from this repository once
    green, because push access then equals merge access and a pull request
    can edit the workflow behind its own required checks; a label gate whose
    later push only disarms auto-merge, because the disarm job races the
@@ -67,7 +72,7 @@ and nothing unchecked reaches Core, Skills or Security.
    (`infinito-nexus/quality*`) land in their own `key-handler-*` group, and
    a single-dependency security pull request carries no group name, so a
    human merges both. A pull request written by an agent or a person merges
-   only after a code owner's `automerge` label through the `label` job.
+   only after a code owner's `operator-approved` label through the `label` job.
 
 ## Approach
 
@@ -109,8 +114,8 @@ flowchart TD
 - [x] The workflow grants `contents: read` at the top level and nothing more.
 - [ ] A non-draft pull request against `main` shows the check run
   `merge-approved` on its head commit and auto-merge enabled within five
-  minutes after a code owner adds the label `automerge`, and shows neither
-  when anyone else adds it.
+  minutes after a code owner adds the label `operator-approved`, and shows
+  neither when anyone else adds it.
 - [ ] After a push to such a pull request, its new head commit has no
   `merge-approved` check run and the pull request stays unmerged with all
   other checks green.
