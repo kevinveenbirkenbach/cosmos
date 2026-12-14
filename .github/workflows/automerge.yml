@@ -2,14 +2,14 @@ name: Auto-merge
 
 on:
   pull_request_target:
-    types: [opened, reopened, synchronize, labeled]
+    types: [opened, reopened, synchronize, labeled, unlabeled]
 
 permissions:
   contents: read
 
 jobs:
-  enable:
-    if: ${{ github.event.action == 'labeled' && github.event.label.name == 'automerge' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+  approve:
+    if: ${{ github.event.action == 'labeled' && github.event.label.name == 'automerge' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch }}
     runs-on: ubuntu-24.04
     environment: updater
     timeout-minutes: 5
@@ -25,6 +25,17 @@ jobs:
           gh api -H "Accept: application/vnd.github.raw" "repos/${REPO}/contents/.github/CODEOWNERS?ref=${BASE_SHA}" > "${RUNNER_TEMP}/CODEOWNERS"
           awk -v owner="@${SENDER}" '$1 == "*" { for (i = 2; i <= NF; i++) if ($i == owner) found = 1 } END { exit !found }' "${RUNNER_TEMP}/CODEOWNERS"
 
+      - name: Refuse a re-run whose pull request moved on, closed or lost the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          live=$(gh api "repos/${REPO}/pulls/${NUMBER}" --jq '[.state, .head.sha, .base.ref, (any(.labels[]; .name == "automerge") | tostring)] | join(" ")')
+          test "$live" = "open ${HEAD_SHA} ${DEFAULT_BRANCH} true"
+
       - name: Mint the merge app token
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -32,14 +43,19 @@ jobs:
           client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
 
-      - name: Merge once the required checks pass
+      - name: Approve exactly the labelled commit and merge it once the required checks pass
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --merge "$PR_URL"
+          SENDER: ${{ github.event.sender.login }}
+        run: |
+          gh api -X POST "repos/${REPO}/check-runs" -f name=merge-approved -f head_sha="${HEAD_SHA}" -f status=completed -f conclusion=success -f "output[title]=Labelled automerge by @${SENDER}" -f "output[summary]=Approves ${HEAD_SHA} only; a new push needs a new label."
+          gh pr merge --auto --merge --match-head-commit "${HEAD_SHA}" "$PR_URL"
 
-  disarm:
-    if: ${{ github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'automerge') }}
+  revoke:
+    if: ${{ github.event.action == 'unlabeled' && github.event.label.name == 'automerge' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-24.04
     environment: updater
     timeout-minutes: 5
@@ -52,16 +68,19 @@ jobs:
           client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
 
-      - name: Drop the label and auto-merge, so a new push needs a new label
+      - name: Withdraw the approval and auto-merge of the current head
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_URL: ${{ github.event.pull_request.html_url }}
+          SENDER: ${{ github.event.sender.login }}
         run: |
-          gh pr edit --remove-label automerge "$PR_URL"
-          gh pr merge --disable-auto "$PR_URL"
+          gh api -X POST "repos/${REPO}/check-runs" -f name=merge-approved -f head_sha="${HEAD_SHA}" -f status=completed -f conclusion=failure -f "output[title]=Label automerge removed by @${SENDER}" -f "output[summary]=Approval of ${HEAD_SHA} withdrawn."
+          if [ "$(gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest != null')" = true ]; then gh pr merge --disable-auto "$PR_URL"; fi
 
   dependabot:
-    if: ${{ github.event.action != 'labeled' && github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository && (startsWith(github.head_ref, 'dependabot/github_actions/github-actions-version-') || startsWith(github.head_ref, 'dependabot/github_actions/github-actions-security-')) }}
+    if: ${{ (github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'synchronize') && github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == github.event.repository.default_branch && (startsWith(github.head_ref, 'dependabot/github_actions/github-actions-version-') || startsWith(github.head_ref, 'dependabot/github_actions/github-actions-security-')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
 
@@ -73,8 +92,12 @@ jobs:
           client-id: ${{ secrets.BOT_APP_CLIENT_ID }}
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
 
-      - name: Merge once the required checks pass
+      - name: Approve exactly the Dependabot commit and merge it once the required checks pass
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --merge "$PR_URL"
+        run: |
+          gh api -X POST "repos/${REPO}/check-runs" -f name=merge-approved -f head_sha="${HEAD_SHA}" -f status=completed -f conclusion=success -f "output[title]=Dependabot github-actions group" -f "output[summary]=Approves ${HEAD_SHA}, pushed by Dependabot, only."
+          gh pr merge --auto --merge --match-head-commit "${HEAD_SHA}" "$PR_URL"

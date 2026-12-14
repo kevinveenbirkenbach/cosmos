@@ -21,20 +21,36 @@ and nothing unchecked reaches Core, Skills or Security.
    from this repository only, a GitHub App token enables
    `gh pr merge --auto --merge`. Forks never get the token. Rejected: a
    personal access token, because it outlives a rotation of the app key.
-   Since 2026-12-14 (operator pick on decision fdc51df5, after PR 22
-   merged with its `e2e` job red): the `enable` job runs only when the label
-   `automerge` is added by a user that `.github/CODEOWNERS` of the base
-   commit lists for `*`; a later push drops the label and disables
-   auto-merge, so every new head needs a new label. `e2e` is a required
-   check and the protection applies to admins too. Rejected: merging every
-   pull request from this repository once green, because push access then
-   equals merge access and a pull request can edit the workflow behind its
-   own required checks; no auto-merge at all and a bot author with a
+   Since 2026-12-14 (operator picks on decisions fdc51df5 and 70f508de,
+   after PR 22 merged with its `e2e` job red): merging needs the check run
+   `merge-approved`, required on `main` and bound to the merge App, so no
+   pull request workflow can produce it. The `approve` job posts it, for
+   the labelled head commit only, when the label `automerge` is added to a
+   pull request against `main` by a user that `.github/CODEOWNERS` of the
+   base commit lists for `*`, and arms auto-merge with
+   `--match-head-commit`. The `dependabot` job posts it for the commit
+   Dependabot pushed. A later push makes a new head without that check, so
+   it never merges until a code owner adds the label again (remove it
+   first). Removing the label posts a failing `merge-approved` on the
+   current head and disarms auto-merge; a re-run of an old `approve` run
+   stops unless the live pull request is still open, on `main`, labelled
+   and at the labelled commit. Left open: a push landing just before the
+   label is approved with it, so the check run's title names the approved
+   commit. `e2e` is a required check and the protection applies to admins
+   too. Rejected: merging every pull request from this repository once
+   green, because push access then equals merge access and a pull request
+   can edit the workflow behind its own required checks; a label gate whose
+   later push only disarms auto-merge, because the disarm job races the
+   pull request's own checks; no auto-merge at all and a bot author with a
    required review, both safer but slower or needing a new App identity.
 3. **Operator steps**: the operator creates the environment `updater` with
    `BOT_APP_CLIENT_ID` and `BOT_APP_PRIVATE_KEY`, enables auto-merge in the
-   repository settings and adds a ruleset on `main` that requires the
-   `test` and `quality` checks. Agents never touch secrets or settings.
+   repository settings and protects `main` with the required checks
+   `test`, `quality / check`, `CodeQL`, `e2e` and `merge-approved` (the
+   last bound to the merge App, which needs the permission Checks: write).
+   The environment `updater` deploys from `main` only, so a workflow on
+   any other branch cannot read the App key and approve its own commit.
+   Agents never touch secrets or settings.
    Since 2026-12-11 (operator pick 6a3bbe25): Dependabot runs cannot read
    environment secrets, so the operator also stores both names, for the
    same App, as Dependabot secrets
@@ -49,8 +65,8 @@ and nothing unchecked reaches Core, Skills or Security.
    `actions/create-github-app-token` and the Quality pin
    (`infinito-nexus/quality*`) land in their own `key-handler-*` group, and
    a single-dependency security pull request carries no group name, so a
-   human merges both. A pull request written by an agent or a person still
-   goes through the `enable` job.
+   human merges both. A pull request written by an agent or a person merges
+   only after a code owner's `automerge` label through the `approve` job.
 
 ## Approach
 
@@ -90,11 +106,13 @@ flowchart TD
 - [ ] `.github/workflows/automerge.yml` triggers on `pull_request_target`
   and its job condition excludes drafts and forks.
 - [x] The workflow grants `contents: read` at the top level and nothing more.
-- [ ] A non-draft pull request from this repository shows auto-merge enabled
-  within five minutes after a code owner adds the label `automerge`, and
-  stays without auto-merge when anyone else adds it.
-- [ ] A push to a labelled pull request removes the label `automerge` and
-  disables its auto-merge.
+- [ ] A non-draft pull request against `main` shows the check run
+  `merge-approved` on its head commit and auto-merge enabled within five
+  minutes after a code owner adds the label `automerge`, and shows neither
+  when anyone else adds it.
+- [ ] After a push to such a pull request, its new head commit has no
+  `merge-approved` check run and the pull request stays unmerged with all
+  other checks green.
 - [ ] A Dependabot pull request shows auto-merge enabled by the `dependabot`
   job, which reads `BOT_APP_CLIENT_ID` and `BOT_APP_PRIVATE_KEY` from the
   Dependabot secrets.
@@ -105,8 +123,13 @@ flowchart TD
 
 ### Repository settings
 
-- [ ] The ruleset on `main` lists `test` and `quality` as required checks,
-  verified by `gh api repos/kevinveenbirkenbach/cosmos/rulesets`.
+- [ ] The protection of `main` lists `test`, `quality / check`, `CodeQL`,
+  `e2e` and `merge-approved` as required checks, `merge-approved` with the
+  merge App's id, and applies to admins, verified by
+  `gh api repos/kevinveenbirkenbach/cosmos/branches/main/protection`.
+- [ ] `gh api repos/kevinveenbirkenbach/cosmos/environments/updater` shows a
+  `deployment_branch_policy` with custom branch policies, and
+  `.../environments/updater/deployment-branch-policies` lists only `main`.
 - [ ] `gh secret list --app dependabot` lists `BOT_APP_CLIENT_ID` and
   `BOT_APP_PRIVATE_KEY`.
 
