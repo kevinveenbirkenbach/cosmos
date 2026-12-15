@@ -8,7 +8,7 @@ import {PLANET_NAMES, planet, planetNamed} from "./astro/planets.js";
 export const LINE = {alpha: 0.4, width: 1, dash: [5, 4], below: [1, 3], dim: 0.4, mark: 1.4};
 export const DAY = {contrast: 3, fill: 0.55, outline: 1};
 export const SYMBOL = {font: "500 12px system-ui, sans-serif", gap: 6, height: 14};
-export const FIGURES = {line: [138, 160, 204], zodiac: [200, 152, 255], alpha: 0.35, ecliptic: 0.3, width: 0.8, label: 0.6, font: "italic 500 11px system-ui, sans-serif", height: 13};
+export const FIGURES = {line: [138, 160, 204], zodiac: [200, 152, 255], alpha: 0.55, ecliptic: 0.3, width: 1.2, label: 0.6, font: "italic 500 11px system-ui, sans-serif", height: 13};
 export const SPELLED = {Bootes: "Boötes"};
 
 export function glow(mag) {
