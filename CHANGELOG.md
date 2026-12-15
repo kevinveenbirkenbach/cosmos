@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.1] - 2026-12-15
+
+Fixed:
+
+- CI: auto-merge merges at once when a pull request is already mergeable
+- CI: removing the approval label can no longer be lost to a later label
+- CI: the label is checked again after approving, also when approving failed
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): auto-merge hardening
+
 ## [0.7.0] - 2026-12-15
 
 Added:
