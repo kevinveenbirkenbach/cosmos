@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.7.0] - 2026-12-15
+
+Added:
+
+- Sky: *planets* shows Mercury to Saturn, with a card in explore mode
+- Sky: *paths* draws the daily or long path of sun, moon, planets, stars
+- Sky: *daystars* keeps stars, planets and lines visible by day
+- Sky: *constellations* draws all 88 figures, the zodiac highlighted
+- Settings: *latitude* and *longitude* publish the sky's place, rounded
+- Embedding: *precision* sets how finely the place is published
+- Card: Wikimedia pictures from *thumb.wikimedia.org* show too
+
+Changed:
+
+- Sky: crowded star names step aside; figure lines are drawn stronger
+- Card: the credits line moved from the sky into the card
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): sky layers, place, card
+
 ## [0.6.4] - 2026-12-12
 
 Fixed:
