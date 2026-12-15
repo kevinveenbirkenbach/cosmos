@@ -2,10 +2,12 @@
 import {DATA} from "./upstream/data.js";
 import {element, icon} from "./dom.js";
 import {clamp} from "./astro/math.js";
+import {overlaps} from "./layers.js";
 
 export const RADIUS = {mouse: 16, pen: 16, touch: 24, keyboard: Infinity};
 export const TAP = 5;
 export const BRIGHT = 2.5;
+export const LABEL = {gap: 6, height: 15};
 export const PARALLAX = 0.010;
 export const LIGHT_YEAR_PARSEC = 3.26156;
 export const SPECTRAL = {O: "#9bb0ff", B: "#aabfff", A: "#cad7ff", F: "#f8f7ff", G: "#fff4ea", K: "#ffd2a1", M: "#ffcc6f"};
@@ -53,12 +55,24 @@ export function paintLabels(paint, points, names, {always, picked}) {
   paint.textAlign = "left";
   paint.fillStyle = "rgb(255 255 255 / 0.8)";
   const boxes = [];
-  for (const point of points) {
-    if (labelled(point, names, always, picked)) {
-      const [name, designation] = names[point.index];
-      const text = name ? name : designation;
-      paint.fillText(text, point.x + 6, point.y - 4);
-      boxes.push({x: point.x + 6, y: point.y - 16, width: paint.measureText(text).width, height: 15});
+  const shown = points
+    .filter((point) => labelled(point, names, always, picked))
+    .sort((a, b) => Number(b.index === picked) - Number(a.index === picked) || a.mag - b.mag);
+  for (const point of shown) {
+    const [name, designation] = names[point.index];
+    const text = name ? name : designation;
+    const width = paint.measureText(text).width;
+    const spots = [
+      {x: point.x + LABEL.gap, y: point.y - LABEL.height - 1},
+      {x: point.x + LABEL.gap, y: point.y + 2},
+      {x: point.x - LABEL.gap - width, y: point.y - LABEL.height - 1},
+      {x: point.x - LABEL.gap - width, y: point.y + 2},
+    ].map((spot) => ({...spot, width, height: LABEL.height}));
+    const open = spots.find((box) => !overlaps(box, boxes));
+    const free = open === undefined && point.index === picked ? spots[0] : open;
+    if (free) {
+      paint.fillText(text, free.x, free.y + LABEL.height - 3);
+      boxes.push(free);
     }
   }
   return boxes;

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {DATA} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
 import {NAMES} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/names.js";
 import * as card from "../ansible/roles/web-app-cst-cosmos/files/javascript/card.js";
+import {overlaps} from "../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
 import {prefsCookie, readPrefs} from "../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
 
 test("names.js holds one row per catalogue star, in its order", () => {
@@ -126,4 +127,31 @@ test("always names only named stars of magnitude 2.5 or brighter; a pick is alwa
   assert.equal(card.labelled(faint, names, true, null), false);
   assert.equal(card.labelled(bright, names, false, null), false);
   assert.equal(card.labelled(faint, names, false, 2), true);
+});
+
+function labels(points, names, options) {
+  const texts = [];
+  const paint = {measureText: (text) => ({width: text.length * 7}), fillText: (text, x, y) => texts.push({text, x, y})};
+  const boxes = card.paintLabels(paint, points, names, options);
+  return {texts, boxes};
+}
+
+test("crowded star names step aside instead of covering each other, the brightest keeps its place", () => {
+  const names = [["Mintaka", "δ Ori"], ["Alnilam", "ε Ori"], ["Alnitak", "ζ Ori"]];
+  const belt = [{index: 0, x: 430, y: 395, mag: 2.2}, {index: 1, x: 425, y: 402, mag: 1.7}, {index: 2, x: 418, y: 409, mag: 1.8}];
+  const {texts, boxes} = labels(belt, names, {always: true, picked: null});
+  assert.deepEqual(texts.map(({text}) => text).sort(), ["Alnilam", "Alnitak", "Mintaka"]);
+  boxes.forEach((box, at) => assert.ok(!overlaps(box, boxes.filter((_, other) => other !== at)), `${texts[at].text} overlaps another name`));
+  const alnilam = texts.find(({text}) => text === "Alnilam");
+  assert.ok(alnilam.x > belt[1].x && alnilam.y < belt[1].y, "the brightest name stays up and to the right");
+});
+
+test("a picked star is named even where every spot around it is taken", () => {
+  const names = [["Sirius", "α CMa"], ["Mirzam", "β CMa"]];
+  const stack = [{index: 0, x: 100, y: 100, mag: -1.5}, {index: 1, x: 100, y: 100, mag: 2.0}];
+  assert.deepEqual(labels(stack, names, {always: true, picked: null}).texts.map(({text}) => text), ["Sirius", "Mirzam"]);
+  const crowd = [0, 1, 2, 3, 4].map((index) => ({index, x: 100, y: 100, mag: index}));
+  const many = [["A", ""], ["B", ""], ["C", ""], ["D", ""], ["E", ""]];
+  assert.deepEqual(labels(crowd, many, {always: true, picked: 4}).texts.map(({text}) => text).slice(0, 1), ["E"]);
+  assert.ok(!labels(crowd, many, {always: true, picked: null}).texts.some(({text}) => text === "E"), "an unpicked fifth name finds no free spot and stays off");
 });
