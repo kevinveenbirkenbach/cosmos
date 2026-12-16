@@ -8,7 +8,7 @@ from tools.constellations import CULTURE_SHA256, CULTURE_URL, MAPPING, numbers
 from tools.data import STARS_SHA256, STARS_URL, fetch, point, points
 from tools.wikidata import bindings
 
-QUERY = pathlib.Path(__file__).with_name("hip.rq")
+QUERY = pathlib.Path(__file__).with_name("queries") / "hip.rq"
 V_BAND = "http://www.wikidata.org/entity/Q4892529"
 
 

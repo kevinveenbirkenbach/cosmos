@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {DATA} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
 import {NAMES} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/names.js";
-import * as card from "../ansible/roles/web-app-cst-cosmos/files/javascript/card.js";
+import * as card from "../ansible/roles/web-app-cst-cosmos/files/javascript/explore/card.js";
 import {overlaps} from "../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
 import {prefsCookie, readPrefs} from "../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
 

@@ -41,7 +41,7 @@ export class Panel {
         button("span", "Draw the long paths: the sun over a year, the moon over a month, the planets over 13 months", act.span)),
     ];
     this.node = element("div", {class: "panel", popover: "auto", role: "dialog", "aria-label": "Cosmos settings"},
-      element("header", {}, element("cosmos-globe", {size: "28", tabindex: "-1"}), element("strong", {}, "Cosmos"),
+      element("header", {}, element("cosmos-globe", {size: "28", action: "none"}), element("strong", {}, "Cosmos"),
         button("close", "Close the cosmos settings (Esc)", () => this.hide())),
       this.#note,
       row("Mode",

@@ -32,7 +32,7 @@ Other pages load the public build, which every origin may fetch, and place the e
 | Element | Attributes |
 | --- | --- |
 | `<cosmos-sky>` | `latitude`, `longitude` (pin the place), `time` (an ISO instant that freezes the sky), `mode` (`full`, `colors`, `off`; the user's choice wins), `hotkey`, `explore-hotkey` (replaces `alt+shift+x`), `horizon` (`on`, `off`; the user's choice wins), `labels` (`never`, `click`, `always`; the user's choice wins), `wiki` (`on`, `off`; the user's choice wins), `tiles` (base URL of a tile service, see Regional horizon), `skyline`, `map` (`on`, `off`; the user's choice wins), `precision` (`0.1`, `0.01`, `exact`, `no-gps`; see Menus), `cookie-domain`, `azimuth`, `altitude`, `fov` (steer the view in degrees; while `azimuth` is set they win over the default view and the phone), `sky-top`, `sky-bottom` (`#rrggbb`, both set: custom sky colors, stars and stage still follow the sun) |
-| `<cosmos-globe>` | `size` in px, at most 48; a menu icon that opens the settings |
+| `<cosmos-globe>` | `size` (CSS pixels from 8 to 512, default 32; `text`: 1em, follows the font size; `fill`: the inline size of its box), `action` (`settings`, `explore`, `event`, `none`), `label` (replaces the accessible name), `center` (`place`, `sun`), `latitude`, `longitude` (centre the globe on that place), `time` (an ISO instant that freezes the globe); see Globe |
 
 Inside a frame, such as an app opened in the dashboard, the sky runs `colors` only and draws nothing.
 
@@ -66,12 +66,30 @@ Cosmos checks on every `refresh()`, at the latest once a minute; an app that cle
 ## Menus
 
 - Any element with `data-cosmos-open` opens the settings on click.
-- `<cosmos-globe>` opens them on click, Enter or Space.
+- `<cosmos-globe>` opens them on click, Enter or Space while a sky is on the page (see Globe).
 - `window.cosmos.open()`, `close()`, `toggle()`, `refresh()`, `explore()`, `leave()`; `window.cosmos.settings` reads `{mode, orientation, horizon, labels, wiki, skyline, map, planets, paths, span, daystars, constellations, place, latitude, longitude, open, explore}` and takes `{mode, orientation, horizon, labels, wiki, skyline, map, planets, paths, span, daystars, constellations}`.
 - `place` names where the place of the sky comes from: `attribute`, `gps`, `timezone`, `default` or `none`. `latitude` and `longitude` are that place, rounded as `precision` sets; both are `null`, never `0, 0`, while the published place is unknown, so a reader falls back to its own default.
 - `precision` is a page or deployment setting, never a visitor choice in the panel or the cookie: `0.1` (default, about 11 km, for every source), `0.01` (about 1 km, as cosmos keeps a GPS place), `exact` (each source as precise as it comes: page coordinates exactly, GPS at 0.01°) or `no-gps` (a GPS place publishes the place cosmos would use without GPS, the timezone place, else the deployment default, while `place` stays `gps`; other places at 0.1°). Any other value reads as `0.1`. Cosmos sends the coordinates nowhere, they are only readable by the page's scripts. Already the default `0.1` gives every script of the page the visitor's GPS place to about 11 km; `no-gps` keeps it out of `window.cosmos.settings` and the event, yet the GPS place cosmos keeps at 0.01° in the `localStorage` key `cosmos-place` stays readable by every script of the same origin, whatever `precision` says. A finer value than `0.1` publishes a more precise place of the visitor to every script of the page, which the deployment that sets it answers for, and a script that sends the place to a server needs its own legal basis.
 - `cosmos:open`, `cosmos:close` and `cosmos:change` fire on `document` with the settings as `detail`. `cosmos:change` fires on a settings write, entering and leaving explore, a new stage, a located or forgotten GPS place, and a `latitude` or `longitude` change that moves the published coordinates to another cell.
 - A page opened with `#cosmos` shows the settings, with `#cosmos-explore` the explore mode.
+
+## Globe
+
+`<cosmos-globe>` draws the Earth as a ball seen from far away, north up, with its centre exactly in the middle of the disc. Day, the twilight bands of the sky's stages and night move across it in real time; a sun mark inside the rim points where the sun stands as seen from the centre, a smaller moon mark where the moon stands, a dot marks the point under the sun while it is on the visible half, and a ring marks the place in the middle (left out at 16 px and below). On load the globe turns once in 600 ms from the sun-following view to the place; under `prefers-reduced-motion: reduce` it starts there.
+
+- **Centre**: the element's own `latitude` and `longitude`, both set, win; else the place the sky publishes as `latitude` and `longitude` of `window.cosmos.settings`, with the same `precision`, followed on `cosmos:change`; without a sky the place of the browser's timezone. `center="sun"`, an unknown place (both coordinates `null`) and a hidden timezone without a sky show the sun-following view instead: latitude 20°, 50° east of the point under the sun, without the ring. `center` is a page setting, never a visitor choice.
+- **Size**: `size` takes CSS pixels from 8 to 512 (default 32), `text` (1em, sits on the text line like an icon) or `fill` (the inline size of its box); the custom property `--cosmos-globe-size` wins over the attribute. The canvas holds the rendered size times the device pixel ratio, at most 2, and at most 512 device pixels; beyond that CSS scales the picture. The globe writes no `style` attribute.
+- **Action**: `action` is `settings` (default, opens the panel), `explore` (enters explore mode), `event` (fires `cosmos:globe` on the element, bubbling and composed, with the sky's settings as `detail`, `null` without a sky, and does nothing else) or `none` (decorative); any other value reads as `settings`. `settings` and `explore` need a sky on the page and act as `none` without one. An interactive globe is a button (`role="button"`, `tabindex="0"`) whose `title` and accessible name are `label`, else `Cosmos settings (<hotkey>)`, `Explore the sky: look around in every direction (<explore hotkey>)` or `Cosmos`; Enter and Space act like a click. A decorative globe carries `aria-hidden="true"` and no role, tab stop or name, so it fits inside a page's own button: `<button data-cosmos-open><cosmos-globe size="text" action="none">🌍</cosmos-globe> Sky</button>`. A `role` or `tabindex` the page sets itself stays.
+- **Theming**: `--cosmos-globe-ring` (a colour, default `rgb(150 190 255 / 0.55)`) and `--cosmos-globe-ring-width` (a length, default `1px`) style the ring around the disc; the canvas is exposed as `::part(canvas)`.
+- **Fallback**: a child such as 🌍 shows until the module has loaded and stays in the DOM afterwards. A page that wants no layout shift reserves the box with a rule of its own that matches its `size`, for `text`:
+
+  ```css
+  cosmos-globe:not(:defined) { display: inline-block; inline-size: 1em; block-size: 1em; overflow: hidden; vertical-align: -0.125em; }
+  ```
+
+- **Globe only**: `js/globe.js`, published next to `cosmos.js`, registers `<cosmos-globe>` and nothing else: no sky, no cookie, no hotkey, no `window.cosmos`. A page may load both entries, in either order. A site that vendors only the globe copies the items of `modules.json` marked `"globe": true`, plus `LICENSE` and `NOTICE.md`.
+- **On demand**: two files load once each from the library's own origin, never before a page holds a globe. The first globe that renders loads the 360 x 180 city lights `upstream/lights.js` and paints without waiting for them; a globe whose canvas exceeds 96 device pixels also loads the 360 x 180 land mask `upstream/land.js`, which smaller globes never load.
+- **Privacy**: the globe never shows a place finer than the page already publishes, never asks for the position, never reads the stored GPS place and stores nothing.
 
 ## Explore
 

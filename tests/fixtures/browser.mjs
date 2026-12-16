@@ -1,4 +1,4 @@
-const LIBRARY = new URL("../ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs", import.meta.url).href;
+const LIBRARY = new URL("../../ansible/roles/web-app-cst-cosmos/files/javascript/", import.meta.url);
 let loads = 0;
 
 /**
@@ -88,6 +88,9 @@ export function browser({legacyPolyfill = false, predefined = false, config = {}
 
   const customElements = {
     define(name, ctor) {
+      if (registry.has(name)) {
+        throw new Error(`NotSupportedError: "${name}" has already been defined`);
+      }
       registry.set(name, {ctor, connected: ctor.prototype.connectedCallback});
     },
     get(name) {
@@ -151,6 +154,7 @@ export function browser({legacyPolyfill = false, predefined = false, config = {}
     geolocation: {getCurrentPosition: (success) => success({coords: gps})},
   } : {};
   Object.assign(globalThis, {HTMLElement, customElements, document, window, CSSStyleSheet, MutationObserver, location: {hash: "", protocol: "https:"}});
+  delete globalThis.cosmos;
   Object.defineProperty(globalThis, "localStorage", {value: {getItem: () => null, setItem() {}, removeItem() {}}, configurable: true, writable: true});
   Object.defineProperty(globalThis, "navigator", {value: located, configurable: true, writable: true});
   if (predefined) {
@@ -159,9 +163,32 @@ export function browser({legacyPolyfill = false, predefined = false, config = {}
   return {body, root, reported, events, create: document.createElement};
 }
 
-export async function load(page) {
+/**
+ * Args:
+ *   page: the stub browser of browser().
+ *   entries: the entry modules the page loads, in this order.
+ *
+ * Returns:
+ *   the page with library, the module of cosmos.mjs or null when the page loads only other entries.
+ */
+export async function loadEntries(page, entries) {
   loads += 1;
-  const library = await import(`${LIBRARY}?mount-${loads}`);
+  let library = null;
+  for (const entry of entries) {
+    const module = await import(`${new URL(entry, LIBRARY).href}?mount-${loads}`);
+    library = entry === "cosmos.mjs" ? module : library;
+  }
   await new Promise((settle) => setImmediate(settle));
   return {...page, library};
+}
+
+/**
+ * Args:
+ *   page: the stub browser of browser().
+ *
+ * Returns:
+ *   the page after loading cosmos.mjs, with library set to its module.
+ */
+export function load(page) {
+  return loadEntries(page, ["cosmos.mjs"]);
 }

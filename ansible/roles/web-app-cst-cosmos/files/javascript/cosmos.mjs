@@ -1,7 +1,7 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {julian, sidereal, horizontal, sun, moon, star, subsolar, hex, mix, css, luminance, contrast, skyAt, stage, starlight, textFor, tones, zonePlace, home, landAt, globePoint, daylight} from "./astro/astro.js";
 import {element, skyElement, transparent} from "./dom.js";
-import {CosmosGlobe} from "./globe.js";
+import {CosmosGlobe} from "./globe/element.js";
 import {parseHotkey, pressed, skyAttributes, typing, readPrefs, prefsCookie} from "./prefs.js";
 import {CosmosSky} from "./sky.js";
 import {pose, skyView, dragView, zoomView, lens, place} from "./view.js";
@@ -90,9 +90,11 @@ function wire() {
     }
   };
   window.addEventListener("hashchange", byHash);
-  customElements.define("cosmos-globe", CosmosGlobe);
   customElements.define("cosmos-sky", CosmosSky);
   mount();
+  if (!customElements.get("cosmos-globe")) {
+    customElements.define("cosmos-globe", CosmosGlobe);
+  }
   byHash();
 }
 

@@ -8,7 +8,7 @@ import urllib.request
 from tools.data import STARS_SHA256, STARS_URL, fetch, selection
 
 ENDPOINT = "https://query.wikidata.org/sparql"
-QUERY = pathlib.Path(__file__).with_name("wikidata.rq")
+QUERY = pathlib.Path(__file__).with_name("queries") / "wikidata.rq"
 AGENT = "cosmos-data/1.0 (star catalogue build tool)"
 ITEM = re.compile(r"/entity/(Q\d+)$")
 

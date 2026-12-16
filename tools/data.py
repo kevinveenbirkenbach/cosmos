@@ -24,6 +24,9 @@ MAGNITUDE_LIMIT = Decimal("4.5")
 PEAK_ONLY = {868, 5958}
 WIDTH = 180
 HEIGHT = 90
+FINE_WIDTH = 360
+FINE_HEIGHT = 180
+LIGHTS_GRID = pathlib.Path(__file__).with_name("lights") / "lights.json"
 DATA_LINE = re.compile(r"^export const DATA = .*;$", re.MULTILINE)
 
 
@@ -88,27 +91,36 @@ def rings(geometry):
         yield from polygon
 
 
-def land(collection):
+def land(collection, width, height):
     edges = [
         (x1, y1, x2, y2)
         for feature in collection["features"]
         for ring in rings(feature["geometry"])
         for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1])
     ]
-    mask = bytearray(WIDTH * HEIGHT // 8)
-    for row in range(HEIGHT):
-        lat = 89 - 2 * row
+    mask = bytearray(width * height // 8)
+    for row in range(height):
+        lat = 90 - (row + 0.5) * 180 / height
         crossings = [
             x1 + (lat - y1) * (x2 - x1) / (y2 - y1)
             for x1, y1, x2, y2 in edges
             if (y1 > lat) != (y2 > lat)
         ]
-        for column in range(WIDTH):
-            lon = -179 + 2 * column
+        for column in range(width):
+            lon = -180 + (column + 0.5) * 360 / width
             if sum(x > lon for x in crossings) % 2:
-                index = row * WIDTH + column
+                index = row * width + column
                 mask[index >> 3] |= 0x80 >> (index & 7)
     return bytes(mask)
+
+
+def land_module(header, mask):
+    cells = base64.b64encode(mask).decode("ascii")
+    return f'{header}\nexport const LAND = {{width: {FINE_WIDTH}, height: {FINE_HEIGHT}, depth: 1, cells: "{cells}"}};\n'
+
+
+def lights_module(header, grid):
+    return f'{header}\nexport const LIGHTS = {{width: {grid["width"]}, height: {grid["height"]}, depth: {grid["depth"]}, cells: "{grid["cells"]}"}};\n'
 
 
 def angle(text, degree_digits):
@@ -155,17 +167,18 @@ def zones(zoneinfo):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Rewrite the DATA line of data.js (stars, land and zones), names.js and constellations.js.")
+    parser = argparse.ArgumentParser(description="Rewrite the DATA line of data.js (stars, land and zones), names.js, constellations.js, land.js and lights.js.")
     parser.add_argument(
         "--zoneinfo",
         type=pathlib.Path,
         default=pathlib.Path("/usr/share/zoneinfo"),
         help="directory holding zone.tab, zone1970.tab and tzdata.zi",
     )
-    parser.add_argument("library", type=pathlib.Path, help="directory holding data.js, names.js and constellations.js")
+    parser.add_argument("library", type=pathlib.Path, help="directory holding data.js, names.js, constellations.js, land.js and lights.js")
     parser.add_argument("items", type=pathlib.Path, help="Wikidata items per HR number, tools/wikidata-hr.json")
     args = parser.parse_args()
-    mask = land(json.loads(fetch(LAND_URL, LAND_SHA256)))
+    shapes = json.loads(fetch(LAND_URL, LAND_SHA256))
+    mask = land(shapes, WIDTH, HEIGHT)
     catalogue = json.loads(fetch(STARS_URL, STARS_SHA256))
     selected = selection(catalogue)
     data = {
@@ -185,12 +198,18 @@ def main():
     culture = json.loads(fetch(CULTURE_URL, CULTURE_SHA256))
     lines = module(figures(culture, json.loads(MAPPING.read_text(encoding="utf-8")), points(catalogue)))
     (args.library / "constellations.js").write_text(f"{header}\n{lines}", encoding="utf-8")
+    fine = land(shapes, FINE_WIDTH, FINE_HEIGHT)
+    (args.library / "land.js").write_text(land_module(header, fine), encoding="utf-8")
+    grid = json.loads(LIGHTS_GRID.read_text(encoding="utf-8"))
+    (args.library / "lights.js").write_text(lights_module(header, grid), encoding="utf-8")
     fraction = int.from_bytes(mask).bit_count() / (WIDTH * HEIGHT)
+    fine_fraction = int.from_bytes(fine).bit_count() / (FINE_WIDTH * FINE_HEIGHT)
     named = sum(1 for row in table if row[0])
     print(
         f"{target}: {len(data['stars'])} stars, land fraction {fraction:.4f}, "
         f"{len(data['zones'])} zones, DATA line {len(line)} bytes; names.js: {named} IAU names; "
-        f"constellations.js: {len(culture['constellations'])} figures, {len(lines)} bytes"
+        f"constellations.js: {len(culture['constellations'])} figures, {len(lines)} bytes; "
+        f"land.js: land fraction {fine_fraction:.4f}; lights.js: {grid['width']} x {grid['height']} cells from {grid['sha256']}"
     )
 
 

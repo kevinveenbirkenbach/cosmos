@@ -236,3 +236,38 @@ export function globePoint(x, y, center) {
 export function daylight(point, light) {
   return sin(point.latitude) * sin(light.latitude) + cos(point.latitude) * cos(light.latitude) * cos(point.longitude - light.longitude);
 }
+
+export function globeSpot(point, center) {
+  const turned = point.longitude - center.longitude;
+  return {
+    x: cos(point.latitude) * sin(turned),
+    y: cos(center.latitude) * sin(point.latitude) - sin(center.latitude) * cos(point.latitude) * cos(turned),
+    visible: daylight(point, center) >= 0,
+  };
+}
+
+export function gridOf(text, width, height, depth) {
+  const bytes = Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+  const cells = new Uint8Array(width * height);
+  for (let index = 0; index < cells.length; index += 1) {
+    let value = 0;
+    for (let bit = index * depth; bit < (index + 1) * depth; bit += 1) {
+      value = (value << 1) | ((bytes[bit >> 3] >> (7 - (bit & 7))) & 1);
+    }
+    cells[index] = value;
+  }
+  return {width, height, depth, cells};
+}
+
+export function gridShare(latitude, longitude, grid) {
+  const {width, height, depth, cells} = grid;
+  const row = clamp((90 - latitude) / (180 / height) - 0.5, 0, height - 1);
+  const column = wrap(longitude + 180) / (360 / width) - 0.5;
+  const top = Math.floor(row);
+  const left = Math.floor(column);
+  const at = (y, x) => cells[Math.min(y, height - 1) * width + (((x % width) + width) % width)];
+  const across = column - left;
+  const upper = at(top, left) + (at(top, left + 1) - at(top, left)) * across;
+  const lower = at(top + 1, left) + (at(top + 1, left + 1) - at(top + 1, left)) * across;
+  return (upper + (lower - upper) * (row - top)) / ((1 << depth) - 1);
+}

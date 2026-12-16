@@ -4,6 +4,8 @@ import {readFileSync, readdirSync} from "node:fs";
 import {dirname, join, relative, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import * as cosmos from "../ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs";
+import {GLOBE_CSS} from "../ansible/roles/web-app-cst-cosmos/files/javascript/dom.js";
+import {at, near} from "./fixtures/measure.mjs";
 
 const DAY = 86400000;
 const SIDEREAL_RATE = 360.98564736629;
@@ -11,8 +13,6 @@ const BERLIN = [52.5, 13.4];
 const LIBRARY = new URL("../ansible/roles/web-app-cst-cosmos/files/javascript/", import.meta.url);
 const modules = readdirSync(LIBRARY, {recursive: true}).filter((name) => /\.m?js$/.test(name));
 const source = modules.map((name) => readFileSync(new URL(name, LIBRARY), "utf8")).join("\n");
-const at = (text) => Date.parse(text);
-const near = (actual, expected, delta, label) => assert.ok(Math.abs(actual - expected) <= delta, `${label}: ${actual} is not within ${delta} of ${expected}`);
 const angle = (actual, expected, delta, label) => near((((actual - expected + 540) % 360) + 360) % 360 - 180, 0, delta, label);
 const brightest = (ra, dec) => cosmos.DATA.stars.find(([sra, sdec]) => Math.abs(sra - ra) < 0.3 && Math.abs(sdec - dec) < 0.3);
 const culmination = (ra, longitude, from) => {
@@ -264,16 +264,56 @@ test("the import guard accepts relative paths inside the library and rejects a b
   assert.equal(importedFrom(join("astro", "astro.js"), "../../../outside.js"), null);
 });
 
-test("the role publishes every library module once, siblings under their own name, and exactly one entry", () => {
-  const published = JSON.parse(readFileSync(new URL("../ansible/roles/web-app-cst-cosmos/files/modules.json", import.meta.url), "utf8"));
+const published = JSON.parse(readFileSync(new URL("../ansible/roles/web-app-cst-cosmos/files/modules.json", import.meta.url), "utf8"));
+const closureOf = (entry) => {
+  const closure = new Set();
+  const visit = (name) => {
+    if (closure.has(name)) {
+      return;
+    }
+    closure.add(name);
+    for (const match of readFileSync(new URL(name, LIBRARY), "utf8").matchAll(IMPORT)) {
+      visit(importedFrom(name, match[1] ? match[1] : match[2]).split("\\").join("/"));
+    }
+  };
+  visit(entry);
+  return closure;
+};
+
+test("the role publishes every library module once, each .mjs as its .js entry, siblings under their own name, the first entry covering every other", () => {
   assert.deepEqual(published.map(({src}) => src).sort(), [...modules].sort());
   const entries = published.filter(({entry}) => entry === true);
-  assert.equal(entries.length, 1);
+  assert.deepEqual(entries.map(({src}) => src).sort(), modules.filter((name) => name.endsWith(".mjs")).sort());
   for (const {src, dest, entry} of published) {
-    if (!entry) {
-      assert.equal(dest, src, "a sibling import resolves only under its own name");
-    }
+    assert.equal(dest, entry ? src.replace(/\.mjs$/, ".js") : src, "a sibling import resolves only under its own name");
   }
+  const first = closureOf(entries[0].src);
+  for (const {src} of entries) {
+    assert.deepEqual([...closureOf(src)].filter((name) => name !== src && !first.has(name)), [], `the default entry loads everything ${src} loads`);
+  }
+});
+
+test("the modules marked globe are exactly the static and dynamic import closure of globe.mjs", () => {
+  const closure = closureOf("globe.mjs");
+  assert.ok(closure.has("upstream/land.js"), "the closure follows the dynamic import of the fine land mask");
+  assert.deepEqual(published.filter(({globe}) => globe === true).map(({src}) => src).sort(), [...closure].sort());
+  assert.deepEqual(published.filter(({globe}) => globe !== true && globe !== undefined), []);
+});
+
+test("the globe sources write only --cosmos-* properties, no style attribute, no WebGL, no markup and no stored place", () => {
+  const globeFiles = modules.filter((name) => name.split("\\").join("/").startsWith("globe/") || name === "globe.mjs");
+  assert.ok(globeFiles.length >= 4, globeFiles.join(", "));
+  const texts = [GLOBE_CSS, ...globeFiles.map((name) => readFileSync(new URL(name, LIBRARY), "utf8"))];
+  for (const text of texts) {
+    for (const [property] of text.matchAll(/--[a-z][\w-]*/gi)) {
+      assert.match(property, /^--cosmos-/);
+    }
+    assert.doesNotMatch(text, /webgl|innerHTML|setAttribute\("style"/i);
+  }
+  for (const name of globeFiles) {
+    assert.doesNotMatch(readFileSync(new URL(name, LIBRARY), "utf8"), /geolocation|localStorage|document\.cookie/, name);
+  }
+  assert.doesNotMatch(readFileSync(new URL("globe/element.js", LIBRARY), "utf8"), /prefs\.js/);
 });
 
 test("the standalone page carries its icon inline, so no browser asks the vhost for /favicon.ico", () => {

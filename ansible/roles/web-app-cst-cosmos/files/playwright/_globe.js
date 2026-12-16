@@ -1,0 +1,83 @@
+const { expect } = require("@playwright/test");
+const { requireDotenvValue } = require("./personas");
+const { resolveTimeout } = require("./timeouts");
+const { appBaseUrl, MOMENTS, servePage, attr } = require("./_cosmos");
+
+const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
+const FULL = `${appBaseUrl}${libraryPath}`;
+const ONLY = `${appBaseUrl}${libraryPath.replace(/cosmos\.js$/, "globe.js")}`;
+const NOON = MOMENTS.noon;
+
+let probes = 0;
+const probePath = () => {
+  probes += 1;
+  return `/cosmos-probe/globe-${probes}.html`;
+};
+const html = (scripts, body, { style = "", config = null, bare = false } = {}) =>
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Cosmos globe probe</title>${bare ? "" : '<link rel="icon" href="data:,">'}${style ? `<style>${style}</style>` : ""}${[scripts]
+    .flat()
+    .map((src) => `<script type="module" src="${src}"${config && src === FULL ? ` data-cosmos='${attr(config)}'` : ""}></script>`)
+    .join("")}</head><body>${body}</body></html>`;
+const probe = (page, scripts, body, options = {}) => servePage(page, probePath(), html(scripts, body, options), options.headers || {});
+const paints = (page, id) =>
+  page.evaluate((name) => {
+    const globe = document.getElementById(name);
+    if (!globe || typeof globe.paints !== "number") {
+      return 0;
+    }
+    return globe.paints;
+  }, id);
+const painted = (page, id) => expect.poll(() => paints(page, id), { timeout: resolveTimeout(30_000) }).toBeGreaterThan(0);
+const canvasWidth = (page, id) => page.evaluate((name) => document.getElementById(name).shadowRoot.querySelector("canvas").width, id);
+const centrePixel = (page, id) =>
+  page.evaluate((name) => {
+    const canvas = document.getElementById(name).shadowRoot.querySelector("canvas");
+    return Array.from(canvas.getContext("2d").getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data);
+  }, id);
+const meanAround = (page, id, x, y, reach) =>
+  page.evaluate(
+    ([name, px, py, pr]) => {
+      const canvas = document.getElementById(name).shadowRoot.querySelector("canvas");
+      const data = canvas.getContext("2d").getImageData(px - pr, py - pr, 2 * pr + 1, 2 * pr + 1).data;
+      let sum = 0;
+      for (let index = 0; index < data.length; index += 4) {
+        sum += data[index] + data[index + 1] + data[index + 2];
+      }
+      return sum / ((data.length / 4) * 3);
+    },
+    [id, x, y, reach]
+  );
+const lit = (page) => page.waitForResponse((response) => response.url().includes("/upstream/lights.js"));
+const dataUrl = (page, id) => page.evaluate((name) => document.getElementById(name).shadowRoot.querySelector("canvas").toDataURL(), id);
+const box = (page, selector) => page.locator(selector).boundingBox();
+const styledGlobes = (page) => page.evaluate(() => Array.from(document.querySelectorAll("cosmos-globe")).filter((node) => node.hasAttribute("style")).length);
+const libraryName = (url) => new URL(url).pathname.split("/js/").pop();
+const IMPORT = /^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\bimport\("([^"]+)"\)/gm;
+const importClosure = async (request, entry) => {
+  const seen = new Set();
+  const visit = async (url) => {
+    if (seen.has(libraryName(url))) {
+      return;
+    }
+    seen.add(libraryName(url));
+    const text = await (await request.get(url, { timeout: resolveTimeout(30_000) })).text();
+    for (const match of text.matchAll(IMPORT)) {
+      await visit(new URL(match[1] ? match[1] : match[2], url).href);
+    }
+  };
+  await visit(entry);
+  return seen;
+};
+const watchProblems = (page) => {
+  const problems = [];
+  page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
+  return problems;
+};
+const hide = (page, hidden) =>
+  page.evaluate((state) => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden ? "hidden" : "visible");
+const context = (browser, options = {}) => browser.newContext({ ignoreHTTPSErrors: true, reducedMotion: "reduce", ...options });
+
+module.exports = { FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context };

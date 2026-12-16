@@ -2,7 +2,7 @@ import {mock, test} from "node:test";
 import assert from "node:assert/strict";
 import {stage, sun} from "../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
 import {DATA} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
-import {browser, load} from "./browser.mjs";
+import {browser, load} from "./fixtures/browser.mjs";
 
 const MUNICH = {latitude: 48.1374, longitude: 11.5755};
 const BERLIN = {latitude: "52.5249", longitude: "13.4051"};

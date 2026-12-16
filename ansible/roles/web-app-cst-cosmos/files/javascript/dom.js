@@ -154,6 +154,7 @@ canvas { display: block; width: 100%; height: 100%; }
   backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 18px 48px rgb(0 0 0 / 35%); font: 14px/1.4 system-ui, sans-serif; }
 .panel::backdrop { background: transparent; }
 header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
+header cosmos-globe { --cosmos-globe-size: 28px; }
 header strong { font-size: 1rem; }
 header .close { margin-inline-start: auto; }
 .note { margin: 0 0 0.7rem; font-size: 0.85rem; opacity: 0.85; }
@@ -185,13 +186,25 @@ svg { inline-size: 1.15rem; block-size: 1.15rem; fill: none; stroke: currentColo
 `;
 
 export const GLOBE_CSS = `
-:host { display: inline-block; inline-size: var(--size); block-size: var(--size); border-radius: 50%; cursor: pointer; }
+:host { display: inline-block; position: relative; aspect-ratio: 1 / 1; border-radius: 50%; }
+:host::after { content: ""; position: absolute; inset: 0; border: var(--cosmos-globe-ring-width, 1px) solid var(--cosmos-globe-ring, rgb(150 190 255 / 0.55)); border-radius: 50%; pointer-events: none; }
+:host(:not([aria-hidden="true"])) { cursor: pointer; }
 :host(:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
-canvas { display: block; inline-size: 100%; block-size: 100%; }
+canvas { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; border-radius: 50%; }
 `;
 
 export const Base = "HTMLElement" in globalThis ? globalThis.HTMLElement : class {};
 
 export function skyElement() {
   return document.querySelector("cosmos-sky");
+}
+
+const skyWatchers = new Set();
+
+export function watchSky(listener) {
+  skyWatchers.add(listener);
+}
+
+export function skyChanged() {
+  skyWatchers.forEach((listener) => listener());
 }

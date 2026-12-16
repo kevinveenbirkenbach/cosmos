@@ -1,12 +1,12 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {describe, publicPlace, skyPlace, tones, zonePlace} from "./astro/astro.js";
-import {Base, SKY_CSS, clearDocument, element, emit, fadePage, icon, paintDocument, registerProps, sensorsGranted, sheet, surfacesCleared} from "./dom.js";
+import {Base, SKY_CSS, clearDocument, element, emit, fadePage, icon, paintDocument, registerProps, sensorsGranted, sheet, skyChanged, surfacesCleared} from "./dom.js";
 import {MINUTE, finite, keysLabel, signed, wrap} from "./astro/math.js";
 import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, layerPrefs, layerPressed, mergePrefs, prefsCookie, readPrefs, storedPlace, togglePaths} from "./prefs.js";
 import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js";
-import {Explorer} from "./explore.js";
+import {Explorer} from "./explore/explore.js";
 import {Panel} from "./panel.js";
-import {Credits, NAMES_CREDITS, Names, StarCard, language, nearest, paintLabels, reach} from "./card.js";
+import {Credits, NAMES_CREDITS, Names, StarCard, language, nearest, paintLabels, reach} from "./explore/card.js";
 import {Overlay, paintFigureNames, paintSymbols, planetFacts} from "./layers.js";
 
 export const WIKI_NOTE = "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA.";
@@ -124,6 +124,7 @@ export class CosmosSky extends Base {
     }
     this.#placePending = false;
     this.#askPermissionlessGps();
+    skyChanged();
   }
 
   disconnectedCallback() {
@@ -135,6 +136,7 @@ export class CosmosSky extends Base {
     document.removeEventListener("visibilitychange", this.#onVisibility);
     window.removeEventListener("resize", this.#onResize);
     this.#follow(false);
+    skyChanged();
     const remaining = document.querySelector("cosmos-sky");
     if (remaining instanceof CosmosSky) {
       remaining.refresh();
