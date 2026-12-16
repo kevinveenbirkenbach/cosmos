@@ -552,15 +552,15 @@ with a new operator decision.
 
 ### Licence and data
 
-- [ ] `NOTICE.md` holds the section `## City lights: NASA Black Marble`
+- [x] `NOTICE.md` holds the section `## City lights: NASA Black Marble`
   with the file URL, its SHA-256, its credit and NASA's licence terms
   quoted with their URL and the date of the check
   (`grep -n "City lights" NOTICE.md`).
 - [ ] `tools/lights.py` names the source only through `LIGHTS_URL` and
   `LIGHTS_SHA256` and downloads through `fetch()` of `tools/data.py`
   (`grep -n "LIGHTS_\|fetch(" tools/lights.py`).
-- [ ] `git ls-files` lists no `.jpg`, `.jpeg` or `.tif` file.
-- [ ] `tools/data.py` imports nothing outside the standard library and
+- [x] `git ls-files` lists no `.jpg`, `.jpeg` or `.tif` file.
+- [x] `tools/data.py` imports nothing outside the standard library and
   `tools/` (`grep -n "^import\|^from" tools/data.py`).
 - [ ] Two runs of the README's `python3 -m tools.data` command in a row
   leave `javascript/upstream/land.js` and `javascript/upstream/lights.js`
@@ -568,85 +568,85 @@ with a new operator decision.
 - [ ] After a run of the tool, `git diff main -- <js>/upstream/data.js`
   shows the same `land` string on both sides: the 180 x 90 mask is
   unchanged bit for bit.
-- [ ] `LAND.cells` decodes to 8100 bytes and `LIGHTS.cells` to 16200
+- [x] `LAND.cells` decodes to 8100 bytes and `LIGHTS.cells` to 16200
   bytes (unit test).
-- [ ] The land fraction of the 360 x 180 mask lies within 0.02 of the
+- [x] The land fraction of the 360 x 180 mask lies within 0.02 of the
   land fraction of `DATA.land`, and `gridShare` on it gives 1 at 52.5° N
   13.5° E and 25.5° S 135.5° E and 0 at 0.5° N 30.5° W and 30.5° N
   150.5° W (unit test).
-- [ ] The lights cell of Tokyo (35.5° N 139.5° E) holds level 2 or 3, the
+- [x] The lights cell of Tokyo (35.5° N 139.5° E) holds level 2 or 3, the
   cell at 40.5° S 120.5° W holds 0, and at most 20 % of all cells are
   above 0 (unit test).
 
 ### Centre and projection
 
-- [ ] For 1000 points with x² + y² ≤ 0.98 and five centres (52.5/13.4,
+- [x] For 1000 points with x² + y² ≤ 0.98 and five centres (52.5/13.4,
   -0.2/-78.5, 69.6/18.9, -18.1/178.4, -77.8/166.7),
   `globeSpot(globePoint(x, y, c), c)` returns x and y within 1e-9 (unit
   test).
-- [ ] For each of those five places as the centre and an edge of 16, 32,
+- [x] For each of those five places as the centre and an edge of 16, 32,
   96 and 512 device pixels, `globeSpot(place, place)` is 0, 0 within
   1e-12, and each of the four table pixels around the canvas centre lies
   `asin(√2 / edge)` from the place within 1e-6 rad: the place is at the
   canvas centre within half a device pixel in both axes (unit test).
-- [ ] `globeCentre` returns, in this order of precedence: the sun view
+- [x] `globeCentre` returns, in this order of precedence: the sun view
   for `center="sun"`; the element's own `latitude` and `longitude` when
   both are numbers; the sky's published coordinates; the sun view when a
   sky publishes `null`; without a sky the timezone place; without a sky
   and with the timezone `Etc/UTC` the sun view (unit test, one row per
   case).
-- [ ] `sunView(ms)` is latitude 20 and `subsolar(ms).longitude + 50` for
+- [x] `sunView(ms)` is latitude 20 and `subsolar(ms).longitude + 50` for
   `2024-06-20T20:51:00Z` and `2024-11-03T12:00:00Z` (unit test).
-- [ ] With a sky at `latitude="52.5200"` `longitude="13.4050"` and a 128
+- [x] With a sky at `latitude="52.5200"` `longitude="13.4050"` and a 128
   px globe at `time="2026-06-21T11:10:00Z"`, the pixel at the canvas
   centre has a green channel of at least 100 (day land); after the sky
   moves to `latitude="0"` `longitude="-150"` the globe's `paints` has
   grown and that pixel's green channel is at most 40 (night sea)
   (Playwright).
-- [ ] With `precision="no-gps"`, a stubbed GPS position of 0, -150 and
+- [x] With `precision="no-gps"`, a stubbed GPS position of 0, -150 and
   the timezone `Europe/Berlin`, that centre pixel at the same `time` is
   day land; with `precision="0.1"` it is night sea (Playwright).
-- [ ] With the timezone `Etc/UTC`, no `data-cosmos` default and no
+- [x] With the timezone `Etc/UTC`, no `data-cosmos` default and no
   coordinates, the canvas `toDataURL()` of a globe equals that of a
   `center="sun"` globe of the same size and `time` (Playwright).
-- [ ] On a page with only `js/globe.js`, a globe with `latitude="0"`
+- [x] On a page with only `js/globe.js`, a globe with `latitude="0"`
   `longitude="-150"` shows night sea at its centre at
   `2026-06-21T11:10:00Z`, and one without coordinates under the timezone
   `Europe/Berlin` shows day land (Playwright).
 
 ### Light, twilight and marks
 
-- [ ] For the centre latitude 0 and longitude `subsolar(ms).longitude +
+- [x] For the centre latitude 0 and longitude `subsolar(ms).longitude +
   90`, at `2024-03-20T03:06:00Z` and at `2024-06-20T20:51:00Z`, and for
   an edge of 32, 128 and 512, the table pixel left of the canvas centre
   in the row below it has a positive dot product with the sun direction
   and the pixel right of it a negative one: the terminator passes the
   canvas centre within half a device pixel (unit test).
-- [ ] For every pixel of a 128 px table at `2026-06-21T11:10:00Z` over
+- [x] For every pixel of a 128 px table at `2026-06-21T11:10:00Z` over
   Berlin whose sun altitude is more than 1° from 0°, the sign of the dot
   product equals the sign of `daylight(globePoint(pixel), subsolar(ms))`
   (unit test).
-- [ ] `globeShare` gives the same value for sun altitudes of -1° and
+- [x] `globeShare` gives the same value for sun altitudes of -1° and
   -5°, of -7° and -11°, of -13° and -17°, another value in each of those
   bands, 1 at +1° and at +10°, 0 at -19° and at -60°, and never rises as
   the altitude falls (unit test).
-- [ ] `grep -n "STAGES" <js>/globe/model.js` shows the import of
+- [x] `grep -n "STAGES" <js>/globe/model.js` shows the import of
   `STAGES` from `astro/astro.js` and its use for the band limits; the
   file holds no second list of twilight limits.
-- [ ] `globeMarks` puts the sun mark at `sun(ms, lat, lon).az` and the
+- [x] `globeMarks` puts the sun mark at `sun(ms, lat, lon).az` and the
   moon mark at `moon(ms, lat, lon).az` within 1e-9°, clockwise from
   north, for Berlin at three instants (unit test).
-- [ ] The sub-solar dot is present exactly when
+- [x] The sub-solar dot is present exactly when
   `globeSpot(subsolar(ms), center).visible` is true, and while present
   its direction from the disc centre differs from the sun mark's by at
   most 0.5° (unit test over Berlin at three instants, one at night).
-- [ ] The recorded paint log of `paintMarks` holds an arc centred on the
+- [x] The recorded paint log of `paintMarks` holds an arc centred on the
   canvas centre for a place-view globe of 32 px and of 17 px, and none
   for 16 px, for 8 px or for the sun view (unit test with the recorder
   of `tests/fixtures/canvas.mjs`).
-- [ ] With a fixed `time`, two `toDataURL()` reads of a settled 128 px
+- [x] With a fixed `time`, two `toDataURL()` reads of a settled 128 px
   globe 2 s apart are equal: nothing pulses (Playwright).
-- [ ] On the canvas of a 128 px globe at `latitude="0"`
+- [x] On the canvas of a 128 px globe at `latitude="0"`
   `longitude="-140"` and `time="2024-03-20T04:00:00Z"`, the mean of the
   colour channels over the 9 x 9 pixels around the point 32, 64 (day
   sea) is at least twice that around 96, 64 (night sea): the terminator
@@ -654,195 +654,195 @@ with a new operator decision.
 
 ### Motion and repaint
 
-- [ ] `turn(from, to, 0)` is `from`, `turn(from, to, 1)` is `to`, and
+- [x] `turn(from, to, 0)` is `from`, `turn(from, to, 1)` is `to`, and
   `turn(from, to, 0.5)` lies on the great circle at the same angular
   distance from both, within 1e-6°, for Berlin to Sydney and for two
   points across the date line (unit test).
-- [ ] With the clock installed, a 32 px place-view globe counts at least
+- [x] With the clock installed, a 32 px place-view globe counts at least
   10 `paints` after `page.clock.runFor(1000)`; under
   `prefers-reduced-motion: reduce` it counts at most 2 (Playwright).
-- [ ] `repaintDelay` is 859437 for an edge of 32, 214859 for 128 and
+- [x] `repaintDelay` is 859437 for an edge of 32, 214859 for 128 and
   60000 for 512, each within 1 ms (unit test).
-- [ ] Once a 128 px globe has settled (reduced motion, both on-demand
+- [x] Once a 128 px globe has settled (reduced motion, both on-demand
   files loaded, one more second of clock time), 213 s of clock time add
   no paint and the next 3 s add exactly one (Playwright clock).
-- [ ] While `document.visibilityState` is `hidden`, 30 min of clock time
+- [x] While `document.visibilityState` is `hidden`, 30 min of clock time
   add no paint; the return to `visible` adds exactly one (Playwright).
-- [ ] On a page with only `js/globe.js` and three globes, exactly one
+- [x] On a page with only `js/globe.js` and three globes, exactly one
   timeout is pending after their first paints (Playwright init script
   that counts `setTimeout` and `clearTimeout`).
-- [ ] One repaint of three globes with the same centre calls
+- [x] One repaint of three globes with the same centre calls
   `putImageData` once and `drawImage` three times; with two centres
   among them `putImageData` twice (Playwright init script that counts
   both).
 
 ### Size
 
-- [ ] `globeSize` maps `"200"` to `200px`, `"600"` to `512px`, `"4"` to
+- [x] `globeSize` maps `"200"` to `200px`, `"600"` to `512px`, `"4"` to
   `8px`, `"47.6"` to `48px`, `"text"` to `1em`, `"fill"` to `100%`, and
   `null`, `"0"` and `"x"` to `32px` (unit test).
-- [ ] The rendered box is 200 x 200 for `size="200"`, 512 x 512 for
+- [x] The rendered box is 200 x 200 for `size="200"`, 512 x 512 for
   `size="600"`, 8 x 8 for `size="4"`, 32 x 32 without `size` and 48 x 48
   for `size="48"` (Playwright).
-- [ ] `size="text"` inside an element with `font-size: 20px` renders 20
+- [x] `size="text"` inside an element with `font-size: 20px` renders 20
   x 20, and 40 x 40 after the font size becomes 40 px (Playwright).
-- [ ] `size="fill"` inside a 300 px wide block renders 300 x 300
+- [x] `size="fill"` inside a 300 px wide block renders 300 x 300
   (Playwright).
-- [ ] With `--cosmos-globe-size: 64px` on an ancestor, `size="200"`
+- [x] With `--cosmos-globe-size: 64px` on an ancestor, `size="200"`
   renders 64 x 64 (Playwright).
-- [ ] At device scale factor 2 the canvas `width` is 512 for
+- [x] At device scale factor 2 the canvas `width` is 512 for
   `size="512"` and 96 for `size="48"`; at device scale factor 3 it is 64
   for `size="32"`; with `--cosmos-globe-size: 800px` the box is 800 x 800
   and the canvas `width` 512 (Playwright).
-- [ ] No `<cosmos-globe>` of the test pages carries a `style` attribute
+- [x] No `<cosmos-globe>` of the test pages carries a `style` attribute
   after its first paint (Playwright).
-- [ ] At device scale factor 2 a page whose only globe has `size="48"`
+- [x] At device scale factor 2 a page whose only globe has `size="48"`
   requests no `upstream/land.js`, and a page whose only globe has
   `size="128"` requests it exactly once (Playwright request log).
-- [ ] `grep -rn "at most 48" docs/embedding.md
+- [x] `grep -rn "at most 48" docs/embedding.md
   ansible/roles/web-app-cst-cosmos/files/playwright` finds nothing.
 
 ### City lights
 
-- [ ] A page with the full library, no `<cosmos-globe>` and the panel
+- [x] A page with the full library, no `<cosmos-globe>` and the panel
   closed requests no `upstream/lights.js`; a page with one globe
   requests it exactly once (Playwright request log).
-- [ ] The mean of the colour channels over the central 3 x 3 pixels of a
+- [x] The mean of the colour channels over the central 3 x 3 pixels of a
   128 px globe centred on 35.5/139.5 at `time="2026-12-21T15:00:00Z"`
   exceeds that of one centred on -40.5/-120.5 at
   `time="2026-12-21T09:00:00Z"` by at least 15 of 255, both at night
   (Playwright).
-- [ ] `shade` gives the same pixel for a light share of 0 and of 1 when
+- [x] `shade` gives the same pixel for a light share of 0 and of 1 when
   the share of day colour is 1 (unit test).
-- [ ] For an edge of 32 the light share of a table pixel is the mean of
+- [x] For an edge of 32 the light share of a table pixel is the mean of
   the 4 x 4 lights cells around it, for 64 of 2 x 2, and for 96 it
   equals `gridShare` (unit test on one pixel each).
-- [ ] The first paint of a globe happens while the request for
+- [x] The first paint of a globe happens while the request for
   `upstream/lights.js` is still held back (Playwright route that delays
   it).
 
 ### Action and accessibility
 
-- [ ] `globeAction` returns `settings` for no value, for `settings` and
+- [x] `globeAction` returns `settings` for no value, for `settings` and
   for an unknown value with a sky, `explore` and `event` for those
   values, `none` for `none`, and without a sky `none` for everything but
   `event` (unit test, one row per case).
-- [ ] With a sky, a globe without `action` has `role="button"`,
+- [x] With a sky, a globe without `action` has `role="button"`,
   `tabindex="0"` and `title` and `aria-label` equal to
   `Cosmos settings (Alt+Shift+C)`; a click, Enter and Space each open
   the panel (Playwright).
-- [ ] `action="explore"` sets `window.cosmos.settings.explore` to `true`
+- [x] `action="explore"` sets `window.cosmos.settings.explore` to `true`
   on a click, and its `aria-label` ends with `(Alt+Shift+X)`
   (Playwright).
-- [ ] `action="event"` fires exactly one `cosmos:globe` per click, seen
+- [x] `action="event"` fires exactly one `cosmos:globe` per click, seen
   by a listener on `document` although the globe sits in another
   element's shadow root, with the globe as the first item of
   `composedPath()` and a `detail` deep-equal to
   `window.cosmos.settings`; the panel stays closed (Playwright).
-- [ ] `action="none"` has no `role`, `tabindex`, `title` or
+- [x] `action="none"` has no `role`, `tabindex`, `title` or
   `aria-label`, has `aria-hidden="true"`, is skipped by Tab, and a click
   leaves the panel closed (Playwright).
-- [ ] On a page with only `js/globe.js`, a globe without `action` and
+- [x] On a page with only `js/globe.js`, a globe without `action` and
   one with `action="settings"` both look like `action="none"`, and one
   with `action="event"` fires `cosmos:globe` with `detail` `null`
   (Playwright).
-- [ ] With the cookie `cosmos=mode=off`, a globe gets `role="button"`
+- [x] With the cookie `cosmos=mode=off`, a globe gets `role="button"`
   after the body is replaced and the sky is mounted again, and loses it
   after the sky is removed (Playwright).
-- [ ] `label="Himmel"` makes `title` and `aria-label` `Himmel`
+- [x] `label="Himmel"` makes `title` and `aria-label` `Himmel`
   (Playwright).
-- [ ] `<cosmos-globe role="img" tabindex="-1">` keeps both values after
+- [x] `<cosmos-globe role="img" tabindex="-1">` keeps both values after
   upgrade and after a sky left and returned (Playwright).
-- [ ] The panel's globe has `action="none"` and `aria-hidden="true"` and
+- [x] The panel's globe has `action="none"` and `aria-hidden="true"` and
   measures 28 x 28 while `:root` sets `--cosmos-globe-size: 64px`
   (Playwright).
-- [ ] `<button data-cosmos-open><cosmos-globe action="none"></cosmos-globe>
+- [x] `<button data-cosmos-open><cosmos-globe action="none"></cosmos-globe>
   Sky</button>` opens the panel on a click on the globe and exposes one
   button named `Sky` in the accessibility tree (Playwright).
 
 ### Theming and fallback
 
-- [ ] `getComputedStyle(globe, "::after")` reports a border of
+- [x] `getComputedStyle(globe, "::after")` reports a border of
   `rgba(150, 190, 255, 0.55)` and 1 px by default, and of
   `rgb(255, 0, 0)` and 3 px once an ancestor sets
   `--cosmos-globe-ring: rgb(255 0 0)` and `--cosmos-globe-ring-width:
   3px`, without a new paint (Playwright).
-- [ ] The page rule `cosmos-globe::part(canvas) { opacity: 0.5; }` gives
+- [x] The page rule `cosmos-globe::part(canvas) { opacity: 0.5; }` gives
   the canvas a computed opacity of 0.5 (Playwright).
-- [ ] While the module request is held back,
+- [x] While the module request is held back,
   `<cosmos-globe size="text">🌍</cosmos-globe>` shows the emoji
   (`innerText` is `🌍`); after the upgrade its `textContent` still is
   `🌍` (Playwright).
-- [ ] With the reserving rule of `docs/embedding.md` on the page, the
+- [x] With the reserving rule of `docs/embedding.md` on the page, the
   bounding boxes of that globe and of its next sibling are equal before
   and after the upgrade to 0.01 px, and no `layout-shift` entry is
   recorded (Playwright).
-- [ ] No custom property outside `--cosmos-*` appears in `GLOBE_CSS` or
+- [x] No custom property outside `--cosmos-*` appears in `GLOBE_CSS` or
   in a file under `javascript/globe/`, and none of them contains
   `webgl`, `innerHTML` or `setAttribute("style"` (unit test over the
   sources).
-- [ ] A page under `default-src 'self'; script-src 'self'; style-src
+- [x] A page under `default-src 'self'; script-src 'self'; style-src
   'self'` with a sky and two globes reports no CSP violation
   (Playwright).
 
 ### Globe-only module
 
-- [ ] `js/globe.js` answers 200 with a JavaScript MIME type and
+- [x] `js/globe.js` answers 200 with a JavaScript MIME type and
   `Access-Control-Allow-Origin: *` on the standalone page's host
   (Playwright request).
-- [ ] After a page loaded only `js/globe.js`,
+- [x] After a page loaded only `js/globe.js`,
   `customElements.get("cosmos-globe")` is defined,
   `customElements.get("cosmos-sky")` and `window.cosmos` are undefined,
   `document.cookie` is empty and no `cosmos-sky` element exists
   (Playwright).
-- [ ] Every request of that page for a file under `js/` is a `dest` of a
+- [x] Every request of that page for a file under `js/` is a `dest` of a
   `modules.json` item with `"globe": true` (Playwright request log).
-- [ ] The set of `modules.json` items with `"globe": true` equals the
+- [x] The set of `modules.json` items with `"globe": true` equals the
   static and dynamic import closure of `globe.mjs` computed from the
   sources (unit test).
-- [ ] `upstream/constellations.js`, `upstream/names.js`,
+- [x] `upstream/constellations.js`, `upstream/names.js`,
   `upstream/horizon.js`, `sky.js`, `panel.js`, `prefs.js`, `view.js`,
   `layers.js`, `card.js`, `explore.js` and `cosmos.mjs` carry no
   `"globe": true` (unit test).
-- [ ] `modules.json` has exactly the entries `cosmos.mjs`, first, with
+- [x] `modules.json` has exactly the entries `cosmos.mjs`, first, with
   `dest` `cosmos.js`, and `globe.mjs` with `dest` `globe.js`; every other
   item has `dest` equal to `src` (unit test).
-- [ ] A page that loads `js/globe.js` and then `js/cosmos.js`, and a
+- [x] A page that loads `js/globe.js` and then `js/cosmos.js`, and a
   page that loads them the other way round, both end with `cosmos-sky`
   and `cosmos-globe` defined and no page error (Playwright).
-- [ ] With init-script spies, the globe-only page with three globes
+- [x] With init-script spies, the globe-only page with three globes
   makes no call of `navigator.geolocation`, of `localStorage.getItem` or
   of `localStorage.setItem` (Playwright).
-- [ ] `git diff --stat main -- ansible/roles/web-app-cst-cosmos/vars
+- [x] `git diff --stat main -- ansible/roles/web-app-cst-cosmos/vars
   ansible/roles/web-app-cst-cosmos/tasks
   ansible/roles/web-app-cst-cosmos/templates tests/e2e` is empty.
 
 ### Privacy and traffic
 
-- [ ] The keys of `window.cosmos.settings` are the same before and after
+- [x] The keys of `window.cosmos.settings` are the same before and after
   this requirement (Playwright against the list in
   `docs/embedding.md`).
-- [ ] A page with a sky and two globes writes no cookie and no storage
+- [x] A page with a sky and two globes writes no cookie and no storage
   entry beyond those of the release before (Playwright storage log).
-- [ ] With the full library, a globe on the page and the panel closed,
+- [x] With the full library, a globe on the page and the panel closed,
   the only requests beyond the release before are `upstream/lights.js`
   and, above 96 device pixels, `upstream/land.js`, both same-origin
   (Playwright request log).
-- [ ] `grep -n "geolocation\|localStorage\|document.cookie"
+- [x] `grep -n "geolocation\|localStorage\|document.cookie"
   <js>/globe.mjs <js>/globe/*.js` finds nothing.
 
 ### Amended documents
 
-- [ ] `docs/requirements/001-cosmos.md` holds the criterion and the
+- [x] `docs/requirements/001-cosmos.md` holds the criterion and the
   sentences of work order step 12 word for word
   (`grep -n "008" docs/requirements/001-cosmos.md`).
-- [ ] The Elements table of `docs/embedding.md` lists `size`, `action`,
+- [x] The Elements table of `docs/embedding.md` lists `size`, `action`,
   `label`, `center`, `latitude`, `longitude` and `time` for
   `<cosmos-globe>`, and a section `## Globe` names `cosmos:globe`,
   `--cosmos-globe-size`, `--cosmos-globe-ring`,
   `--cosmos-globe-ring-width`, `::part(canvas)`, `js/globe.js` and the
   `"globe": true` vendoring rule (`grep -n` for each name).
-- [ ] The Land mask section of `NOTICE.md` names `upstream/land.js` and
+- [x] The Land mask section of `NOTICE.md` names `upstream/land.js` and
   its 360 x 180 cells (`grep -n "360 x 180" NOTICE.md`).
 - [ ] `README.md` names `globe.mjs` and `python3 -m tools.lights
   tools/lights.json` (`grep -n "globe.mjs\|tools.lights" README.md`).
