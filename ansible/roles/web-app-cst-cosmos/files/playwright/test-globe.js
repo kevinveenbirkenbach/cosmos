@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { MOMENTS } = require("./_cosmos");
-const { FULL, ONLY, NOON, probe, paints, painted, canvasWidth, centrePixel, meanAround, dataUrl, box, stubGps, hide, context } = require("./_globe");
+const { MOMENTS, panelOpen } = require("./_cosmos");
+const { FULL, ONLY, NOON, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, stubGps, hide, context } = require("./_globe");
 
 test.describe("globe", () => {
   test.describe("centre and projection", () => {
@@ -63,8 +63,10 @@ test.describe("globe", () => {
     test("a settled globe with a fixed time does not pulse", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       const land = page.waitForResponse((response) => response.url().includes("/upstream/land.js"));
+      const lights = lit(page);
       await probe(page, ONLY, `<cosmos-globe id="g" size="128" latitude="52.5" longitude="13.4" time="${NOON}"></cosmos-globe>`);
       await land;
+      await lights;
       await painted(page, "g");
       await page.waitForTimeout(resolveTimeout(500));
       const first = await dataUrl(page, "g");
@@ -76,8 +78,8 @@ test.describe("globe", () => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await probe(page, ONLY, `<cosmos-globe id="g" size="128" latitude="0" longitude="-140" time="2024-03-20T04:00:00Z"></cosmos-globe>`);
       await painted(page, "g");
-      const daySea = await meanAround(page, "g", 32, 64);
-      const nightSea = await meanAround(page, "g", 96, 64);
+      const daySea = await meanAround(page, "g", 32, 64, 4);
+      const nightSea = await meanAround(page, "g", 96, 64, 4);
       expect(daySea).toBeGreaterThanOrEqual(2 * nightSea);
     });
   });
@@ -101,8 +103,10 @@ test.describe("globe", () => {
       const page = await own.newPage();
       await page.clock.install({ time: new Date(NOON) });
       const land = page.waitForResponse((response) => response.url().includes("/upstream/land.js"));
+      const lights = lit(page);
       await probe(page, ONLY, `<cosmos-globe id="g" size="128" latitude="52.5" longitude="13.4"></cosmos-globe>`);
       await land;
+      await lights;
       await painted(page, "g");
       await page.clock.runFor(1000);
       const settled = await paints(page, "g");
@@ -117,7 +121,9 @@ test.describe("globe", () => {
       const own = await context(browser);
       const page = await own.newPage();
       await page.clock.install({ time: new Date(NOON) });
+      const lights = lit(page);
       await probe(page, ONLY, `<cosmos-globe id="g" size="32" latitude="52.5" longitude="13.4"></cosmos-globe>`);
+      await lights;
       await painted(page, "g");
       await hide(page, true);
       const before = await paints(page, "g");
@@ -172,7 +178,9 @@ test.describe("globe", () => {
             return draw.apply(this, args);
           };
         });
+        const lights = lit(page);
         await probe(page, ONLY, centres.map((latitude, index) => `<cosmos-globe id="g${index}" size="${32 + 16 * index}" latitude="${latitude}" longitude="13.4" time="${NOON}"></cosmos-globe>`).join(""));
+        await lights;
         await Promise.all(centres.map((_, index) => painted(page, `g${index}`)));
         await page.evaluate(() => (window.__calls = { put: 0, draw: 0 }));
         await hide(page, true);
@@ -251,13 +259,64 @@ test.describe("globe", () => {
     });
   });
 
+  test.describe("city lights", () => {
+    test("the city lights load once with a globe and not at all without one", async ({ browser }) => {
+      for (const [label, body, count] of [["no globe", "", 0], ["one globe", `<cosmos-globe id="g" size="32"></cosmos-globe>`, 1]]) {
+        const own = await context(browser);
+        const page = await own.newPage();
+        const requests = [];
+        page.on("request", (request) => requests.push(request.url()));
+        await probe(page, FULL, body, { config: {} });
+        await expect.poll(() => page.evaluate(() => Boolean(customElements.get("cosmos-sky") && customElements.get("cosmos-globe")))).toBe(true);
+        if (count) {
+          await painted(page, "g");
+        }
+        await page.waitForTimeout(resolveTimeout(1000));
+        expect(await panelOpen(page), "the panel stays closed").toBe(false);
+        expect(requests.filter((url) => url.includes("/upstream/lights.js")), label).toHaveLength(count);
+        await own.close();
+      }
+    });
+
+    test("Tokyo by night outshines the South Pacific by night", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const centre = async (latitude, longitude, time) => {
+        await probe(page, ONLY, `<cosmos-globe id="g" size="128" latitude="${latitude}" longitude="${longitude}" time="${time}"></cosmos-globe>`);
+        await painted(page, "g");
+        return meanAround(page, "g", 64, 64, 1);
+      };
+      const ocean = await centre("-40.5", "-120.5", "2026-12-21T09:00:00Z");
+      await centre("35.5", "139.5", "2026-12-21T15:00:00Z");
+      await expect.poll(() => meanAround(page, "g", 64, 64, 1), { message: `South Pacific ${ocean}` }).toBeGreaterThanOrEqual(ocean + 15);
+    });
+
+    test("the first paint does not wait for the city lights", async ({ page }) => {
+      let release = null;
+      let asked = false;
+      const held = new Promise((resolve) => (release = resolve));
+      await page.route("**/upstream/lights.js", async (route) => {
+        asked = true;
+        await held;
+        await route.continue();
+      });
+      await probe(page, ONLY, `<cosmos-globe id="g" size="64" latitude="35.5" longitude="139.5" time="2026-12-21T15:00:00Z"></cosmos-globe>`);
+      await expect.poll(() => asked).toBe(true);
+      await painted(page, "g");
+      const before = await paints(page, "g");
+      release();
+      await expect.poll(() => paints(page, "g")).toBeGreaterThan(before);
+    });
+  });
+
   test("screenshots of the globe at 32, 128 and 512 px by day and night, with a place and without, and in a menu", async ({ browser }, testInfo) => {
     const own = await context(browser, { timezoneId: "Etc/UTC" });
     const page = await own.newPage();
     for (const size of [32, 128, 512]) {
       for (const moment of ["noon", "night"]) {
         for (const [centre, where] of [["berlin", ' latitude="52.5" longitude="13.4"'], ["sun", ""]]) {
+          const lights = lit(page);
           await probe(page, ONLY, `<cosmos-globe id="g" size="${size}" time="${MOMENTS[moment]}"${where}></cosmos-globe>`);
+          await lights;
           await painted(page, "g");
           await page.waitForTimeout(resolveTimeout(300));
           await page.locator("#g").screenshot({ path: testInfo.outputPath(`globe-${size}-${moment}-${centre}.png`) });

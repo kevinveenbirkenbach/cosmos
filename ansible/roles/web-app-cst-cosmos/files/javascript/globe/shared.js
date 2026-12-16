@@ -19,6 +19,8 @@ let frame = 0;
 let coarse = null;
 let fine = null;
 let fineLoad = null;
+let lights = null;
+let lightsLoad = null;
 
 function still() {
   return Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
@@ -80,6 +82,15 @@ function landFor(edge) {
   return fine === null ? coarse : fine;
 }
 
+function loadLights() {
+  if (!lightsLoad) {
+    lightsLoad = import("../upstream/lights.js").then(({LIGHTS}) => {
+      lights = gridOf(LIGHTS.cells, LIGHTS.width, LIGHTS.height, LIGHTS.depth);
+      renders.forEach(dirty);
+    }, () => null);
+  }
+}
+
 function paint(render) {
   if (!render.globes.size || hidden()) {
     return;
@@ -98,9 +109,9 @@ function paint(render) {
   }
   const land = landFor(edge);
   const made = render.made;
-  if (!made || made.edge !== edge || made.land !== land || made.latitude !== center.latitude || made.longitude !== center.longitude) {
-    render.table = globeTable(edge, center, {land});
-    render.made = {edge, land, latitude: center.latitude, longitude: center.longitude};
+  if (!made || made.edge !== edge || made.land !== land || made.lights !== lights || made.latitude !== center.latitude || made.longitude !== center.longitude) {
+    render.table = globeTable(edge, center, {land, lights});
+    render.made = {edge, land, lights, latitude: center.latitude, longitude: center.longitude};
   }
   if (!render.canvas) {
     render.canvas = document.createElement("canvas");
@@ -221,6 +232,7 @@ function openRender(key, globe, plan, before) {
   const entering = !entered.has(globe) && plan.view === "place" && !still() ? {start: performance.now(), from: sunView(ms)} : null;
   const render = {key, view: plan.view, center: {latitude: plan.latitude, longitude: plan.longitude}, time: plan.time, globes: new Set(), canvas: null, table: null, made: null, painted: 0, edge: 0, turning: before?.turning ? {...before.turning} : entering};
   renders.set(key, render);
+  loadLights();
   return render;
 }
 

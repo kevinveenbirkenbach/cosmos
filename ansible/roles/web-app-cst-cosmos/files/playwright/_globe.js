@@ -35,19 +35,20 @@ const centrePixel = (page, id) =>
     const canvas = document.getElementById(name).shadowRoot.querySelector("canvas");
     return Array.from(canvas.getContext("2d").getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data);
   }, id);
-const meanAround = (page, id, x, y) =>
+const meanAround = (page, id, x, y, reach) =>
   page.evaluate(
-    ([name, px, py]) => {
+    ([name, px, py, pr]) => {
       const canvas = document.getElementById(name).shadowRoot.querySelector("canvas");
-      const data = canvas.getContext("2d").getImageData(px - 4, py - 4, 9, 9).data;
+      const data = canvas.getContext("2d").getImageData(px - pr, py - pr, 2 * pr + 1, 2 * pr + 1).data;
       let sum = 0;
       for (let index = 0; index < data.length; index += 4) {
         sum += data[index] + data[index + 1] + data[index + 2];
       }
       return sum / ((data.length / 4) * 3);
     },
-    [id, x, y]
+    [id, x, y, reach]
   );
+const lit = (page) => page.waitForResponse((response) => response.url().includes("/upstream/lights.js"));
 const dataUrl = (page, id) => page.evaluate((name) => document.getElementById(name).shadowRoot.querySelector("canvas").toDataURL(), id);
 const box = (page, selector) => page.locator(selector).boundingBox();
 const stubGps = (page, coords) =>
@@ -67,4 +68,4 @@ const hide = (page, hidden) =>
   }, hidden ? "hidden" : "visible");
 const context = (browser, options = {}) => browser.newContext({ ignoreHTTPSErrors: true, reducedMotion: "reduce", ...options });
 
-module.exports = { FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, dataUrl, box, stubGps, watchProblems, hide, context };
+module.exports = { FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, stubGps, watchProblems, hide, context };

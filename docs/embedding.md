@@ -88,7 +88,7 @@ Cosmos checks on every `refresh()`, at the latest once a minute; an app that cle
   ```
 
 - **Globe only**: `js/globe.js`, published next to `cosmos.js`, registers `<cosmos-globe>` and nothing else: no sky, no cookie, no hotkey, no `window.cosmos`. A page may load both entries, in either order. A site that vendors only the globe copies the items of `modules.json` marked `"globe": true`, plus `LICENSE` and `NOTICE.md`.
-- **On demand**: a globe whose canvas exceeds 96 device pixels loads the 360 x 180 land mask `upstream/land.js` once from the library's own origin; smaller globes load nothing beyond the module.
+- **On demand**: two files load once each from the library's own origin, never before a page holds a globe. The first globe that renders loads the 360 x 180 city lights `upstream/lights.js` and paints without waiting for them; a globe whose canvas exceeds 96 device pixels also loads the 360 x 180 land mask `upstream/land.js`, which smaller globes never load.
 - **Privacy**: the globe never shows a place finer than the page already publishes, never asks for the position, never reads the stored GPS place and stores nothing.
 
 ## Explore

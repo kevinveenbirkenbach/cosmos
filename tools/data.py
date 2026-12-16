@@ -26,6 +26,7 @@ WIDTH = 180
 HEIGHT = 90
 FINE_WIDTH = 360
 FINE_HEIGHT = 180
+LIGHTS_GRID = pathlib.Path(__file__).with_name("lights") / "lights.json"
 DATA_LINE = re.compile(r"^export const DATA = .*;$", re.MULTILINE)
 
 
@@ -118,6 +119,10 @@ def land_module(header, mask):
     return f'{header}\nexport const LAND = {{width: {FINE_WIDTH}, height: {FINE_HEIGHT}, depth: 1, cells: "{cells}"}};\n'
 
 
+def lights_module(header, grid):
+    return f'{header}\nexport const LIGHTS = {{width: {grid["width"]}, height: {grid["height"]}, depth: {grid["depth"]}, cells: "{grid["cells"]}"}};\n'
+
+
 def angle(text, degree_digits):
     digits = text[1:]
     value = sexagesimal(
@@ -162,14 +167,14 @@ def zones(zoneinfo):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Rewrite the DATA line of data.js (stars, land and zones), names.js, constellations.js and land.js.")
+    parser = argparse.ArgumentParser(description="Rewrite the DATA line of data.js (stars, land and zones), names.js, constellations.js, land.js and lights.js.")
     parser.add_argument(
         "--zoneinfo",
         type=pathlib.Path,
         default=pathlib.Path("/usr/share/zoneinfo"),
         help="directory holding zone.tab, zone1970.tab and tzdata.zi",
     )
-    parser.add_argument("library", type=pathlib.Path, help="directory holding data.js, names.js, constellations.js and land.js")
+    parser.add_argument("library", type=pathlib.Path, help="directory holding data.js, names.js, constellations.js, land.js and lights.js")
     parser.add_argument("items", type=pathlib.Path, help="Wikidata items per HR number, tools/wikidata-hr.json")
     args = parser.parse_args()
     shapes = json.loads(fetch(LAND_URL, LAND_SHA256))
@@ -195,6 +200,8 @@ def main():
     (args.library / "constellations.js").write_text(f"{header}\n{lines}", encoding="utf-8")
     fine = land(shapes, FINE_WIDTH, FINE_HEIGHT)
     (args.library / "land.js").write_text(land_module(header, fine), encoding="utf-8")
+    grid = json.loads(LIGHTS_GRID.read_text(encoding="utf-8"))
+    (args.library / "lights.js").write_text(lights_module(header, grid), encoding="utf-8")
     fraction = int.from_bytes(mask).bit_count() / (WIDTH * HEIGHT)
     fine_fraction = int.from_bytes(fine).bit_count() / (FINE_WIDTH * FINE_HEIGHT)
     named = sum(1 for row in table if row[0])
@@ -202,7 +209,7 @@ def main():
         f"{target}: {len(data['stars'])} stars, land fraction {fraction:.4f}, "
         f"{len(data['zones'])} zones, DATA line {len(line)} bytes; names.js: {named} IAU names; "
         f"constellations.js: {len(culture['constellations'])} figures, {len(lines)} bytes; "
-        f"land.js: land fraction {fine_fraction:.4f}"
+        f"land.js: land fraction {fine_fraction:.4f}; lights.js: {grid['width']} x {grid['height']} cells from {grid['sha256']}"
     )
 
 

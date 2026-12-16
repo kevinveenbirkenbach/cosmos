@@ -18,6 +18,7 @@
   {"src": "upstream/data.js", "dest": "upstream/data.js", "globe": true},
   {"src": "upstream/horizon.js", "dest": "upstream/horizon.js"},
   {"src": "upstream/land.js", "dest": "upstream/land.js", "globe": true},
+  {"src": "upstream/lights.js", "dest": "upstream/lights.js", "globe": true},
   {"src": "upstream/names.js", "dest": "upstream/names.js"},
   {"src": "sky.js", "dest": "sky.js"},
   {"src": "view.js", "dest": "view.js"}

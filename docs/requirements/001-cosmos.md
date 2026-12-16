@@ -109,7 +109,8 @@ Decided 2026-11-11:
 15. **Real sky**: stars come from a bright-star catalogue whose licence passes
     `kvb-check-legal`, placed for the viewer's place and time like sun and
     moon; the Earth of the globe comes from public-domain Natural Earth land
-    data. Rejected: the orchestrator's seeded random stars, which a phone held
+    data. The city lights of the globe's night side come from NASA's Black
+    Marble (008). Rejected: the orchestrator's seeded random stars, which a phone held
     against the real sky exposes.
 16. **Rendering**: Canvas2D at device-pixel ratio 1, repainted once a minute
     and continuously only while the phone moves or the panel is open, paused

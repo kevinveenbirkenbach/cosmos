@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 import {STAGES, daylight, globePoint, globeSpot, gridOf, gridShare, landAt, moon, subsolar, sun, zonePlace} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
 import {DATA} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
 import {LAND} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/land.js";
+import {LIGHTS} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/lights.js";
 import {GLOBE, globeAction, globeCentre, globeMarks, globeShare, globeSize, globeTable, paintMarks, repaintDelay, shade, sunView, turn} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/globe/model.js";
 import {recorder} from "../fixtures/canvas.mjs";
 
@@ -21,6 +22,8 @@ const between = (a, b) => {
 const normalAt = (table, edge, row, column) => Array.from(table.subarray((row * edge + column) * 5, (row * edge + column) * 5 + 3));
 const COARSE = gridOf(DATA.land, 180, 90, 1);
 const FINE = gridOf(LAND.cells, LAND.width, LAND.height, LAND.depth);
+const LIT = gridOf(LIGHTS.cells, LIGHTS.width, LIGHTS.height, LIGHTS.depth);
+const level = (grid, latitude, longitude) => grid.cells[Math.floor(90 - latitude) * grid.width + Math.floor(longitude + 180)];
 const PLACES = [[52.5, 13.4], [-0.2, -78.5], [69.6, 18.9], [-18.1, 178.4], [-77.8, 166.7]].map(([latitude, longitude]) => ({latitude, longitude}));
 const BERLIN = {latitude: 52.5, longitude: 13.4, view: "place"};
 const INSTANTS = ["2026-06-21T11:10:00Z", "2026-03-20T14:00:00Z", "2026-12-21T21:00:00Z"].map(at);
@@ -55,6 +58,44 @@ test("the 360 x 180 land mask decodes to 8100 bytes and matches DATA.land", () =
   assert.equal(gridShare(-25.5, 135.5, FINE), 1, "Australia");
   assert.equal(gridShare(0.5, -30.5, FINE), 0, "Atlantic");
   assert.equal(gridShare(30.5, -150.5, FINE), 0, "Pacific");
+});
+
+test("the 360 x 180 lights grid decodes to 16200 bytes, lights Tokyo, leaves the South Pacific dark and lights at most a fifth of the cells", () => {
+  assert.equal(atob(LIGHTS.cells).length, 16200);
+  assert.deepEqual([LIGHTS.width, LIGHTS.height, LIGHTS.depth], [360, 180, 2]);
+  assert.ok(level(LIT, 35.5, 139.5) >= 2, `Tokyo holds ${level(LIT, 35.5, 139.5)}`);
+  assert.equal(level(LIT, -40.5, -120.5), 0, "South Pacific");
+  assert.ok(LIT.cells.filter((cell) => cell > 0).length <= 0.2 * LIT.cells.length);
+});
+
+test("a table pixel's light share is the mean of the lights cells one device pixel spans, gridShare below two cells", () => {
+  let seed = 11;
+  const cells = Uint8Array.from({length: 360 * 180}, () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed % 4;
+  });
+  const grid = {width: 360, height: 180, depth: 2, cells};
+  const center = {latitude: 10.3, longitude: 20.7};
+  const block = (latitude, longitude, span) => {
+    const top = Math.round(90 - latitude) - span / 2;
+    const left = Math.round(longitude + 180) - span / 2;
+    let sum = 0;
+    for (let row = top; row < top + span; row += 1) {
+      for (let column = left; column < left + span; column += 1) {
+        sum += cells[row * 360 + column];
+      }
+    }
+    return sum / (span * span * 3);
+  };
+  for (const [edge, span] of [[32, 4], [64, 2], [96, 1]]) {
+    const table = globeTable(edge, center, {land: COARSE, lights: grid});
+    const slot = ((edge / 2 - 3) * edge + edge / 2 + 2) * 5;
+    const latitude = Math.asin(table[slot + 2]) / RAD;
+    const longitude = Math.atan2(table[slot + 1], table[slot]) / RAD;
+    const expected = span > 1 ? block(latitude, longitude, span) : gridShare(latitude, longitude, grid);
+    near(table[slot + 4], expected, 1e-4, `${edge} px`);
+  }
+  assert.ok(globeTable(32, center, {land: COARSE, lights: null}).every((value, index) => index % 5 !== 4 || value === 0), "no lights before the grid arrives");
 });
 
 test("globeSpot inverts globePoint over the near half for five centres", () => {

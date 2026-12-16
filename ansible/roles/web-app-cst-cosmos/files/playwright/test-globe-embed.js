@@ -3,7 +3,7 @@ const { resolveTimeout } = require("./timeouts");
 const { appBaseUrl, panelOpen } = require("./_cosmos");
 const { FULL, ONLY, NOON, probePath, html, probe, paints, painted, box, watchProblems } = require("./_globe");
 
-const GLOBE_FILES = ["globe.js", "globe/element.js", "globe/model.js", "globe/shared.js", "dom.js", "astro/astro.js", "astro/math.js", "astro/paths.js", "astro/planets.js", "upstream/data.js", "upstream/land.js"];
+const GLOBE_FILES = ["globe.js", "globe/element.js", "globe/model.js", "globe/shared.js", "dom.js", "astro/astro.js", "astro/math.js", "astro/paths.js", "astro/planets.js", "upstream/data.js", "upstream/land.js", "upstream/lights.js"];
 const SETTINGS_KEYS = ["mode", "orientation", "horizon", "labels", "wiki", "skyline", "map", "planets", "paths", "span", "daystars", "constellations", "place", "latitude", "longitude", "open", "explore"];
 const RESERVE = "cosmos-globe:not(:defined) { display: inline-block; inline-size: 1em; block-size: 1em; overflow: hidden; vertical-align: -0.125em; }";
 
@@ -255,7 +255,7 @@ test.describe("globe embedding", () => {
   });
 
   test.describe("privacy and traffic", () => {
-    test("the settings keep their keys and two globes store nothing and load only the fine land mask beyond the library", async ({ page }) => {
+    test("the settings keep their keys and two globes store nothing and load only the fine land mask and the city lights beyond the library", async ({ page }) => {
       const requests = [];
       page.on("request", (request) => requests.push(request.url()));
       await probe(page, FULL, `<cosmos-globe id="a" size="128"></cosmos-globe><cosmos-globe id="b"></cosmos-globe>`, { config: {} });
@@ -267,8 +267,9 @@ test.describe("globe embedding", () => {
       expect((await page.context().cookies()).map((cookie) => cookie.name)).toEqual([]);
       expect(requests.filter((url) => !url.startsWith(appBaseUrl))).toEqual([]);
       const upstream = requests.filter((url) => url.includes("/upstream/")).map((url) => new URL(url).pathname.split("/upstream/").pop());
-      expect(upstream.filter((name) => !["data.js", "land.js"].includes(name))).toEqual([]);
+      expect(upstream.filter((name) => !["data.js", "land.js", "lights.js"].includes(name))).toEqual([]);
       expect(upstream.filter((name) => name === "land.js")).toHaveLength(1);
+      expect(upstream.filter((name) => name === "lights.js")).toHaveLength(1);
     });
   });
 });

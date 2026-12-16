@@ -6,8 +6,8 @@ which is under CC BY-SA 2.0 (see Constellation figures below). It embeds data
 from the third-party sources below; its icons are its own. `tools/data.py`
 regenerates the `DATA` line of
 `ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js`, the star
-facts of `names.js`, the figures of `constellations.js` and the fine land
-mask of `land.js` next to it from them; it pins each download to a commit or a SHA-256.
+facts of `names.js`, the figures of `constellations.js`, the fine land
+mask of `land.js` and the city lights of `lights.js` next to it from them; it pins each download to a commit or a SHA-256.
 
 ## Regional horizon: horizon
 
@@ -130,7 +130,7 @@ SOFTWARE.
   P528) of each figure star, with their `HR <n>` codes, the `HR <n>` codes of
   their components (P527) or of the system they belong to (P361), right
   ascension (P6257), declination (P6258) and apparent magnitude (P1215).
-- **Version**: query `tools/hip.rq`, result committed as `tools/hip.json`,
+- **Version**: query `tools/queries/hip.rq`, result committed as `tools/hip.json`,
   written by `python3 -m tools.hip tools/hip.json`.
 - **URL**: <https://www.wikidata.org/>
 - **Licence**: CC0 1.0: "All data in Wikidata has a CC0 license."
@@ -178,6 +178,50 @@ SOFTWARE.
   the same test on a 360 x 180 mask of 1 degree cells (row 0 covers 90N to
   89N, column 0 covers 180W to 179W), which large globes load on demand. Made
   with Natural Earth.
+
+## City lights: NASA Black Marble
+
+- **Name**: Earth at Night (Black Marble) 2016, grayscale global map of
+  0.1 degree pixels (3600 x 1800), `BlackMarble_2016_01deg_gray.jpg`, by NASA
+  Earth Observatory from Suomi NPP VIIRS night-light data.
+- **Version**: the 2016 map; JPEG of 365655 bytes (SHA-256
+  `4d2158f59123dadf0696a1cf8909c45018a1de8d0daab40da04122a5aa7f27c6`),
+  pinned as `LIGHTS_URL` and `LIGHTS_SHA256` in `tools/lights/__main__.py`;
+  the decoded grid is committed as `tools/lights/lights.json`, written by
+  `python3 -m tools.lights tools/lights/lights.json` with the Pillow version
+  pinned in `tools/lights/requirements.txt`. The JPEG itself is not part of
+  this repository.
+- **URL**: <https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_01deg_gray.jpg>,
+  listed on <https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/>
+- **Credit**: NASA Earth Observatory / Black Marble
+- **Licence**: public domain in the United States as a work of the United
+  States government (NASA). NASA's Images and Media Usage Guidelines
+  (<https://www.nasa.gov/nasa-brand-center/images-and-media/>): "NASA content
+  – images, audio, video, and media files used in the rendition of
+  3-dimensional models, such as texture maps and polygon data in any format –
+  generally are not subject to copyright in the United States." "NASA should
+  be acknowledged as the source of the material. NASA occasionally uses
+  copyright-protected material of third parties with permission on its
+  website. Those images will be marked identified as copyright protected with
+  the name of the copyright holder." "If the NASA material is to be used for
+  commercial purposes, including advertisements, it must not explicitly or
+  implicitly convey NASA’s endorsement of commercial goods or services." "The
+  NASA Insignia, Logotype, identifiers, and imagery are not in the public
+  domain." Operator reading 2026-12-16: this concerns NASA branding, not the
+  science data. The
+  maps page names no third-party copyright holder and gives "NASA Earth
+  Observatory" as the creator. The "for non-commercial use" of that page's
+  description concerns NASA's insignia, logos and branding, none of which
+  cosmos uses; the operator decided this licence check on 2026-12-16 (card
+  a1a29490): use with this credit.
+- **Checked**: 2026-12-16, against the copies of both pages saved on
+  2026-12-15.
+- **Extracted**: `LIGHTS` of `upstream/lights.js`: 360 x 180 cells of 1
+  degree (row 0 covers 90N to 89N, column 0 covers 180W to 179W), each the
+  level `min(3, floor(4 * sqrt(m / 255)))` of the mean `m` of its 10 x 10
+  grey pixels, 2 bits per cell packed MSB-first and row-major,
+  base64-encoded. Globes load it on demand and light their night side with
+  it.
 
 ## Time zones: IANA tz database
 

@@ -1,6 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {STAGES, css, globeSpot, gridShare, moon, subsolar, sun} from "../astro/astro.js";
-import {DAY_MS, MINUTE, asin, atan2, clamp, cos, finite, signed, sin} from "../astro/math.js";
+import {DAY_MS, MINUTE, asin, atan2, clamp, cos, finite, signed, sin, wrap} from "../astro/math.js";
 import {COLORS} from "../astro/paths.js";
 
 export const GLOBE = {min: 8, max: 512, size: 32, backing: 512, fine: 96, marker: 16, turn: 600, tilt: 20, lead: 50};
@@ -43,6 +43,24 @@ export function globeCentre(own, sky, zoned, ms) {
   return zoned.source === "timezone" ? place(zoned.latitude, zoned.longitude) : sunward();
 }
 
+function lightShare(latitude, longitude, grid, edge) {
+  const {width, height, depth, cells} = grid;
+  const span = Math.round(width / (Math.PI * edge));
+  if (span < 2) {
+    return gridShare(latitude, longitude, grid);
+  }
+  const top = Math.round((90 - latitude) / (180 / height) - span / 2);
+  const left = Math.round(wrap(longitude + 180) / (360 / width) - span / 2);
+  let sum = 0;
+  for (let row = top; row < top + span; row += 1) {
+    const line = clamp(row, 0, height - 1) * width;
+    for (let column = left; column < left + span; column += 1) {
+      sum += cells[line + (((column % width) + width) % width)];
+    }
+  }
+  return sum / (span * span * ((1 << depth) - 1));
+}
+
 export function globeTable(edge, center, grids) {
   const table = new Float32Array(edge * edge * 5);
   const up = normal(center);
@@ -58,8 +76,11 @@ export function globeTable(edge, center, grids) {
       }
       const w = Math.sqrt(depth);
       const point = [0, 1, 2].map((axis) => w * up[axis] + x * east[axis] + y * north[axis]);
-      const land = smooth(gridShare(asin(point[2]), atan2(point[1], point[0]), grids.land));
-      table.set([...point, land, 0], (row * edge + column) * 5);
+      const latitude = asin(point[2]);
+      const longitude = atan2(point[1], point[0]);
+      const land = smooth(gridShare(latitude, longitude, grids.land));
+      const light = grids.lights ? lightShare(latitude, longitude, grids.lights, edge) : 0;
+      table.set([...point, land, light], (row * edge + column) * 5);
     }
   }
   return table;
