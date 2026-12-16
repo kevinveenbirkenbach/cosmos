@@ -265,20 +265,7 @@ test("the import guard accepts relative paths inside the library and rejects a b
 });
 
 const published = JSON.parse(readFileSync(new URL("../ansible/roles/web-app-cst-cosmos/files/modules.json", import.meta.url), "utf8"));
-
-test("the role publishes every library module once, siblings under their own name, and exactly the entries cosmos.mjs, first, and globe.mjs", () => {
-  assert.deepEqual(published.map(({src}) => src).sort(), [...modules].sort());
-  const entries = published.filter(({entry}) => entry === true).map(({src, dest}) => [src, dest]);
-  assert.deepEqual(entries, [["cosmos.mjs", "cosmos.js"], ["globe.mjs", "globe.js"]]);
-  assert.equal(published[0].src, "cosmos.mjs");
-  for (const {src, dest, entry} of published) {
-    if (!entry) {
-      assert.equal(dest, src, "a sibling import resolves only under its own name");
-    }
-  }
-});
-
-test("the modules marked globe are exactly the static and dynamic import closure of globe.mjs", () => {
+const closureOf = (entry) => {
   const closure = new Set();
   const visit = (name) => {
     if (closure.has(name)) {
@@ -289,7 +276,25 @@ test("the modules marked globe are exactly the static and dynamic import closure
       visit(importedFrom(name, match[1] ? match[1] : match[2]).split("\\").join("/"));
     }
   };
-  visit("globe.mjs");
+  visit(entry);
+  return closure;
+};
+
+test("the role publishes every library module once, each .mjs as its .js entry, siblings under their own name, the first entry covering every other", () => {
+  assert.deepEqual(published.map(({src}) => src).sort(), [...modules].sort());
+  const entries = published.filter(({entry}) => entry === true);
+  assert.deepEqual(entries.map(({src}) => src).sort(), modules.filter((name) => name.endsWith(".mjs")).sort());
+  for (const {src, dest, entry} of published) {
+    assert.equal(dest, entry ? src.replace(/\.mjs$/, ".js") : src, "a sibling import resolves only under its own name");
+  }
+  const first = closureOf(entries[0].src);
+  for (const {src} of entries) {
+    assert.deepEqual([...closureOf(src)].filter((name) => name !== src && !first.has(name)), [], `the default entry loads everything ${src} loads`);
+  }
+});
+
+test("the modules marked globe are exactly the static and dynamic import closure of globe.mjs", () => {
+  const closure = closureOf("globe.mjs");
   assert.ok(closure.has("upstream/land.js"), "the closure follows the dynamic import of the fine land mask");
   assert.deepEqual(published.filter(({globe}) => globe === true).map(({src}) => src).sort(), [...closure].sort());
   assert.deepEqual(published.filter(({globe}) => globe !== true && globe !== undefined), []);

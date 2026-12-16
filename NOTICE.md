@@ -194,8 +194,8 @@ SOFTWARE.
 - **URL**: <https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_01deg_gray.jpg>,
   listed on <https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/>
 - **Credit**: NASA Earth Observatory / Black Marble
-- **Licence**: public domain in the United States as a work of the United
-  States government (NASA). NASA's Images and Media Usage Guidelines
+- **Licence**: generally not subject to copyright in the United States, as
+  NASA's Images and Media Usage Guidelines say
   (<https://www.nasa.gov/nasa-brand-center/images-and-media/>): "NASA content
   – images, audio, video, and media files used in the rendition of
   3-dimensional models, such as texture maps and polygon data in any format –
