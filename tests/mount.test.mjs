@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {browser, load} from "./browser.mjs";
+import {browser, load, loadEntries} from "./fixtures/browser.mjs";
 
 test("the stub reproduces webcomponents-lite 0.7: document.createElement resets a defined dashed tag to HTMLElement", async () => {
   const {create, library} = await load(browser({legacyPolyfill: true}));
@@ -75,6 +75,60 @@ test("a page that already defined cosmos-sky keeps its own element and gets no s
   const {body, reported} = await load(browser({predefined: true}));
   assert.deepEqual(reported.map(String), []);
   assert.equal(body.children.length, 0);
+});
+
+test("globe.mjs alone defines cosmos-globe and nothing else: no sky, no window.cosmos, no cookie", async () => {
+  const {body, reported} = await loadEntries(browser(), ["globe.mjs"]);
+  assert.deepEqual(reported.map(String), []);
+  assert.equal(typeof customElements.get("cosmos-globe"), "function");
+  assert.equal(customElements.get("cosmos-sky"), undefined);
+  assert.equal(globalThis.cosmos, undefined);
+  assert.equal(document.cookie, "");
+  assert.equal(body.children.length, 0);
+});
+
+test("globe.mjs and cosmos.mjs in either order define both elements once and mount one sky", async () => {
+  for (const order of [["globe.mjs", "cosmos.mjs"], ["cosmos.mjs", "globe.mjs"]]) {
+    const {body, reported, library} = await loadEntries(browser(), order);
+    assert.deepEqual(reported.map(String), [], order.join(" then "));
+    assert.equal(customElements.get("cosmos-globe"), library.CosmosGlobe, order.join(" then "));
+    assert.equal(customElements.get("cosmos-sky"), library.CosmosSky, order.join(" then "));
+    assert.equal(body.children.filter((node) => node.localName === "cosmos-sky").length, 1, order.join(" then "));
+  }
+});
+
+test("a globe is a settings button while a sky exists and decorative once the sky is gone", async () => {
+  const {body, create} = await load(browser());
+  const [sky] = body.children;
+  const globe = create("cosmos-globe");
+  body.prepend(globe);
+  assert.equal(globe.getAttribute("role"), "button");
+  assert.equal(globe.getAttribute("tabindex"), "0");
+  assert.equal(globe.getAttribute("aria-label"), "Cosmos settings (Alt+Shift+C)");
+  assert.equal(globe.getAttribute("title"), "Cosmos settings (Alt+Shift+C)");
+  assert.equal(globe.hasAttribute("aria-hidden"), false);
+  detach(body, sky);
+  assert.deepEqual(["role", "tabindex", "title", "aria-label"].map((name) => globe.hasAttribute(name)), [false, false, false, false]);
+  assert.equal(globe.getAttribute("aria-hidden"), "true");
+});
+
+test("a globe keeps the role and tabindex its page gave it", async () => {
+  const {body, create} = await load(browser());
+  const globe = create("cosmos-globe");
+  globe.setAttribute("role", "img");
+  globe.setAttribute("tabindex", "-1");
+  body.prepend(globe);
+  const [, sky] = body.children;
+  detach(body, sky);
+  assert.deepEqual([globe.getAttribute("role"), globe.getAttribute("tabindex")], ["img", "-1"]);
+});
+
+test("on a page with globe.mjs alone a globe without action is decorative", async () => {
+  const {body, create} = await loadEntries(browser(), ["globe.mjs"]);
+  const globe = create("cosmos-globe");
+  body.prepend(globe);
+  assert.equal(globe.getAttribute("aria-hidden"), "true");
+  assert.equal(globe.hasAttribute("role"), false);
 });
 
 function find(node, localName) {

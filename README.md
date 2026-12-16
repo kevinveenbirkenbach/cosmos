@@ -10,7 +10,7 @@ The live sky over your visitors as a calm page background: sun, moon, stars and 
 - **Place without asking**: the browser's time zone places the sky; once the visitor allows it, the browser position refines it, rounded to about 1 km and kept on the device.
 - **Phones**: the sky turns with the device once motion sensors are allowed.
 - **Design hooks**: `--cosmos-*` custom properties and `data-cosmos-*` marks on `<html>`, including a text color that keeps 4.5:1 against the sky.
-- **Menus**: the `<cosmos-globe>` icon, the `Alt+Shift+C` hotkey, `window.cosmos` and `cosmos:*` events open the settings from any menu.
+- **Menus**: the `<cosmos-globe>` icon, the `Alt+Shift+C` hotkey, `window.cosmos` and `cosmos:*` events open the settings from any menu. The globe shows the Earth centred on the visitor's published place with day, twilight and night moving across it, at any size from 8 to 512 px, and also on its own through `js/globe.js`, without the sky.
 - **Polite**: a page with its own background keeps it, frames get colors only, and the visitor's choice of `full`, `colors` or `off` is remembered.
 - **Small and private**: one module, no dependencies, no network requests, fit for a strict Content Security Policy.
 
@@ -37,8 +37,8 @@ web-app-cst-cosmos:
 
 ## Development
 
-- [javascript/](./ansible/roles/web-app-cst-cosmos/files/javascript/) holds the library: the entry *cosmos.mjs*, served as *cosmos.js*, the sibling modules it imports, served next to it, and *upstream/*, which holds what comes from upstream sources and is never edited by hand: the generated data and a pinned copy of [horizon](https://github.com/kevinveenbirkenbach/horizon). On publishing, the role appends *?v=* with the content hash of the whole library to every import, so a cached old module never meets a new one. `node --test "tests/*.test.mjs" "tests/sky/*.test.mjs"` runs the [unit tests](./tests/).
-- `python3 -m tools.data ansible/roles/web-app-cst-cosmos/files/javascript/upstream tools/wikidata-hr.json` rebuilds the embedded stars, land mask and time zones of *upstream/*, the star names and facts of *names.js* and the constellation figures of *constellations.js* from the pinned sources in [NOTICE.md](./NOTICE.md).
+- [javascript/](./ansible/roles/web-app-cst-cosmos/files/javascript/) holds the library: the entry *cosmos.mjs*, served as *cosmos.js*, the globe-only entry *globe.mjs*, served as *globe.js*, the sibling modules they import, served next to them, and *upstream/*, which holds what comes from upstream sources and is never edited by hand: the generated data and a pinned copy of [horizon](https://github.com/kevinveenbirkenbach/horizon). On publishing, the role appends *?v=* with the content hash of the whole library to every import, so a cached old module never meets a new one. `node --test "tests/*.test.mjs" "tests/sky/*.test.mjs" "tests/globe/*.test.mjs"` runs the [unit tests](./tests/).
+- `python3 -m tools.data ansible/roles/web-app-cst-cosmos/files/javascript/upstream tools/wikidata-hr.json` rebuilds the embedded stars, land mask and time zones of *upstream/*, the 360 x 180 land mask of *land.js*, the star names and facts of *names.js* and the constellation figures of *constellations.js* from the pinned sources in [NOTICE.md](./NOTICE.md).
 - CI runs the role's [Playwright specs](./ansible/roles/web-app-cst-cosmos/files/playwright/) against the standalone page that [tests/e2e/](./tests/e2e/) serves, with stand-ins for the Infinito.Nexus helpers; the login flows stay with the core deploy. The run's screenshots are the *playwright* artifact.
 - [docs/requirements/](./docs/requirements/) holds the requirements.
 

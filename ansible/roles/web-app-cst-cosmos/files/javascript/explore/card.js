@@ -1,8 +1,8 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {DATA} from "./upstream/data.js";
-import {element, icon} from "./dom.js";
-import {clamp} from "./astro/math.js";
-import {overlaps} from "./layers.js";
+import {DATA} from "../upstream/data.js";
+import {element, icon} from "../dom.js";
+import {clamp} from "../astro/math.js";
+import {overlaps} from "../layers.js";
 
 export const RADIUS = {mouse: 16, pen: 16, touch: 24, keyboard: Infinity};
 export const TAP = 5;
@@ -186,7 +186,7 @@ export class Names {
 
   load() {
     if (!this.#load) {
-      this.#load = import("./upstream/names.js").then((module) => {
+      this.#load = import("../upstream/names.js").then((module) => {
         this.list = module.NAMES;
         this.#loaded();
         return module.NAMES;

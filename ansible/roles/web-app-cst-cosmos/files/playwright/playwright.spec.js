@@ -220,21 +220,6 @@ test("screenshots at noon, dusk and night with the panel closed and open", async
 
 require("./test-phone");
 
-test("a cosmos-globe asked for 200 px measures at most 48 px", async ({ page }) => {
-  await gotoOnion(page, `${appBaseUrl}/`);
-  await expect(sky(page)).toHaveAttribute("data-mode", "full");
-  await page.evaluate(() => {
-    const globe = document.createElement("cosmos-globe");
-    globe.id = "probe-globe";
-    globe.setAttribute("size", "200");
-    document.body.append(globe);
-  });
-  const box = await page.locator("#probe-globe").boundingBox();
-  expect(box, "the probe globe is laid out").toBeTruthy();
-  expect(box.width).toBeLessThanOrEqual(48);
-  expect(box.height).toBeLessThanOrEqual(48);
-});
-
 test("the panel's location button asks for the position exactly once while a plain load never asks", async ({ page }) => {
   await page.addInitScript(() => {
     window.__geolocationCalls = 0;
@@ -434,6 +419,8 @@ require("./test-names");
 require("./test-regional");
 require("./test-layers");
 require("./test-place");
+require("./test-globe");
+require("./test-globe-embed");
 
 test("guest: public-landing → auth chain → never authenticated", async ({ page }) => {
   await runGuestFlow(page);

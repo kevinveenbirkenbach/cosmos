@@ -76,8 +76,10 @@ Decided 2026-11-11:
     `<cosmos-globe>` menu icon, a `data-cosmos-open` attribute, a
     `window.cosmos` API with events, and the `#cosmos` URL hash. The live globe
     (real Earth rotation, day and night line) shows on the standalone page and
-    wherever an app places `<cosmos-globe>`. Rejected: a 48 px globe floating
-    in every app (002 decision 4), double-Shift.
+    wherever an app places `<cosmos-globe>`. Amended by 008: the globe is
+    centred on the viewer's published place, takes 8 to 512 px and its action
+    is configurable. Rejected: a 48 px globe floating in every app (002
+    decision 4), double-Shift.
 12. **Location and time**: the device clock gives the time. The location comes
     without any prompt on load from the timezone (tzdata coordinates); precise
     GPS is used silently when the browser already grants it, else only after a
@@ -112,7 +114,10 @@ Decided 2026-11-11:
 16. **Rendering**: Canvas2D at device-pixel ratio 1, repainted once a minute
     and continuously only while the phone moves or the panel is open, paused
     while the document is hidden; inside a frame, such as an app opened in the
-    dashboard, only the `colors` mode runs. Rejected: WebGL2 or WebGPU
+    dashboard, only the `colors` mode runs. The globe repaints when its
+    terminator moved one device pixel, at most once a minute; its 600 ms
+    entrance turn is the one further continuous repaint (008). Rejected:
+    WebGL2 or WebGPU
     (context caps, context loss and GPU memory per tab for a picture that
     changes once a minute).
 17. **Theme ownership**: cosmos writes only `--cosmos-*` properties, through
@@ -259,9 +264,10 @@ flowchart TD
 - [x] Switching cosmos off writes the cookie `cosmos` with `SameSite=Lax;
       Secure` on the configured cookie domain, and a page that starts with it
       starts with cosmos off.
-- [x] `<cosmos-globe>` is at most 48 px, draws the Natural Earth land mask lit
-      by the current sun, and its sub-solar point matches reference values
-      within 1° at two fixed instants.
+- [x] `<cosmos-globe>` measures 8 to 512 px, 32 px by default
+      (008; at most 48 px before), draws the Natural Earth land mask lit by
+      the current sun, and its sub-solar point matches reference values within
+      1° at two fixed instants.
 - [ ] With the panel closed and no orientation the sky repaints at most twice a
       minute, never while `document.visibilityState` is `hidden`, and at
       device-pixel ratio 1.

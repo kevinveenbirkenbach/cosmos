@@ -6,8 +6,8 @@ which is under CC BY-SA 2.0 (see Constellation figures below). It embeds data
 from the third-party sources below; its icons are its own. `tools/data.py`
 regenerates the `DATA` line of
 `ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js`, the star
-facts of `names.js` and the figures of `constellations.js` next to it from
-them; it pins each download to a commit or a SHA-256.
+facts of `names.js`, the figures of `constellations.js` and the fine land
+mask of `land.js` next to it from them; it pins each download to a commit or a SHA-256.
 
 ## Regional horizon: horizon
 
@@ -174,7 +174,10 @@ SOFTWARE.
 - **Extracted**: `DATA.land`: a 180 x 90 equirectangular land
   mask of 2 degree pixels (row 0 covers 90N to 88N, column 0 covers 180W to
   178W), each pixel centre tested even-odd against every polygon ring, packed
-  MSB-first and row-major, base64-encoded. Made with Natural Earth.
+  MSB-first and row-major, base64-encoded; and `LAND` of `upstream/land.js`,
+  the same test on a 360 x 180 mask of 1 degree cells (row 0 covers 90N to
+  89N, column 0 covers 180W to 179W), which large globes load on demand. Made
+  with Natural Earth.
 
 ## Time zones: IANA tz database
 
