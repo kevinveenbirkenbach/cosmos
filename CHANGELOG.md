@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.8.0] - 2026-12-16
+
+Added:
+
+- Globe: *js/globe.js* registers only the globe, without sky or cookie
+- Globe: city lights glow on the night side, from NASA's Black Marble
+- Globe: *size* from 8 to 512 px, *text* or *fill*; stays sharp up to 512
+- Globe: *action* opens settings, explore, fires an event or does nothing
+- Globe: *center*, *latitude*, *longitude*, *time* and *label* attributes
+- Globe: sun and moon marks, twilight bands and a ring around your place
+- Tools: *python3 -m tools.lights* rebuilds the city lights grid
+
+Changed:
+
+- Globe: the Earth is centred on the published place, day and night move
+- Globe: inside a page's own button it can stay decorative and silent
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): centred globe, city lights
+
 ## [0.7.1] - 2026-12-15
 
 Fixed:
