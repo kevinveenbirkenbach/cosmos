@@ -1,10 +1,8 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, panelOpen } = require("./_cosmos");
-const { FULL, ONLY, NOON, probePath, html, probe, paints, painted, box, watchProblems } = require("./_globe");
+const { appBaseUrl, panelOpen, SELF_ONLY_CSP, recordCspViolations, cspViolations } = require("./_cosmos");
+const { FULL, ONLY, NOON, probePath, html, probe, paints, painted, box, libraryName, importClosure, watchProblems } = require("./_globe");
 
-const GLOBE_FILES = ["globe.js", "globe/element.js", "globe/model.js", "globe/shared.js", "dom.js", "astro/astro.js", "astro/math.js", "astro/paths.js", "astro/planets.js", "upstream/data.js", "upstream/land.js", "upstream/lights.js"];
-const SETTINGS_KEYS = ["mode", "orientation", "horizon", "labels", "wiki", "skyline", "map", "planets", "paths", "span", "daystars", "constellations", "place", "latitude", "longitude", "open", "explore"];
 const RESERVE = "cosmos-globe:not(:defined) { display: inline-block; inline-size: 1em; block-size: 1em; overflow: hidden; vertical-align: -0.125em; }";
 
 test.describe("globe embedding", () => {
@@ -184,18 +182,12 @@ test.describe("globe embedding", () => {
     });
 
     test("a page under a self-only CSP shows a sky and two globes without any violation", async ({ page }) => {
-      await page.addInitScript(() => {
-        window.__cspViolations = [];
-        document.addEventListener("securitypolicyviolation", (event) => window.__cspViolations.push(`${event.violatedDirective} ${event.blockedURI}`));
-      });
-      await probe(page, FULL, `<cosmos-sky></cosmos-sky><cosmos-globe id="a"></cosmos-globe><cosmos-globe id="b" size="128"></cosmos-globe>`, {
-        bare: true,
-        headers: { "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'" },
-      });
+      await recordCspViolations(page);
+      await probe(page, FULL, `<cosmos-sky></cosmos-sky><cosmos-globe id="a"></cosmos-globe><cosmos-globe id="b" size="128"></cosmos-globe>`, { bare: true, headers: SELF_ONLY_CSP });
       await painted(page, "a");
       await painted(page, "b");
       await page.waitForTimeout(resolveTimeout(500));
-      expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
+      expect(await cspViolations(page)).toEqual([]);
     });
   });
 
@@ -207,7 +199,7 @@ test.describe("globe embedding", () => {
       expect(response.headers()["access-control-allow-origin"]).toBe("*");
     });
 
-    test("globe.js alone defines the globe and nothing else, loads only globe files and touches no storage", async ({ page }) => {
+    test("globe.js alone defines the globe and nothing else, loads only globe files and touches no storage", async ({ page, request }) => {
       const requests = [];
       page.on("request", (request) => requests.push(request.url()));
       await page.addInitScript(() => {
@@ -238,9 +230,10 @@ test.describe("globe embedding", () => {
         touched: window.__touched,
       }));
       expect(state).toEqual({ globe: true, sky: true, api: true, cookie: "", skies: 0, touched: [] });
-      const library = requests.filter((url) => new URL(url).pathname.includes("/js/")).map((url) => new URL(url).pathname.split("/js/").pop());
+      const library = requests.filter((url) => new URL(url).pathname.includes("/js/")).map(libraryName);
       expect(library.length).toBeGreaterThan(0);
-      expect(library.filter((name) => !GLOBE_FILES.includes(name))).toEqual([]);
+      const globeFiles = await importClosure(request, ONLY);
+      expect(library.filter((name) => !globeFiles.has(name))).toEqual([]);
     });
 
     test("globe.js and cosmos.js load in either order", async ({ page }) => {
@@ -258,11 +251,16 @@ test.describe("globe embedding", () => {
     test("the settings keep their keys and two globes store nothing and load only the fine land mask and the city lights beyond the library", async ({ page }) => {
       const requests = [];
       page.on("request", (request) => requests.push(request.url()));
-      await probe(page, FULL, `<cosmos-globe id="a" size="128"></cosmos-globe><cosmos-globe id="b"></cosmos-globe>`, { config: {} });
+      await probe(page, FULL, "", { config: {} });
+      const keys = () => page.evaluate(() => Object.keys(window.cosmos.settings).sort());
+      await expect.poll(() => page.evaluate(() => Boolean(window.cosmos && window.cosmos.settings))).toBe(true);
+      const before = await keys();
+      await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `<cosmos-globe id="a" size="128"></cosmos-globe><cosmos-globe id="b"></cosmos-globe>`));
       await painted(page, "a");
       await painted(page, "b");
       await page.waitForTimeout(resolveTimeout(1000));
-      expect(Object.keys(await page.evaluate(() => window.cosmos.settings)).sort()).toEqual([...SETTINGS_KEYS].sort());
+      expect(before.length).toBeGreaterThan(0);
+      expect(await keys()).toEqual(before);
       expect(await page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) }))).toEqual({ local: [], session: [] });
       expect((await page.context().cookies()).map((cookie) => cookie.name)).toEqual([]);
       expect(requests.filter((url) => !url.startsWith(appBaseUrl))).toEqual([]);

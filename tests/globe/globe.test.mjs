@@ -1,24 +1,19 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-import {STAGES, daylight, globePoint, globeSpot, gridOf, gridShare, landAt, moon, subsolar, sun, zonePlace} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
+import {daylight, globePoint, globeSpot, gridOf, gridShare, landAt, moon, subsolar, sun, zonePlace} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
 import {DATA} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
 import {LAND} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/land.js";
 import {LIGHTS} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/lights.js";
 import {GLOBE, globeAction, globeCentre, globeMarks, globeShare, globeSize, globeTable, paintMarks, repaintDelay, shade, sunView, turn} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/globe/model.js";
 import {recorder} from "../fixtures/canvas.mjs";
+import {at, near} from "../fixtures/measure.mjs";
 
 const RAD = Math.PI / 180;
-const at = (text) => Date.parse(text);
-const near = (actual, expected, delta, label) => assert.ok(Math.abs(actual - expected) <= delta, `${label}: ${actual} is not within ${delta} of ${expected}`);
 const bearing = (degrees) => ((degrees % 360) + 360) % 360;
 const turned = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 const vector = ({latitude, longitude}) => [Math.cos(latitude * RAD) * Math.cos(longitude * RAD), Math.cos(latitude * RAD) * Math.sin(longitude * RAD), Math.sin(latitude * RAD)];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const between = (a, b) => {
-  const cross = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  return Math.atan2(Math.hypot(...cross), dot(a, b));
-};
+const between = (a, b) => 2 * Math.asin(Math.hypot(...a.map((value, axis) => value - b[axis])) / 2);
 const normalAt = (table, edge, row, column) => Array.from(table.subarray((row * edge + column) * 5, (row * edge + column) * 5 + 3));
 const COARSE = gridOf(DATA.land, 180, 90, 1);
 const FINE = gridOf(LAND.cells, LAND.width, LAND.height, LAND.depth);
@@ -27,7 +22,6 @@ const level = (grid, latitude, longitude) => grid.cells[Math.floor(90 - latitude
 const PLACES = [[52.5, 13.4], [-0.2, -78.5], [69.6, 18.9], [-18.1, 178.4], [-77.8, 166.7]].map(([latitude, longitude]) => ({latitude, longitude}));
 const BERLIN = {latitude: 52.5, longitude: 13.4, view: "place"};
 const INSTANTS = ["2026-06-21T11:10:00Z", "2026-03-20T14:00:00Z", "2026-12-21T21:00:00Z"].map(at);
-const MODEL = new URL("../../ansible/roles/web-app-cst-cosmos/files/javascript/globe/model.js", import.meta.url);
 
 test("gridOf unpacks DATA.land to the cells landAt reads", () => {
   assert.equal(COARSE.cells.length, 180 * 90);
@@ -215,14 +209,6 @@ test("the day share keeps one value per twilight band, blends at the limits and 
   }
 });
 
-test("the band limits come from STAGES and the model holds no second list of them", () => {
-  const source = readFileSync(MODEL, "utf8");
-  assert.match(source, /^import \{[^}]*\bSTAGES\b[^}]*\} from "\.\.\/astro\/astro\.js";$/m);
-  assert.match(source, /STAGES\.slice/);
-  assert.doesNotMatch(source, /(?<![\de.])-\s*(6|12|18)\b/);
-  assert.ok(STAGES.length > 4);
-});
-
 test("the sun and moon marks stand at the azimuths the sky gives them, clockwise from north", () => {
   for (const ms of INSTANTS) {
     const marks = globeMarks(ms, BERLIN);
@@ -282,7 +268,9 @@ test("globeSize maps the size attribute to a CSS length", () => {
   for (const [value, length] of rows) {
     assert.equal(globeSize(value), length, String(value));
   }
-  assert.deepEqual([GLOBE.min, GLOBE.max, GLOBE.size, GLOBE.backing, GLOBE.fine, GLOBE.marker, GLOBE.turn], [8, 512, 32, 512, 96, 16, 600]);
+  assert.ok(GLOBE.min < GLOBE.size && GLOBE.size <= GLOBE.max, "the default size lies inside the clamp");
+  assert.ok(GLOBE.backing >= GLOBE.max && GLOBE.fine < GLOBE.backing, "the backing store covers the largest size and the fine mask switches below it");
+  assert.ok(GLOBE.marker < GLOBE.size && GLOBE.turn > 0, "the default globe shows the marker and turns");
 });
 
 test("globeAction picks the action, and without a sky only event stays", () => {

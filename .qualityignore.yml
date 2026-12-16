@@ -7,3 +7,6 @@
 - rule: legal.foreign-origin
   paths: ["ansible/roles/web-app-cst-cosmos/files/javascript/upstream/horizon.js"]
   reason: upstream/horizon.js is the vendored horizon module, MIT like this project and listed in NOTICE.md; the flagged credits.elevation is the attribution text Terrain Tiles (tilezen/joerd docs/attribution.md) requires for its elevation data, shown in the credits line
+- rule: legal.foreign-origin
+  paths: ["docs/requirements/008-centred-globe.md"]
+  reason: the requirement quotes NASA's media guidelines to record the licence gate the operator decided on 2026-12-16 (cards a1a29490, 968d54e7); it licenses nothing into this MIT project

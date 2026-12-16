@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { MOMENTS, panelOpen } = require("./_cosmos");
-const { FULL, ONLY, NOON, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, stubGps, hide, context } = require("./_globe");
+const { MOMENTS, panelOpen, stubGps } = require("./_cosmos");
+const { FULL, ONLY, NOON, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, styledGlobes, hide, context } = require("./_globe");
 
 test.describe("globe", () => {
   test.describe("centre and projection", () => {
@@ -203,7 +203,7 @@ test.describe("globe", () => {
         measured[id] = [Math.round(width), Math.round(height)];
       }
       expect(measured).toEqual({ a: [200, 200], b: [512, 512], c: [8, 8], d: [32, 32], e: [48, 48] });
-      expect(await page.evaluate(() => Array.from(document.querySelectorAll("cosmos-globe")).filter((node) => node.hasAttribute("style")).length)).toBe(0);
+      expect(await styledGlobes(page)).toBe(0);
     });
 
     test("text follows the font size, fill the inline size, and --cosmos-globe-size wins over the attribute", async ({ page }) => {
@@ -219,7 +219,7 @@ test.describe("globe", () => {
       await expect.poll(() => box(page, "#t")).toMatchObject({ width: 40, height: 40 });
       expect(await box(page, "#f")).toMatchObject({ width: 300, height: 300 });
       expect(await box(page, "#v")).toMatchObject({ width: 64, height: 64 });
-      expect(await page.evaluate(() => Array.from(document.querySelectorAll("cosmos-globe")).filter((node) => node.hasAttribute("style")).length)).toBe(0);
+      expect(await styledGlobes(page)).toBe(0);
     });
 
     test("the backing store is the rendered size times the pixel ratio, at most 2, capped at 512", async ({ browser }) => {

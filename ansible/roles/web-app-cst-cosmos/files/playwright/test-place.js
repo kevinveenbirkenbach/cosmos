@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, sky, pin, servePage } = require("./_cosmos");
+const { appBaseUrl, sky, pin, servePage, attr, stubGps } = require("./_cosmos");
 
 const MUNICH = { latitude: 48.1374, longitude: 11.5755 };
 const NOON = "2026-06-21T11:00:00Z";
@@ -11,12 +11,6 @@ const published = (page) =>
     const { place, latitude, longitude } = document.querySelector("cosmos-sky").settings;
     return { place, latitude, longitude };
   });
-const stubGps = (page, coords) =>
-  page.addInitScript((position) => {
-    Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: () => Promise.resolve({ state: "granted" }) } });
-    Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition: (success) => success({ coords: position }) } });
-  }, coords);
-const attr = (value) => JSON.stringify(value).replace(/[&'<]/g, (char) => `&#${char.charCodeAt(0)};`);
 const probe = (page, path, config) =>
   servePage(
     page,

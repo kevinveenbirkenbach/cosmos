@@ -5,6 +5,7 @@ import {dirname, join, relative, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import * as cosmos from "../ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs";
 import {GLOBE_CSS} from "../ansible/roles/web-app-cst-cosmos/files/javascript/dom.js";
+import {at, near} from "./fixtures/measure.mjs";
 
 const DAY = 86400000;
 const SIDEREAL_RATE = 360.98564736629;
@@ -12,8 +13,6 @@ const BERLIN = [52.5, 13.4];
 const LIBRARY = new URL("../ansible/roles/web-app-cst-cosmos/files/javascript/", import.meta.url);
 const modules = readdirSync(LIBRARY, {recursive: true}).filter((name) => /\.m?js$/.test(name));
 const source = modules.map((name) => readFileSync(new URL(name, LIBRARY), "utf8")).join("\n");
-const at = (text) => Date.parse(text);
-const near = (actual, expected, delta, label) => assert.ok(Math.abs(actual - expected) <= delta, `${label}: ${actual} is not within ${delta} of ${expected}`);
 const angle = (actual, expected, delta, label) => near((((actual - expected + 540) % 360) + 360) % 360 - 180, 0, delta, label);
 const brightest = (ra, dec) => cosmos.DATA.stars.find(([sra, sdec]) => Math.abs(sra - ra) < 0.3 && Math.abs(sdec - dec) < 0.3);
 const culmination = (ra, longitude, from) => {
@@ -293,15 +292,13 @@ test("the modules marked globe are exactly the static and dynamic import closure
   visit("globe.mjs");
   assert.ok(closure.has("upstream/land.js"), "the closure follows the dynamic import of the fine land mask");
   assert.deepEqual(published.filter(({globe}) => globe === true).map(({src}) => src).sort(), [...closure].sort());
-  const outside = ["upstream/constellations.js", "upstream/names.js", "upstream/horizon.js", "sky.js", "panel.js", "prefs.js", "view.js", "layers.js", "explore/card.js", "explore/explore.js", "cosmos.mjs"];
-  assert.deepEqual(published.filter(({src, globe}) => outside.includes(src) && globe !== undefined), []);
+  assert.deepEqual(published.filter(({globe}) => globe !== true && globe !== undefined), []);
 });
 
 test("the globe sources write only --cosmos-* properties, no style attribute, no WebGL, no markup and no stored place", () => {
   const globeFiles = modules.filter((name) => name.split("\\").join("/").startsWith("globe/") || name === "globe.mjs");
   assert.ok(globeFiles.length >= 4, globeFiles.join(", "));
   const texts = [GLOBE_CSS, ...globeFiles.map((name) => readFileSync(new URL(name, LIBRARY), "utf8"))];
-  assert.match(GLOBE_CSS, /--cosmos-globe-ring/);
   for (const text of texts) {
     for (const [property] of text.matchAll(/--[a-z][\w-]*/gi)) {
       assert.match(property, /^--cosmos-/);

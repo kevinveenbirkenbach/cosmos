@@ -12,7 +12,7 @@ const {
 } = require("./personas");
 test.use({ ignoreHTTPSErrors: true });
 
-const { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin, servePage } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, servePage, recordCspViolations, cspViolations } = require("./_cosmos");
 
 const canonicalDomain = requireDotenvValue(process.env.CANONICAL_DOMAIN, "CANONICAL_DOMAIN");
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
@@ -398,20 +398,17 @@ test("a simulated day changes only data-cosmos attributes and --cosmos propertie
 });
 
 test("a page under a self-only CSP draws the sky without any violation", async ({ page }) => {
-  await page.addInitScript(() => {
-    window.__cspViolations = [];
-    document.addEventListener("securitypolicyviolation", (event) => window.__cspViolations.push(`${event.violatedDirective} ${event.blockedURI}`));
-  });
+  await recordCspViolations(page);
   await servePage(
     page,
     "/cosmos-probe/csp.html",
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Cosmos CSP probe</title><script type="module" src="${appBaseUrl}/js/cosmos.js"></script></head><body><cosmos-sky></cosmos-sky></body></html>`,
-    { "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'" }
+    SELF_ONLY_CSP
   );
   await expect(sky(page)).toHaveAttribute("data-mode", "full", { timeout: resolveTimeout(30_000) });
   await expect.poll(() => paintsOf(page)).toBeGreaterThan(0);
   await page.waitForTimeout(resolveTimeout(500));
-  expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
+  expect(await cspViolations(page)).toEqual([]);
 });
 
 require("./test-explore");

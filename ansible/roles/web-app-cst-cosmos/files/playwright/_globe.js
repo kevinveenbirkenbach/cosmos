@@ -1,7 +1,7 @@
 const { expect } = require("@playwright/test");
 const { requireDotenvValue } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, MOMENTS, servePage } = require("./_cosmos");
+const { appBaseUrl, MOMENTS, servePage, attr } = require("./_cosmos");
 
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
 const FULL = `${appBaseUrl}${libraryPath}`;
@@ -13,7 +13,6 @@ const probePath = () => {
   probes += 1;
   return `/cosmos-probe/globe-${probes}.html`;
 };
-const attr = (value) => JSON.stringify(value).replace(/[&'<]/g, (char) => `&#${char.charCodeAt(0)};`);
 const html = (scripts, body, { style = "", config = null, bare = false } = {}) =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Cosmos globe probe</title>${bare ? "" : '<link rel="icon" href="data:,">'}${style ? `<style>${style}</style>` : ""}${[scripts]
     .flat()
@@ -51,11 +50,24 @@ const meanAround = (page, id, x, y, reach) =>
 const lit = (page) => page.waitForResponse((response) => response.url().includes("/upstream/lights.js"));
 const dataUrl = (page, id) => page.evaluate((name) => document.getElementById(name).shadowRoot.querySelector("canvas").toDataURL(), id);
 const box = (page, selector) => page.locator(selector).boundingBox();
-const stubGps = (page, coords) =>
-  page.addInitScript((position) => {
-    Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: () => Promise.resolve({ state: "granted" }) } });
-    Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition: (success) => success({ coords: position }) } });
-  }, coords);
+const styledGlobes = (page) => page.evaluate(() => Array.from(document.querySelectorAll("cosmos-globe")).filter((node) => node.hasAttribute("style")).length);
+const libraryName = (url) => new URL(url).pathname.split("/js/").pop();
+const IMPORT = /^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\bimport\("([^"]+)"\)/gm;
+const importClosure = async (request, entry) => {
+  const seen = new Set();
+  const visit = async (url) => {
+    if (seen.has(libraryName(url))) {
+      return;
+    }
+    seen.add(libraryName(url));
+    const text = await (await request.get(url, { timeout: resolveTimeout(30_000) })).text();
+    for (const match of text.matchAll(IMPORT)) {
+      await visit(new URL(match[1] ? match[1] : match[2], url).href);
+    }
+  };
+  await visit(entry);
+  return seen;
+};
 const watchProblems = (page) => {
   const problems = [];
   page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
@@ -68,4 +80,4 @@ const hide = (page, hidden) =>
   }, hidden ? "hidden" : "visible");
 const context = (browser, options = {}) => browser.newContext({ ignoreHTTPSErrors: true, reducedMotion: "reduce", ...options });
 
-module.exports = { FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, stubGps, watchProblems, hide, context };
+module.exports = { FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context };
