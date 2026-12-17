@@ -15,6 +15,7 @@
   {"src": "panel/panel.js", "dest": "panel/panel.js"},
   {"src": "prefs.js", "dest": "prefs.js"},
   {"src": "upstream/constellations.js", "dest": "upstream/constellations.js"},
+  {"src": "upstream/credits.js", "dest": "upstream/credits.js"},
   {"src": "upstream/data.js", "dest": "upstream/data.js", "globe": true},
   {"src": "upstream/horizon.js", "dest": "upstream/horizon.js"},
   {"src": "upstream/land.js", "dest": "upstream/land.js", "globe": true},

@@ -8,7 +8,7 @@ from tools.constellations import CULTURE_SHA256, CULTURE_URL, MAPPING, numbers
 from tools.data import STARS_SHA256, STARS_URL, fetch, point, points
 from tools.wikidata import bindings
 
-QUERY = pathlib.Path(__file__).with_name("queries") / "hip.rq"
+QUERY = pathlib.Path(__file__).parent.parent / "queries" / "hip.rq"
 V_BAND = "http://www.wikidata.org/entity/Q4892529"
 
 
@@ -66,7 +66,7 @@ def resolve(rows, catalogue):
 
 def main():
     parser = argparse.ArgumentParser(description="Write the HR number, else the Wikidata position, of every HIP number the western_SnT figures use.")
-    parser.add_argument("target", type=pathlib.Path, help=f"JSON file to write, tools/{MAPPING.name}")
+    parser.add_argument("target", type=pathlib.Path, help=f"JSON file to write, tools/hip/{MAPPING.name}")
     args = parser.parse_args()
     hips = numbers(json.loads(fetch(CULTURE_URL, CULTURE_SHA256)))
     catalogue = points(json.loads(fetch(STARS_URL, STARS_SHA256)))
