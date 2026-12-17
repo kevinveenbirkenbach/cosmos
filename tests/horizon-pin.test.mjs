@@ -18,4 +18,6 @@ test("the copy offers the skyline, the ground and the credits cosmos calls", asy
   assert.equal(typeof horizon.skyline, "function");
   assert.equal(typeof horizon.ground, "function");
   assert.ok(horizon.credits.map && horizon.credits.mapUrl && horizon.credits.elevation && horizon.credits.elevationUrl);
+  assert.ok(Array.isArray(horizon.credits.elevationNotices) && horizon.credits.elevationNotices.length > 0);
+  assert.ok(typeof horizon.credits.author === "string" && horizon.credits.author.length > 0);
 });
