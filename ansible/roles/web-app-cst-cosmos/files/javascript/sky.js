@@ -5,7 +5,7 @@ import {MINUTE, finite, keysLabel, signed, wrap} from "./astro/math.js";
 import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, layerPrefs, layerPressed, mergePrefs, prefsCookie, readPrefs, storedPlace, togglePaths} from "./prefs.js";
 import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js";
 import {Explorer} from "./explore/explore.js";
-import {Panel} from "./panel.js";
+import {Panel} from "./panel/panel.js";
 import {Credits, NAMES_CREDITS, Names, StarCard, language, nearest, paintLabels, reach} from "./explore/card.js";
 import {Overlay, paintFigureNames, paintSymbols, planetFacts} from "./layers.js";
 
