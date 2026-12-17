@@ -14,7 +14,6 @@ export const SPECTRAL = {O: "#9bb0ff", B: "#aabfff", A: "#cad7ff", F: "#f8f7ff",
 const FETCH = {credentials: "omit", referrerPolicy: "no-referrer", mode: "cors"};
 const TEXT_LICENCE = "https://creativecommons.org/licenses/by-sa/4.0/";
 const PICTURE_HOSTS = ["upload.wikimedia.org", "thumb.wikimedia.org"];
-export const NAMES_CREDITS = [["Star names: IAU WGSN", "https://www.iau.org/WG280/WG280/Home.aspx"], ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"]];
 
 export function reach(kind) {
   return kind in RADIUS ? RADIUS[kind] : RADIUS.mouse;
@@ -141,38 +140,6 @@ function credit(href, text) {
 
 function fact(term, ...value) {
   return [element("dt", {}, term), element("dd", {}, ...value)];
-}
-
-export class Credits {
-  #root;
-  #panelSource;
-  #lines = [];
-  #node = null;
-
-  constructor(root, panelSource) {
-    this.#root = root;
-    this.#panelSource = panelSource;
-  }
-
-  render() {
-    for (const node of [this.#node, this.#panelSource()]) {
-      if (node) {
-        node.textContent = "";
-        node.append(...this.#lines.flatMap(([text, href], index) => [...(index ? [" · "] : []), credit(href, text)]));
-        node.hidden = !this.#lines.length;
-      }
-    }
-  }
-
-  update(lines) {
-    if (lines.length && !this.#node) {
-      this.#node = this.#root.appendChild(element("p", {class: "credits"}));
-    }
-    if (lines.join() !== this.#lines.join()) {
-      this.#lines = lines;
-      this.render();
-    }
-  }
 }
 
 export class Names {

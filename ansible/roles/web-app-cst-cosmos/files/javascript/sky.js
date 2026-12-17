@@ -6,7 +6,7 @@ import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, laye
 import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js";
 import {Explorer} from "./explore/explore.js";
 import {Panel} from "./panel/panel.js";
-import {Credits, NAMES_CREDITS, Names, StarCard, language, nearest, paintLabels, reach} from "./explore/card.js";
+import {Names, StarCard, language, nearest, paintLabels, reach} from "./explore/card.js";
 import {Overlay, paintFigureNames, paintSymbols, planetFacts} from "./layers.js";
 
 export const WIKI_NOTE = "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA.";
@@ -15,7 +15,6 @@ export class CosmosSky extends Base {
   static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", "precision", ...LANDSCAPE, "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
   fallback = null;
   #landscape = new Landscape(() => this.#paintSoon());
-  #credits;
   #explorer = null;
   #names = new Names(() => this.#paintSoon());
   #points = [];
@@ -42,7 +41,6 @@ export class CosmosSky extends Base {
     super();
     this.#root = this.attachShadow({mode: "open"});
     this.#root.adoptedStyleSheets = [sheet(SKY_CSS)];
-    this.#credits = new Credits(this.#root, () => this.#panel?.source);
   }
 
   get paints() {
@@ -356,7 +354,6 @@ export class CosmosSky extends Base {
     ]);
     const hint = `${keysLabel(this.hotkey)} opens and closes this panel, ${keysLabel(this.exploreHotkey)} explores the sky.${this.wiki === "on" ? ` ${WIKI_NOTE}` : ""}`;
     this.#panel.sync({pressed, hidden: {orientation: !this.#canFollow(), forget: !this.#gps}, landscape: this.hasAttribute("tiles"), layers: this.mode === "full", note: this.#noteText, hint});
-    this.#credits.render();
   }
 
   #layers() {
@@ -482,7 +479,6 @@ export class CosmosSky extends Base {
     const layers = this.#overlay.layers(this.#layered, typeof this.#card?.index === "number" ? this.#card.index : null, ms, where, bare);
     const drawn = paintSky(paint, {ms, where, look, view, turned, bare, width, height, land: region ? region : FLAT, layers});
     ({stars: this.#points, planets: this.#planetPoints} = drawn);
-    this.#credits.update([...(region ? region.credits : []), ...(this.#names.list ? NAMES_CREDITS : []), ...(layers && layers.figures ? layers.figures.credits : [])]);
     if (this.labels === "always") {
       this.#names.load();
     }

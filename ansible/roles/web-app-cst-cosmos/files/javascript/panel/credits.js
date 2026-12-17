@@ -1,0 +1,88 @@
+// nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
+import {element} from "../dom.js";
+
+const SEPARATOR = " · ";
+
+export function shown(credits, {landscape, skyline, map}) {
+  const on = ["always", ...(landscape && skyline ? ["skyline"] : []), ...(landscape && map ? ["map"] : [])];
+  return credits.filter(({layers}) => layers.some((layer) => on.includes(layer)));
+}
+
+function link(href, text, attributes) {
+  return element("a", {href, target: "_blank", rel: "noopener noreferrer", ...attributes}, text);
+}
+
+function credit({id, role, name, people, url, licence, licenceUrl, notices}) {
+  return element("li", {"data-credit": id},
+    element("strong", {}, role),
+    link(url, name, {translate: "no"}), SEPARATOR,
+    element("span", {translate: "no"}, people), SEPARATOR,
+    licenceUrl ? link(licenceUrl, licence, {}) : licence,
+    ...(notices ? [element("ul", {lang: "en", translate: "no"}, ...notices.map((notice) => element("li", {}, notice)))] : []));
+}
+
+function thanked({name, people, for: reason, url}) {
+  return element("li", {}, link(url, name, {translate: "no"}), SEPARATOR, element("span", {translate: "no"}, people), SEPARATOR, reason);
+}
+
+export class CreditList {
+  node;
+  #loader;
+  #body;
+  #state = {landscape: false, skyline: false, map: false};
+  #module = null;
+  #loading = null;
+  #ids = null;
+
+  constructor(loader) {
+    this.#loader = loader;
+    this.#body = element("div", {});
+    this.node = element("details", {class: "credits"}, element("summary", {}, "Credits"), this.#body);
+    this.node.addEventListener("toggle", () => {
+      if (this.node.open) {
+        this.#load();
+      }
+    });
+  }
+
+  open() {
+    this.node.open = true;
+  }
+
+  sync(state) {
+    this.#state = state;
+    this.#render();
+  }
+
+  #load() {
+    if (this.#module || this.#loading) {
+      return;
+    }
+    this.#loading = this.#loader().then((module) => {
+      this.#module = module;
+      this.#render();
+    }, (error) => {
+      console.warn("cosmos: the credits could not be loaded", error);
+      this.#body.replaceChildren(element("p", {}, "The credits could not be loaded."));
+    }).finally(() => {
+      this.#loading = null;
+    });
+  }
+
+  #render() {
+    if (!this.#module) {
+      return;
+    }
+    const entries = shown(this.#module.CREDITS, this.#state);
+    const ids = entries.map(({id}) => id).join();
+    if (ids === this.#ids) {
+      return;
+    }
+    this.#ids = ids;
+    this.#body.replaceChildren(
+      element("ul", {}, ...entries.map(credit)),
+      element("p", {}, "With thanks"),
+      element("ul", {}, ...this.#module.THANKS.map(thanked)),
+      element("p", {}, link(this.#module.NOTICE_URL, "All sources and licence texts", {})));
+  }
+}
