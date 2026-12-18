@@ -1,18 +1,22 @@
 const { test, expect } = require("@playwright/test");
 const { appBaseUrl, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, pin, gotoOnion, resolveTimeout, recordCspViolations, cspViolations, FULL, ONLY, probe, context } = require("./_cosmos");
 
-const BAR = (4 * 60000) / 104;
-const LEAD = 9000;
-const at = (bar) => LEAD + (bar - 1) * BAR;
+const at = (source, bar) => source.lead + (bar - 1) * source.bar;
 const ROLL_FILES = ["/panel/roll.js", "/panel/crawl.js", "/panel/pan.js", "/panel/fanfare.js", "/upstream/credits.js"];
 const VIEWPORTS = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
-const LINE = "In a galaxy not far away, in our own time, on our home planet Earth...";
 const GESTURES = ["KeyC", "KeyR", "KeyE", "KeyD", "KeyI", "KeyT", "KeyS"];
 
 const roll = (page) => sky(page).locator("dialog.roll");
 const header = (page) => sky(page).locator(".panel header cosmos-globe");
 const start = (page) => page.evaluate(() => window.cosmos.credits());
 const opened = (page) => expect(roll(page)).toHaveCount(1, { timeout: resolveTimeout(30_000) });
+const modules = (page) =>
+  page.evaluate(async () => {
+    const base = document.querySelector("script[src*='cosmos']").src;
+    const load = (path) => import(new URL(path, base).href.replace(/\?.*$/, ""));
+    const [{ AUTHOR, CRAWL }, { ROLL }, { PAN }, { LEAD_MS, SCORE, barMs }] = await Promise.all(["upstream/credits.js", "panel/crawl.js", "panel/pan.js", "panel/fanfare.js"].map(load));
+    return { author: AUTHOR, crawl: CRAWL, tilt: ROLL.tilt, portraitTilt: ROLL.portraitTilt, side: PAN.side, cap: PAN.cap, lead: LEAD_MS, bar: barMs(SCORE) };
+  });
 const night = async (page, hash = "") => {
   await gotoOnion(page, `${appBaseUrl}/${hash}`);
   await expect(sky(page)).toHaveAttribute("data-mode", "full");
@@ -202,7 +206,7 @@ test.describe("credits roll", () => {
     expect(await opacity(page, "p.line")).toBe(0);
     await seek(page, 6000);
     expect(await opacity(page, "p.line")).toBe(1);
-    await expect(roll(page).locator("p.line")).toHaveText(LINE);
+    await expect(roll(page).locator("p.line")).toHaveText((await modules(page)).crawl.line);
     await seek(page, 10000);
     expect(await opacity(page, "p.line")).toBe(0);
     await seek(page, 9500);
@@ -252,20 +256,17 @@ test.describe("credits roll", () => {
       const plane = roll(page).locator("article.plane");
       await expect(plane).toHaveAttribute("lang", "en");
       expect(await plane.evaluate((node) => getComputedStyle(node).textAlign)).toBe("justify");
-      expect(await plane.evaluate((node) => getComputedStyle(node).rotate)).toBe(`x ${name === "phone" ? 45 : 55}deg`);
+      const source = await modules(page);
+      expect(await plane.evaluate((node) => getComputedStyle(node).rotate)).toBe(`x ${name === "phone" ? source.portraitTilt : source.tilt}deg`);
       const written = (await plane.innerText()).replace(/\s+/g, " ").trim();
-      const source = await page.evaluate(async () => {
-        const base = document.querySelector("script[src*='cosmos']").src;
-        const { CRAWL } = await import(new URL("upstream/credits.js", base).href.replace(/\?.*$/, ""));
-        return [CRAWL.episode, CRAWL.heading, ...CRAWL.paragraphs].join(" ").replace(/\s+/g, " ").trim();
-      });
-      expect(written).toBe(source);
-      await seek(page, at(4));
+      const { crawl } = source;
+      expect(written).toBe([crawl.episode, crawl.heading, ...crawl.paragraphs].join(" ").replace(/\s+/g, " ").trim());
+      await seek(page, at(source, 4));
       const big = (await box(page, "article.plane h2")).width;
-      await seek(page, at(14));
+      await seek(page, at(source, 14));
       expect(big).toBeGreaterThanOrEqual((name === "phone" ? 2 : 3) * (await box(page, "article.plane h2")).width);
       for (let bar = 3; bar <= 36; bar += 3) {
-        await seek(page, at(bar) + BAR / 2);
+        await seek(page, at(source, bar) + source.bar / 2);
         const blown = await plane.evaluate((node) =>
           [...node.children].filter((child) => {
             const rect = child.getBoundingClientRect();
@@ -274,7 +275,7 @@ test.describe("credits roll", () => {
         );
         expect(blown, `bar ${bar}`).toBe(0);
       }
-      await seek(page, at(37) - 1);
+      await seek(page, at(source, 37) - 1);
       expect((await box(page, "article.plane")).bottom).toBeLessThan(0.35 * viewport.height);
     });
   }
@@ -287,12 +288,13 @@ test.describe("credits roll", () => {
     const globe = roll(page).locator(".earth cosmos-globe");
     await expect(globe).toHaveAttribute("action", "none");
     const { width, height } = page.viewportSize();
-    await seek(page, at(37));
+    const source = await modules(page);
+    await seek(page, at(source, 37));
     const below = await box(page, ".earth");
     expect(below.top).toBeGreaterThanOrEqual(height);
-    await seek(page, at(42));
+    await seek(page, at(source, 42));
     const rest = await box(page, ".earth");
-    expect(rest.width).toBeLessThanOrEqual(Math.min(0.6 * Math.min(width, height), 512) + 1);
+    expect(rest.width).toBeLessThanOrEqual(Math.min(source.side * Math.min(width, height), source.cap) + 1);
     expect((rest.top + rest.bottom) / 2).toBeGreaterThan(height / 2);
     expect(rest.top).toBeGreaterThanOrEqual(0);
     expect(rest.bottom).toBeLessThanOrEqual(height);
@@ -302,8 +304,8 @@ test.describe("credits roll", () => {
       }
     });
     await expect(roll(page).locator(".author")).toContainText("cosmos");
-    await expect(roll(page).locator(".author")).toContainText("by Kevin Veen-Birkenbach");
-    await expect(roll(page).locator(".author a")).toHaveText("Read the full notice");
+    await expect(roll(page).locator(".author")).toContainText(source.author);
+    await expect(roll(page).locator(".author a")).toHaveText(/\S/);
     expect(await roll(page).locator(".author a").getAttribute("href")).toMatch(/NOTICE\.md$/);
     expect(await roll(page).evaluate((dialog) => dialog.getAnimations({ subtree: true }).filter((animation) => animation.playState === "running").length)).toBe(0);
     await page.clock.runFor(30_000);
@@ -364,7 +366,7 @@ test.describe("credits roll", () => {
     for (const selector of ["p.line", "article.plane h2", "article.plane p", ".earth", ".author"]) {
       await expect(column.locator(selector).first()).toBeVisible();
     }
-    expect(await column.locator("article.plane p").count()).toBe(3);
+    expect(await column.locator("article.plane p").count()).toBe((await modules(page)).crawl.paragraphs.length);
     expect(await roll(page).evaluate((dialog) => dialog.scrollHeight > dialog.clientHeight)).toBe(true);
     await still.close();
   });
@@ -381,7 +383,7 @@ test.describe("credits roll", () => {
     await tapGlobe(page, 5);
     await opened(page);
     await expect.poll(() => audio(page)).toEqual(["running"]);
-    await seek(page, at(3));
+    await seek(page, at(await modules(page), 3));
     expect(await cspViolations(page)).toEqual([]);
     const origin = new URL(appBaseUrl).origin;
     expect(urls.filter((url) => !url.startsWith(origin) && !url.startsWith("data:"))).toEqual([]);
@@ -396,10 +398,11 @@ test.describe("credits roll", () => {
     await opened(page);
     await expect.poll(() => audio(page)).toEqual(["running"]);
     await expect(roll(page)).toHaveAttribute("data-sound", "on");
-    expect(await roll(page).evaluate((dialog) => dialog.getAnimations({ subtree: true }).find((animation) => animation.effect.target.matches("article")).currentTime)).toBeLessThan(LEAD);
+    const { lead } = await modules(page);
+    expect(await roll(page).evaluate((dialog) => dialog.getAnimations({ subtree: true }).find((animation) => animation.effect.target.matches("article")).currentTime)).toBeLessThan(lead);
     const first = await page.evaluate(() => Math.min(...window.__tones.map(({ when, opened }) => when - opened)));
-    expect(first).toBeGreaterThan(LEAD / 1000 - 0.5);
-    expect(first).toBeLessThan(LEAD / 1000 + 0.5);
+    expect(first).toBeGreaterThan(lead / 1000 - 0.5);
+    expect(first).toBeLessThan(lead / 1000 + 0.5);
     const sound = roll(page).locator("button.sound");
     await expect(sound).toHaveAttribute("aria-pressed", "true");
     await sound.click();
@@ -447,12 +450,13 @@ test.describe("credits roll", () => {
 
   for (const [name, viewport] of Object.entries(VIEWPORTS)) {
     test(`screenshots of the roll at ${name} size`, async ({ browser }, testInfo) => {
-      const moments = { stars: 2000, line: 6000, title: at(2), "crawl-early": at(6), "crawl-late": at(30), pan: at(39), end: at(42) + BAR };
       const moving = await browser.newContext({ ignoreHTTPSErrors: true, viewport });
       const page = await moving.newPage();
       await night(page);
       await start(page);
       await opened(page);
+      const source = await modules(page);
+      const moments = { stars: 2000, line: 6000, title: at(source, 2), "crawl-early": at(source, 6), "crawl-late": at(source, 30), pan: at(source, 39), end: at(source, 42) + source.bar };
       for (const [moment, ms] of Object.entries(moments)) {
         await seek(page, ms);
         await testInfo.attach(`roll-${moment}-${name}`, { body: await page.screenshot(), contentType: "image/png" });

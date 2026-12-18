@@ -14,9 +14,10 @@ export function taps(times, now) {
 }
 
 export function typed(word, code) {
-  const next = word + code.replace(/^Key/, "").toLowerCase();
+  const letter = code.replace(/^Key/, "").toLowerCase();
+  const next = word + letter;
   if (!code.startsWith("Key") || !WORD.startsWith(next)) {
-    return {word: "", done: false};
+    return {word: code.startsWith("Key") && WORD.startsWith(letter) ? letter : "", done: false};
   }
   return next === WORD ? {word: "", done: true} : {word: next, done: false};
 }

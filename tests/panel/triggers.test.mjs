@@ -28,10 +28,15 @@ test("the keys C, R, E, D, I, T, S in a row complete the word and leave it empty
 });
 
 test("any other code empties the word", () => {
-  for (const other of ["KeyX", "Digit1", "Space", "ShiftLeft", "KeyC"]) {
+  for (const other of ["KeyX", "Digit1", "Space", "ShiftLeft"]) {
     const state = typeAll([...CODES.slice(0, 3), other]);
     assert.equal(state.done, false, other);
     assert.equal(state.word, "", other);
   }
   assert.equal(typeAll([...CODES.slice(0, 3), "KeyX", ...CODES]).done, true);
+});
+
+test("a first letter that breaks the word starts it again", () => {
+  assert.deepEqual(typeAll([...CODES.slice(0, 3), CODES[0]]), {word: CODES[0].slice(3).toLowerCase(), done: false});
+  assert.equal(typeAll([CODES[0], ...CODES]).done, true);
 });
