@@ -118,11 +118,11 @@ export function roll(sky) {
     wanted = on;
     sound.setAttribute("aria-pressed", String(on));
     fanfare.mute(!on);
-    if (on) {
+    if (on && !paused && document.visibilityState !== "hidden") {
       fanfare.resume();
     }
   };
-  if (!navigator.userActivation.isActive) {
+  if (!navigator.userActivation?.isActive) {
     want(false);
   }
   const hold = (on) => {

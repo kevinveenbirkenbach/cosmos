@@ -412,6 +412,11 @@ test.describe("credits roll", () => {
     await roll(page).locator("button.pause").click();
     await expect.poll(() => audio(page)).toEqual(["suspended"]);
     await expect(roll(page)).toHaveAttribute("data-sound", "off");
+    await page.keyboard.press("KeyM");
+    await page.keyboard.press("KeyM");
+    await expect(sound).toHaveAttribute("aria-pressed", "true");
+    expect(await audio(page)).toEqual(["suspended"]);
+    await expect(roll(page)).toHaveAttribute("data-sound", "off");
     await roll(page).locator("button.pause").click();
     await expect.poll(() => audio(page)).toEqual(["running"]);
     await roll(page).locator("button.close").click();
@@ -429,6 +434,15 @@ test.describe("credits roll", () => {
     await sound.click();
     await expect.poll(() => audio(page)).toEqual(["running"]);
     await expect(roll(page)).toHaveAttribute("data-sound", "on");
+  });
+
+  test("a browser without user activation runs the roll silent and Esc still removes it", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, "userActivation", { configurable: true, value: undefined }));
+    await night(page, "#cosmos-credits");
+    await opened(page);
+    await expect(roll(page).locator("button.sound")).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("Escape");
+    await expect(roll(page)).toHaveCount(0);
   });
 
   for (const [name, viewport] of Object.entries(VIEWPORTS)) {
