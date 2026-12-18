@@ -75,14 +75,14 @@ flowchart TD
 - [ ] `cosmos.explore()` sets `data-cosmos-explore` on `<html>`, gives the
   sky `pointer-events: auto` above the page and fades the page content to
   opacity 0 within 300 ms.
-- [ ] While exploring, a click at the position of a page button does not
+- [x] While exploring, a click at the position of a page button does not
   fire that button's click handler.
 - [ ] `Esc`, the close button and `cosmos.leave()` each restore the state
   before entry, including focus on the element that had it.
 - [ ] The panel `Explore` button, `#cosmos-explore` and the default
   `alt+shift+x` each enter explore; `explore-hotkey="ctrl+alt+e"` replaces the
   default.
-- [ ] Entering from mode `colors` draws the canvas and leaves the `cosmos`
+- [x] Entering from mode `colors` draws the canvas and leaves the `cosmos`
   cookie's `mode` unchanged.
 - [ ] `prefers-reduced-motion: reduce` skips the fade transition.
 

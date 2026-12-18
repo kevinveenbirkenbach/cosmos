@@ -216,7 +216,7 @@ flowchart TD
       no package and no build step; a page that loads it through
       `<script type="module">` has `<cosmos-sky>` and `<cosmos-globe>`
       defined.
-- [ ] A script tag that carries `data-cosmos` (JSON config) mounts exactly one
+- [x] A script tag that carries `data-cosmos` (JSON config) mounts exactly one
       `<cosmos-sky>` into `<body>` and mounts it again after a page replaces
       its body.
 - [x] `<cosmos-sky>` takes `latitude`, `longitude`, `time` (an ISO instant
@@ -242,7 +242,7 @@ flowchart TD
 - [x] The timezone `Europe/Berlin` resolves within 0.5° of 52.5° N 13.4° E,
       the alias `Asia/Calcutta` resolves, and `UTC` and `Etc/GMT` resolve to
       the configured deployment default.
-- [ ] A page load under the geolocation permission state `prompt` never calls
+- [x] A page load under the geolocation permission state `prompt` never calls
       `navigator.geolocation`; under `granted` it reads the position without a
       prompt; the panel's location button asks.
 - [x] Coordinates are stored only in the origin's `localStorage`; the settings
@@ -254,7 +254,7 @@ flowchart TD
       reports granted follows without a tap, one under `prompt` waits for it;
       under `prefers-reduced-motion: reduce` the view does not follow the
       phone.
-- [ ] `Alt+Shift+C` toggles the panel and `Esc` closes it; the key does
+- [x] `Alt+Shift+C` toggles the panel and `Esc` closes it; the key does
       nothing while focus is in `input`, `textarea`, `select` or a
       contenteditable; `hotkey="ctrl+alt+k"` replaces it.
 - [ ] A click on any `[data-cosmos-open]` element or on `<cosmos-globe>` opens
@@ -281,13 +281,13 @@ flowchart TD
 - [x] With `sky-top` and `sky-bottom` set, the gradient and `--cosmos-sky-*`
       take those colors, the text keeps 4.5:1 against the top, stars and
       stage follow the sun, and a malformed color falls back to the palette.
-- [ ] Inside an iframe the element runs in `colors` mode and creates no canvas.
-- [ ] A page whose `body` keeps an opaque background shows no stars and the
+- [x] Inside an iframe the element runs in `colors` mode and creates no canvas.
+- [x] A page whose `body` keeps an opaque background shows no stars and the
       element carries `data-covered`; after the page clears it and calls
       `window.cosmos.refresh()` the stars return.
-- [ ] A page under `default-src 'self'; script-src 'self'; style-src 'self'`
+- [x] A page under `default-src 'self'; script-src 'self'; style-src 'self'`
       shows the sky without a CSP violation.
-- [ ] After a simulated day no property outside `--cosmos-*` and no attribute
+- [x] After a simulated day no property outside `--cosmos-*` and no attribute
       outside `data-cosmos-*` changed on `<html>`, which carries no `style`
       attribute from cosmos.
 - [x] `cosmos.js` holds no audio code outside `panel/fanfare.js` (010; none
