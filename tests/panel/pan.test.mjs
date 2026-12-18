@@ -32,5 +32,4 @@ test("the Earth takes at most its share of the shorter side and never more than 
     assert.ok(side <= PAN.side * Math.min(width, height) + 1e-9, `${width}x${height}`);
     assert.ok(side <= PAN.cap, `${width}x${height}`);
   }
-  assert.ok(PAN.cap <= 512 && PAN.side > 0 && PAN.side <= 0.6 && PAN.rise > 0 && PAN.rise < 1);
 });

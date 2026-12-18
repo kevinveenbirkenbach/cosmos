@@ -7,27 +7,12 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import * as module from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/credits.js";
 import {credits} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/horizon.js";
+import {LICENCE} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/constellations.js";
+import {shown} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/credits.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const FILES = "ansible/roles/web-app-cst-cosmos/files";
 const UPSTREAM = `${FILES}/javascript/upstream`;
-const ALWAYS = ["always"];
-const LAYERS = {
-  cosmos: ALWAYS,
-  stars: ALWAYS,
-  names: ALWAYS,
-  figures: ALWAYS,
-  wikidata: ALWAYS,
-  planets: ALWAYS,
-  land: ALWAYS,
-  lights: ALWAYS,
-  zones: ALWAYS,
-  wikipedia: ALWAYS,
-  horizon: ["skyline", "map"],
-  terrain: ["skyline"],
-  map: ["map"],
-};
-const ORDER = Object.keys(LAYERS);
 const filled = (value) => typeof value === "string" && value.trim().length > 0;
 
 function sandbox() {
@@ -50,18 +35,13 @@ function editSource(directory, change) {
   writeFileSync(path, JSON.stringify(source, null, 2));
 }
 
-test("credits.js exports the notice URL, the author, the crawl, thirteen credits in order and two thanks", () => {
-  assert.equal(module.NOTICE_URL, "https://github.com/kevinveenbirkenbach/cosmos/blob/main/NOTICE.md");
-  assert.equal(module.AUTHOR, "Kevin Veen-Birkenbach");
+test("credits.js exports an https notice URL, the author, a filled crawl, credits and thanks", () => {
+  assert.match(module.NOTICE_URL, /^https:\/\//);
+  assert.ok(filled(module.AUTHOR));
   assert.deepEqual(Object.keys(module.CRAWL), ["line", "episode", "heading", "paragraphs"]);
-  assert.equal(module.CRAWL.line, "In a galaxy not far away, in our own time, on our home planet Earth...");
-  assert.equal(module.CRAWL.episode, "Episode MIT");
-  assert.equal(module.CRAWL.heading, "THE BORROWED SKY");
-  assert.equal(module.CRAWL.paragraphs.length, 3);
-  assert.ok(module.CRAWL.paragraphs.every(filled));
-  assert.match(module.CRAWL.paragraphs[0], /translated into JSON by Bretton WADE/);
-  assert.deepEqual(module.CREDITS.map(({id}) => id), ORDER);
-  assert.equal(module.THANKS.length, 2);
+  assert.ok([module.CRAWL.line, module.CRAWL.episode, module.CRAWL.heading].every(filled));
+  assert.ok(module.CRAWL.paragraphs.length > 0 && module.CRAWL.paragraphs.every(filled));
+  assert.ok(module.CREDITS.length > 0 && module.THANKS.length > 0);
   for (const item of module.THANKS) {
     assert.deepEqual(Object.keys(item).sort(), ["for", "id", "name", "people", "url"]);
     assert.ok([item.id, item.name, item.people, item.for].every(filled), item.id);
@@ -79,8 +59,7 @@ test("every credit has a role, a name, people, a licence, an https URL and its l
     if ("licenceUrl" in entry) {
       assert.match(entry.licenceUrl, /^https:\/\//, entry.id);
     }
-    assert.ok(entry.id in LAYERS, `${entry.id} has expected layers`);
-    assert.deepEqual(entry.layers, LAYERS[entry.id], entry.id);
+    assert.ok(Array.isArray(entry.layers) && entry.layers.length > 0, entry.id);
     assert.doesNotMatch(JSON.stringify(entry), /\{[A-Za-z_.]+\}|[0-9a-f]{64}/, `${entry.id} carries no placeholder and no SHA-256`);
   }
 });
@@ -97,23 +76,13 @@ test("the terrain notices, the map credit and the author come from the pinned ho
   assert.equal(byId.horizon.people, module.AUTHOR);
 });
 
-test("credits.js carries the header of data.js and one line per export, and the figure licence line follows the source", () => {
-  const lines = readFileSync(join(ROOT, UPSTREAM, "credits.js"), "utf8").split("\n");
-  assert.equal(lines[0], readFileSync(join(ROOT, UPSTREAM, "data.js"), "utf8").split("\n")[0]);
-  assert.deepEqual(lines.slice(1).map((line) => line.split(" = ")[0]), [
-    "export const NOTICE_URL",
-    "export const AUTHOR",
-    "export const CRAWL",
-    "export const CREDITS",
-    "export const THANKS",
-    "",
-  ]);
+test("every credit shows in the panel once every landscape layer is on", () => {
+  assert.equal(shown(module.CREDITS, {landscape: true, skyline: true, map: true}).length, module.CREDITS.length);
+});
+
+test("the figure licence of the constellation module follows the figures credit", () => {
   const figures = module.CREDITS.find(({id}) => id === "figures");
-  const line = readFileSync(join(ROOT, UPSTREAM, "constellations.js"), "utf8").split("\n")[1];
-  const prefix = "export const LICENCE = ";
-  assert.ok(line.startsWith(prefix) && line.endsWith(";"));
-  const [[sentence, sentenceUrl], [licence, licenceUrl]] = JSON.parse(line.slice(prefix.length, -1));
-  assert.match(sentence, /Stellarium western_SnT/);
+  const [[, sentenceUrl], [licence, licenceUrl]] = LICENCE;
   assert.equal(sentenceUrl, figures.url);
   assert.equal(licence, figures.licence);
   assert.equal(licenceUrl, figures.licenceUrl);

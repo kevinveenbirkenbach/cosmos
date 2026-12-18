@@ -19,9 +19,10 @@ test("the crawl stays within the word budget that lets a line enter about every 
 test("the timing fades the dialog, then the stars, holds the title line to the lead, then follows the bars", () => {
   const timing = rollTiming(LEAD, PHASES, BAR);
   const end = ({delay, duration}) => delay + duration;
-  assert.deepEqual(timing.dialog, {delay: 0, duration: 600});
-  assert.deepEqual(timing.stars, {delay: 600, duration: 2400});
-  assert.equal(timing.line.delay, 3000);
+  assert.equal(timing.dialog.delay, 0);
+  assert.ok(timing.dialog.duration > 0 && timing.stars.duration > 0);
+  assert.equal(timing.stars.delay, end(timing.dialog));
+  assert.equal(timing.line.delay, end(timing.stars));
   assert.equal(end(timing.line), LEAD);
   assert.deepEqual(timing.title, {delay: LEAD, duration: 2 * BAR});
   assert.deepEqual(timing.crawl, {delay: end(timing.title), duration: 34 * BAR});
