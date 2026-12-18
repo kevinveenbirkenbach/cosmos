@@ -1,7 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, panelOpen, SELF_ONLY_CSP, recordCspViolations, cspViolations } = require("./_cosmos");
-const { FULL, ONLY, NOON, probePath, html, probe, paints, painted, box, libraryName, importClosure, watchProblems } = require("./_globe");
+const { appBaseUrl, panelOpen, SELF_ONLY_CSP, recordCspViolations, cspViolations, FULL, ONLY, NOON, probePath, html, probe, paints, painted, box, libraryName, importClosure, watchProblems } = require("./_cosmos");
 
 const RESERVE = "cosmos-globe:not(:defined) { display: inline-block; inline-size: 1em; block-size: 1em; overflow: hidden; vertical-align: -0.125em; }";
 
