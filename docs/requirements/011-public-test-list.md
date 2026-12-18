@@ -17,8 +17,15 @@ anonymous request with 403.
 2. **Mechanism**: CI writes the list into an artifact; a separate workflow
    `.github/workflows/test-list.yml`, started by `workflow_run` when `CI`
    completes, reads that artifact and creates the check run `test-list` on
-   the commit CI tested (operator pick a85e2ceb). Only this workflow holds
+   `github.event.workflow_run.head_sha`, the head commit of the pull request
+   or the pushed commit of `main`, not the merge commit a pull request run
+   checks out (operator pick a85e2ceb). A cancelled CI run or one missing
+   either artifact ends `test-list.yml` with success and no check run, since
+   a newer push replaced it. Only this workflow holds
    `checks: write`; no job that runs code of a pull request gets it.
+   GitHub runs a `workflow_run` workflow only from the default branch, so
+   the pull request that adds `test-list.yml` cannot show the check run;
+   the first proof is the first pull request opened after that merge.
    Rejected: `checks: write` on the CI jobs, because code of any pull
    request could then write check runs under any name and fork pull
    requests get no write token at all; `::notice::` annotations, because
@@ -30,15 +37,16 @@ anonymous request with 403.
    the job logs keep their output.
 4. **Untrusted artifact**: `test-list.yml` never checks out or runs code of
    the tested commit; it runs its own script from `main`, treats the
-   artifact as text, drops control characters, and clips the text to the
-   API limit of 65535 characters with a closing line that names how many
-   lines were dropped.
+   artifact as text, drops control characters other than the line feed,
+   and clips the text to the API limit of 65535 characters with a closing
+   line that names how many lines were dropped.
 5. **Effect on merging**: the check run concludes `neutral`, whatever the
    results, and is never a required check; the test jobs stay the gate.
-   Its title counts the results, `<p> passed, <f> failed, <s> skipped`.
+   Its title counts the results of the full list, before any clipping,
+   `<p> passed, <f> failed, <s> skipped`.
 6. **Scope**: the `test` and `e2e` jobs each upload their list; the check
    run holds both, unit tests first. horizon gets the same workflow in its
-   requirement 003.
+   requirement 003, which follows the same rules for its single `test` job.
 
 ## Approach
 
@@ -59,14 +67,15 @@ flowchart TD
         B2 --> B3{"🧪 Clipping and count tests green?"}
         B3 -- "🔴 no: fix" --> B2
     end
-    B3 -- "🟢 yes" --> C1
-    subgraph C["🔎 C · Proof on GitHub"]
-        C1["🚀 PR run"] --> C2{"🌐 Anonymous API shows test-list with every test?"}
+    B3 -- "🟢 yes" --> D1["🏁 Review, commit with operator OK, merge"]
+    D1 --> C1
+    subgraph C["🔎 C · Proof on GitHub after the merge"]
+        C1["🚀 First PR after the merge"] --> C2{"🌐 Public test-list?"}
         C2 -- "🔴 no: fix" --> B1
         C2 -- "🟢 yes" --> CF{"💬 Operator feedback?"}
         CF -- "✏️ changes" --> A1
     end
-    CF -- "👍 fits" --> D1["🏁 Review, commit with operator OK, hand-over"]
+    CF -- "👍 fits" --> E1["🤝 Hand-over"]
 ```
 
 ## Acceptance Criteria
@@ -88,23 +97,39 @@ flowchart TD
   `actions: read` and no other write permission.
 - [ ] `test-list.yml` checks out nothing from the tested commit and runs
   no file from the artifact.
-- [ ] After a CI run of a pull request, `curl -s
+- [ ] After a CI run of a pull request, with `<head>` the pull request's
+  head commit, `curl -s
   https://api.github.com/repos/kevinveenbirkenbach/cosmos/commits/<head>/check-runs`
   without a token lists a check run `test-list` with conclusion `neutral`.
 - [ ] Its `output.text` holds one line for every test of the `test` and
-  `e2e` jobs of that run, unit tests first, and its title counts them.
+  `e2e` jobs of that run, unit tests first: the line count equals the
+  test counts `node --test` and `npx playwright test --list` report in a
+  local checkout of `refs/pull/<n>/merge`, the commit that run tested, and
+  the title counts the same lines.
 - [ ] A list longer than 65535 characters is clipped and ends with a line
   naming the number of dropped lines.
-- [ ] `test-list` is not among the required checks of `main`.
+- [ ] A cancelled CI run leaves no `test-list` check run and no failed
+  `test-list.yml` run.
+- [ ] `test-list` is not among the required checks of `main`: `curl -s
+  https://api.github.com/repos/kevinveenbirkenbach/cosmos/rules/branches/main`
+  lists no `test-list` status check, and the operator confirms the same
+  for the classic branch protection.
 
 ### Tests
 
 - Unit: [ ] a test feeds the node reporter module a recorded event stream
   and checks one line per test with the right result; [ ] a test checks
   that the clipping keeps the text within 65535 characters and names the
-  dropped lines; [ ] a test checks that control characters are removed and
-  the title counts match the lines.
+  dropped lines; [ ] a test checks that control characters other than the
+  line feed are removed while every line survives; [ ] a test checks that
+  the title counts the full list when the text is clipped; [ ] a test
+  feeds the Playwright reporter recorded results and checks the same line
+  format; [ ] a test checks that a cancelled run and a run missing an
+  artifact end the posting script with success and no check run request.
 - Integration: n/a: the reporters and the posting script are plain modules
   without a service between them; the proof on GitHub covers the joint.
-- E2E: [ ] the anonymous API criterion above, read from the check run of
-  this requirement's own pull request.
+- E2E: [ ] the anonymous API, line count and required-check criteria
+  above, read from the check run of the first pull request opened after
+  the implementation is on `main`; [ ] the cancelled-run criterion, read
+  from the `test-list.yml` run that follows a CI run superseded by a
+  second push to that pull request.
