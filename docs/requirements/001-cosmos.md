@@ -16,7 +16,9 @@ Carried over from skills requirement 002 (operator-confirmed 2026-11-06):
    stages and the day and night palettes with their contrast check. The
    generated music, the radio streams and the 3D agent graph stay in the
    orchestrator (operator 2026-11-11). Rejected: music and the 3D scene in
-   cosmos (002 decision 1).
+   cosmos (002 decision 1). Amended by 010 (operator 2026-12-16): the
+   credits roll plays one original synthesized fanfare from
+   `panel/fanfare.js`; no other sound and no stream.
 2. **Repository**: `github.com/kevinveenbirkenbach/cosmos`, holding the
    Infinito.Nexus custom role at `ansible/roles/web-app-cst-cosmos/`, which
    core pulls from its inventory-declared source (core requirement 046), like
@@ -78,8 +80,9 @@ Decided 2026-11-11:
     (real Earth rotation, day and night line) shows on the standalone page and
     wherever an app places `<cosmos-globe>`. Amended by 008: the globe is
     centred on the viewer's published place, takes 8 to 512 px and its action
-    is configurable. Rejected: a 48 px globe floating in every app (002
-    decision 4), double-Shift.
+    is configurable. Amended by 010: `window.cosmos.credits()` and
+    `#cosmos-credits` open the credits roll. Rejected: a 48 px globe
+    floating in every app (002 decision 4), double-Shift.
 12. **Location and time**: the device clock gives the time. The location comes
     without any prompt on load from the timezone (tzdata coordinates); precise
     GPS is used silently when the browser already grants it, else only after a
@@ -287,8 +290,9 @@ flowchart TD
 - [ ] After a simulated day no property outside `--cosmos-*` and no attribute
       outside `data-cosmos-*` changed on `<html>`, which carries no `style`
       attribute from cosmos.
-- [x] `cosmos.js` holds no audio code: no `AudioContext`, no `<audio>`
-      element, no audio URL; no file of the repository draws the agent graph.
+- [x] `cosmos.js` holds no audio code outside `panel/fanfare.js` (010; none
+      at all before): no `AudioContext` elsewhere, no `<audio>` element, no
+      audio URL; no file of the repository draws the agent graph.
 
 ### Role
 

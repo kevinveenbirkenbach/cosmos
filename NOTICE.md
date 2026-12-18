@@ -53,6 +53,9 @@ SHA-256 of each pinned download from the tool that pins it;
 `python3 -m tools.credits --check` writes nothing and fails when one of them
 is out of date or when a pin or a generated module has no credit.
 
+The fanfare of the credits roll is an original composition for cosmos,
+synthesized in the browser; it embeds no recording.
+
 ## Library: cosmos
 
 - **Name**: cosmos
