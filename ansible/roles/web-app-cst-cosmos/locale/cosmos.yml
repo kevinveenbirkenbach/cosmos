@@ -54,7 +54,23 @@ card_distance_value: "about {distance} light years"
 card_link: Read more on Wikipedia
 card_text_credit: "Text: Wikipedia, CC BY-SA 4.0"
 card_picture_credit: "Picture: {author}, {licence}"
-names_credit: "Star names: IAU WGSN"
+credits: Credits
+credits_thanks: With thanks
+credits_notice: All sources and licence texts
+credits_failed: The credits could not be loaded.
+credit_cosmos: Library
+credit_stars: Bright stars
+credit_names: Star names
+credit_figures: Constellation figures
+credit_wikidata: Star articles and figure stars
+credit_planets: Planet positions
+credit_land: Land
+credit_lights: City lights
+credit_zones: Time zones
+credit_wikipedia: Star cards
+credit_horizon: Regional horizon
+credit_terrain: Terrain
+credit_map: Map
 group_landscape: Landscape
 skyline: Draw the real hills and mountains around this place on the horizon
 map: Lay the map of this region on the ground below the horizon

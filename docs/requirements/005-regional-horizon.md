@@ -38,6 +38,9 @@ the sky sits on the landscape I actually stand in.
    metres below ten degrees of depression.
 6. **Attribution**: while the map is drawn, the panel and a corner line of
    the sky show the map and elevation credits the horizon library returns.
+   Amended by 009 (operator 2026-12-16): no credit stands over the sky; the
+   panel's Credits section lists the map and elevation sources while their
+   switch is on.
 
 ## Approach
 
@@ -90,7 +93,8 @@ flowchart TD
 - [x] With `map=on`, looking straight down shows the map tile containing the
   visitor's place at the image centre.
 - [x] The map's north on the ground lines up with the compass `N` label.
-- [x] While the map is drawn, the attribution text is visible on the sky.
+- [ ] While `map` is on, the panel's Credits section shows the map credit
+  (009; a line on the sky before).
 
 ### Tests
 
