@@ -129,7 +129,7 @@ flowchart TD
 
 ### Repository settings
 
-- [ ] The protection of `main` lists `test`, `quality / check`, `CodeQL`,
+- [x] The protection of `main` lists `test`, `quality / check`, `CodeQL`,
   `e2e` and `merge-approved` as required checks, `merge-approved` with the
   merge App's id, and applies to admins, verified by
   `gh api repos/kevinveenbirkenbach/cosmos/branches/main/protection`.
