@@ -70,7 +70,7 @@ flowchart TD
 
 ### Explore mode
 
-- [ ] With no explore attribute, setting or hash, the computed style of
+- [x] With no explore attribute, setting or hash, the computed style of
   `cosmos-sky` keeps `pointer-events: none` and `z-index: -1`.
 - [ ] `cosmos.explore()` sets `data-cosmos-explore` on `<html>`, gives the
   sky `pointer-events: auto` above the page and fades the page content to
@@ -79,10 +79,10 @@ flowchart TD
   fire that button's click handler.
 - [ ] `Esc`, the close button and `cosmos.leave()` each restore the state
   before entry, including focus on the element that had it.
-- [ ] The panel `Explore` button, `#cosmos-explore` and the default
+- [x] The panel `Explore` button, `#cosmos-explore` and the default
   `alt+shift+x` each enter explore; `explore-hotkey="ctrl+alt+e"` replaces the
   default.
-- [ ] Entering from mode `colors` draws the canvas and leaves the `cosmos`
+- [x] Entering from mode `colors` draws the canvas and leaves the `cosmos`
   cookie's `mode` unchanged.
 - [ ] `prefers-reduced-motion: reduce` skips the fade transition.
 
@@ -95,7 +95,7 @@ flowchart TD
 
 ### Horizon switch
 
-- [ ] `settings = {horizon: "off"}` writes `horizon=off` into the `cosmos`
+- [x] `settings = {horizon: "off"}` writes `horizon=off` into the `cosmos`
   cookie and the panel toggle reflects it.
 - [ ] With horizon off, no ground polygon is painted and a star at altitude
   -30 degrees is drawn at 40 % of its above-horizon alpha.
