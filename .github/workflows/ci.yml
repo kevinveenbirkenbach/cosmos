@@ -28,7 +28,15 @@ jobs:
           node-version: "24"
 
       - name: Run the unit tests
-        run: node --test "tests/*.test.mjs" "tests/sky/*.test.mjs" "tests/globe/*.test.mjs"
+        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./.github/test-list/reporter.mjs --test-reporter-destination=test-list.txt "tests/*.test.mjs" "tests/sky/*.test.mjs" "tests/globe/*.test.mjs" ".github/test-list/*.test.mjs"
+
+      - name: Upload the test list
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-list-unit
+          path: test-list.txt
+          retention-days: 7
 
   e2e:
     runs-on: ubuntu-24.04
@@ -67,6 +75,14 @@ jobs:
             tests/e2e/build/test-results
             tests/e2e/build/report
           retention-days: 14
+
+      - name: Upload the test list
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-list-e2e
+          path: tests/e2e/build/test-list.txt
+          retention-days: 7
 
   quality:
     permissions:
