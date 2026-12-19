@@ -162,51 +162,51 @@ flowchart TD
 - [ ] Without a `cosmos` cookie, a page at a pinned time and place renders
   the same canvas pixels as the release before this one, at noon and at
   night (Playwright screenshot diff 0).
-- [ ] A `cosmos` cookie written by the release before this one reads with
+- [x] A `cosmos` cookie written by the release before this one reads with
   every new setting at its default.
-- [ ] Switching each new setting in the panel, then reloading, keeps it
+- [x] Switching each new setting in the panel, then reloading, keeps it
   (Playwright: cookie value and `aria-pressed` after reload).
-- [ ] `readPrefs("cosmos=planets=maybe&paths=sun.pluto&span=x")` returns
+- [x] `readPrefs("cosmos=planets=maybe&paths=sun.pluto&span=x")` returns
   `paths` `["sun"]` and no `planets` or `span` (unit test).
 - [ ] No new request, `localStorage` entry or cookie appears with any
   layer on (Playwright request and storage log).
 
 ### Planets
 
-- [ ] With `planets=on`, the computed right ascension and declination of
+- [x] With `planets=on`, the computed right ascension and declination of
   each of the five planets for 2026-12-12 00:00 UTC lie within 0.1° of
   JPL Horizons for that instant (unit test with the Horizons values as the
   reference).
-- [ ] With `planets=off` and no planet path, no planet is drawn.
-- [ ] A click in explore mode within 16 px of Jupiter's drawn centre opens
+- [x] With `planets=off` and no planet path, no planet is drawn.
+- [x] A click in explore mode within 16 px of Jupiter's drawn centre opens
   a card titled `Jupiter` with its magnitude, rising and setting time and
   a path toggle.
 
 ### Paths
 
-- [ ] With `paths=sun` and `span=day`, the sun's path starts at today's
+- [x] With `paths=sun` and `span=day`, the sun's path starts at today's
   sunrise azimuth and ends at today's sunset azimuth within 1°, with an
   hour mark per hour (unit test over the path points).
-- [ ] With `span=long`, the sun's path is the ecliptic, the moon's path
+- [x] With `span=long`, the sun's path is the ecliptic, the moon's path
   covers 27.3 days and Mars's path for a date of its 2027 opposition
   shows its retrograde loop (unit test: right ascension decreases on part
   of the path).
-- [ ] With `paths=stars`, every star of magnitude 2.0 or brighter has a
+- [x] With `paths=stars`, every star of magnitude 2.0 or brighter has a
   path whose points keep the star's declination within 0.01°.
 - [ ] The Planets toggle reads `aria-pressed="true"` with all five planet
   paths on, `"mixed"` with some, `"false"` with none; pressing it from
   `mixed` switches all five on.
-- [ ] With the horizon on no path point below the horizon is drawn; with
+- [x] With the horizon on no path point below the horizon is drawn; with
   it off those points are drawn dashed.
 
 ### Stars by day
 
 - [ ] With `daystars=off`, no star is drawn while the sun is above -6°
   (as today).
-- [ ] With `daystars=on` at noon, Sirius's dot is drawn when Sirius is
+- [x] With `daystars=on` at noon, Sirius's dot is drawn when Sirius is
   above the horizon, and every drawn star dot has a contrast of at least
   3:1 against the sky colour behind it (unit test of the colour math).
-- [ ] With `daystars=on` at night, the canvas equals the `daystars=off`
+- [x] With `daystars=on` at night, the canvas equals the `daystars=off`
   canvas (screenshot diff 0).
 
 ### Constellations
@@ -215,7 +215,7 @@ flowchart TD
   abbreviation and Latin name, and every vertex within 0.01° of its
   Yale catalogue position, or its Wikidata position for a star without an
   HR number (unit test against the fixture the data tool wrote).
-- [ ] With `constellations=on`, `Orion` is written near Orion's figure
+- [x] With `constellations=on`, `Orion` is written near Orion's figure
   and the 12 zodiac figures use the highlight colour; with `off`, no line
   and no line-only star is drawn.
 - [ ] `NOTICE.md` names Stellarium western_SnT, Krizak and Piskor, CC
@@ -224,12 +224,12 @@ flowchart TD
 
 ### Panel and accessibility
 
-- [ ] The rows Sky and Paths show in mode `full` and are hidden in
+- [x] The rows Sky and Paths show in mode `full` and are hidden in
   `colors` and `off`.
 - [ ] Every new button has a title, an `aria-label` and `aria-pressed`,
   is reachable by Tab and switches with Enter and Space (Playwright
   keyboard run).
-- [ ] With every layer on, the panel still fits a 360 px wide viewport
+- [x] With every layer on, the panel still fits a 360 px wide viewport
   without horizontal scrolling (Playwright phone viewport).
 
 ### Tests
