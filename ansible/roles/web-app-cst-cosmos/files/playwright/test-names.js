@@ -50,9 +50,9 @@ test("labels: never loads no names, always names the bright stars, click names n
 
 test("a click on a star opens its card, a click on empty sky opens none, Esc closes the card before leaving", async ({ page }, testInfo) => {
   await nightSky(page, { labels: "click", wiki: "off" });
-  const requests = [];
-  page.on("request", (request) => requests.push(new URL(request.url()).hostname));
   const sirius = await exploreTo(page, "Sirius");
+  const requests = [];
+  page.on("request", (request) => requests.push(request.url()));
   const spot = await emptySpot(page);
   await page.mouse.click(spot.x, spot.y);
   await expect(card(page), "no star within 40 px").toHaveCount(0);
@@ -61,7 +61,8 @@ test("a click on a star opens its card, a click on empty sky opens none, Esc clo
   await expect(card(page)).toContainText("about 8.7 light years");
   await expect(card(page).locator("a")).toHaveAttribute("href", /\/Special:GoToLinkedPage\/enwiki\/Q\d+$/);
   await testInfo.attach("star-card", { body: await page.screenshot(), contentType: "image/png" });
-  expect(requests.filter((host) => WIKI_HOSTS.includes(host)), "wiki off calls out to no one").toEqual([]);
+  await page.waitForTimeout(resolveTimeout(1000));
+  expect(requests, "opening a card with wiki off issues no network request at all").toEqual([]);
   await page.keyboard.press("Escape");
   await expect(card(page)).toHaveCount(0);
   expect(await page.evaluate(() => window.cosmos.settings.explore), "the first Esc only closes the card").toBe(true);
@@ -93,6 +94,8 @@ test.describe("live summary", () => {
 
   test("wiki on fetches the summary from Wikidata and Wikipedia only, without the place", async ({ page }) => {
     const calls = [];
+    const issued = [];
+    page.on("request", (request) => issued.push({ url: request.url(), body: request.postData() ?? "" }));
     await page.route(/^https:\/\/(www\.wikidata\.org|[a-z]+\.wikipedia\.org|upload\.wikimedia\.org|thumb\.wikimedia\.org)\/.*/, (route) => {
       const url = route.request().url();
       calls.push(url);
@@ -111,16 +114,19 @@ test.describe("live summary", () => {
     });
     await nightSky(page, { labels: "click", wiki: "on" });
     const sirius = await exploreTo(page, "Sirius");
+    issued.length = 0;
     await page.mouse.click(sirius.x + 3, sirius.y + 2);
     await expect(card(page).locator(".summary p:not(.credit)")).toHaveText("Sirius is the brightest star <b>in</b> the night sky.");
     await expect(card(page).locator(".summary img")).toHaveAttribute("referrerpolicy", "no-referrer");
     await expect(card(page).locator(".summary img"), "the tracking query is dropped").toHaveAttribute("src", THUMBNAIL);
     await expect(card(page).locator(".summary .credit a").last()).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Canis_Major_constellation_map.svg");
     await expect(card(page).locator(".summary .credit a").last()).toHaveText("Picture: Ann, CC BY 3.0");
-    expect(calls.map((url) => new URL(url).hostname).every((host) => WIKI_HOSTS.includes(host))).toBe(true);
+    await expect.poll(() => issued.length).toBeGreaterThanOrEqual(2);
+    await page.waitForTimeout(resolveTimeout(500));
+    expect(issued.map(({ url }) => new URL(url).hostname).filter((host) => !WIKI_HOSTS.includes(host)), "no request leaves for another host").toEqual([]);
     expect(calls.length).toBeGreaterThanOrEqual(2);
-    for (const url of calls) {
-      expect(url, "no request carries the place").not.toMatch(/52\.5|13\.4|latitude|longitude/);
+    for (const { url, body } of issued) {
+      expect(`${url} ${body}`, "no request carries the place").not.toMatch(/52\.5|13\.4|latitude|longitude/i);
     }
   });
 });

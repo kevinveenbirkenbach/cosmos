@@ -51,6 +51,28 @@ test.describe("public coordinates", () => {
     await context.close();
   });
 
+  for (const [label, { timezoneId, gps, config }] of Object.entries({
+    attribute: { timezoneId: "Europe/Berlin", gps: false, config: {} },
+    gps: { timezoneId: "Europe/Berlin", gps: true, config: {} },
+    timezone: { timezoneId: "Europe/Berlin", gps: false, config: {} },
+    default: { timezoneId: "Etc/UTC", gps: false, config: { latitude: "50.1", longitude: "8.7" } },
+    none: { timezoneId: "Etc/UTC", gps: false, config: {} },
+  })) {
+    test(`settings.place keeps returning the label ${label} for its source`, async ({ browser }) => {
+      const context = await browser.newContext({ ignoreHTTPSErrors: true, timezoneId });
+      const page = await context.newPage();
+      if (gps) {
+        await stubGps(page, MUNICH);
+      }
+      await probe(page, `/cosmos-probe/label-${label}.html`, config);
+      if (label === "attribute") {
+        await pin(page, { latitude: "50.1", longitude: "8.7" });
+      }
+      await expect.poll(async () => (await published(page)).place).toBe(label);
+      await context.close();
+    });
+  }
+
   test("a latitude change to another cell fires one cosmos:change with the new coordinates, a change inside the cell none", async ({ page }) => {
     await page.addInitScript(() => {
       window.__placeChanges = [];

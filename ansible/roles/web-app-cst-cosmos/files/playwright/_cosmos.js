@@ -2,6 +2,7 @@ const { gotoOnion, normalizeBaseUrl, requireDotenvValue } = require("./personas"
 const { resolveTimeout } = require("./timeouts");
 
 const appBaseUrl = normalizeBaseUrl(requireDotenvValue(process.env.APP_BASE_URL, "APP_BASE_URL"));
+const secureBase = /^https:|^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(appBaseUrl);
 const BERLIN = { latitude: "52.5", longitude: "13.4" };
 const MOMENTS = { noon: "2026-06-21T11:10:00Z", dusk: "2026-06-21T19:40:00Z", night: "2026-12-21T21:00:00Z" };
 const SELF_ONLY_CSP = { "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'" };
@@ -34,4 +35,4 @@ const recordCspViolations = (page) =>
   });
 const cspViolations = (page) => page.evaluate(() => window.__cspViolations);
 
-module.exports = { appBaseUrl, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, resolveTimeout };
+module.exports = { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, resolveTimeout };

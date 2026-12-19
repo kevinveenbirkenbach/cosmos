@@ -121,7 +121,7 @@ flowchart TD
   shows no distance.
 - [x] On a page with `lang="de"` the card links to
   `https://www.wikidata.org/wiki/Special:GoToLinkedPage/dewiki/<item>`.
-- [ ] With `wiki=off`, opening a card issues no network request.
+- [x] With `wiki=off`, opening a card issues no network request.
 - [ ] With `wiki=on`, opening a card issues requests only to
   `www.wikidata.org`, the page language's `wikipedia.org`,
   `upload.wikimedia.org` and `thumb.wikimedia.org`, and no request carries a

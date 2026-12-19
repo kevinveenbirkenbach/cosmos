@@ -12,7 +12,7 @@ const {
 } = require("./personas");
 test.use({ ignoreHTTPSErrors: true });
 
-const { appBaseUrl, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, servePage, recordCspViolations, cspViolations } = require("./_cosmos");
+const { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, servePage, recordCspViolations, cspViolations } = require("./_cosmos");
 
 const canonicalDomain = requireDotenvValue(process.env.CANONICAL_DOMAIN, "CANONICAL_DOMAIN");
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
@@ -54,8 +54,13 @@ test("other sites load the public library from /js/cosmos.js as a module", async
   const response = await request.get(url, { headers: { Origin: "https://example.org" }, timeout: resolveTimeout(30_000) });
   expect(response.status(), "Expected the public library to answer 200").toBe(200);
   expect(response.headers()["access-control-allow-origin"], "Expected the library to allow every origin").toBe("*");
+  const requested = [];
+  page.on("request", (entry) => requested.push(entry.url()));
   await page.setContent(`<script type="module" src="${url}"></script>`);
   await expect.poll(() => page.evaluate(() => Boolean(customElements.get("cosmos-sky"))), { timeout: resolveTimeout(30_000) }).toBe(true);
+  expect(await page.evaluate(() => Boolean(customElements.get("cosmos-globe"))), "loading the library alone defines the globe too").toBe(true);
+  expect(requested.filter((entry) => !entry.startsWith(`${appBaseUrl}/js/`) && !entry.startsWith("about:") && !entry.startsWith("data:")), "the library loads only its own modules").toEqual([]);
+  expect(requested.some((entry) => entry.startsWith(`${appBaseUrl}/js/sky.js`)), "the sky module loads beside the entry").toBe(true);
 });
 
 test("the sky sets only cosmos properties and attributes on the root, without errors or CSP violations", async ({ page }) => {
@@ -128,6 +133,34 @@ test("Alt+Shift+C toggles the panel, Esc closes it, and text fields keep the key
   expect(await panelOpen(page)).toBe(false);
 });
 
+test("hotkey=ctrl+alt+k replaces Alt+Shift+C", async ({ page }) => {
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await pin(page, { hotkey: "ctrl+alt+k" });
+  await page.keyboard.press("Alt+Shift+KeyC");
+  expect(await panelOpen(page), "the default hotkey no longer toggles the panel").toBe(false);
+  await page.keyboard.press("Control+Alt+KeyK");
+  expect(await panelOpen(page), "the configured hotkey opens the panel").toBe(true);
+  await page.keyboard.press("Escape");
+  expect(await panelOpen(page), "Esc still closes it").toBe(false);
+});
+
+for (const [kind, markup] of [
+  ["a textarea", "<textarea id=\"probe-field\"></textarea>"],
+  ["a select", "<select id=\"probe-field\"><option>one</option></select>"],
+  ["a contenteditable", "<div id=\"probe-field\" contenteditable=\"true\" tabindex=\"0\">edit</div>"],
+]) {
+  test(`the hotkey does nothing while the focus is in ${kind}`, async ({ page }) => {
+    await gotoOnion(page, `${appBaseUrl}/`);
+    await page.evaluate((html) => document.body.insertAdjacentHTML("beforeend", html), markup);
+    await page.locator("#probe-field").focus();
+    await page.keyboard.press("Alt+Shift+KeyC");
+    expect(await panelOpen(page)).toBe(false);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.press("Alt+Shift+KeyC");
+    expect(await panelOpen(page), "outside the field the same key opens the panel").toBe(true);
+  });
+}
+
 test("menu hooks open the panel and fire the cosmos events", async ({ page }) => {
   await page.addInitScript(() => {
     window.__cosmosEvents = [];
@@ -179,7 +212,7 @@ test("the place comes from the timezone without any geolocation call", async ({ 
 });
 
 test("a granted location is used silently and stays in the browser", async ({ browser }) => {
-  test.skip(!appBaseUrl.startsWith("https://"), "browsers grant geolocation only to secure contexts; onion vhosts serve plain HTTP");
+  test.skip(!secureBase, "browsers grant geolocation only to secure contexts; onion vhosts serve plain HTTP");
   const context = await browser.newContext({ ignoreHTTPSErrors: true, permissions: ["geolocation"], geolocation: { latitude: 48.137, longitude: 11.576 } });
   const page = await context.newPage();
   await gotoOnion(page, `${appBaseUrl}/`);
@@ -188,6 +221,34 @@ test("a granted location is used silently and stays in the browser", async ({ br
   expect((await context.cookies()).map((entry) => entry.value).join(" ")).not.toMatch(/48\.1|11\.5/);
   await context.close();
 });
+
+for (const [state, calls] of [["prompt", 0], ["granted", 1]]) {
+  test(`under the geolocation permission state ${state} a page load calls navigator.geolocation ${calls} times`, async ({ page }) => {
+    await page.addInitScript((permission) => {
+      window.__geolocationCalls = 0;
+      Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: () => Promise.resolve({ state: permission }) } });
+      Object.defineProperty(navigator, "geolocation", {
+        configurable: true,
+        value: {
+          getCurrentPosition: (success) => {
+            window.__geolocationCalls += 1;
+            success({ coords: { latitude: 48.137, longitude: 11.576 } });
+          },
+        },
+      });
+    }, state);
+    await gotoOnion(page, `${appBaseUrl}/`);
+    await expect(sky(page)).toHaveAttribute("data-mode", "full");
+    await page.waitForTimeout(resolveTimeout(1000));
+    expect(await page.evaluate(() => window.__geolocationCalls)).toBe(calls);
+    const place = await page.evaluate(() => document.querySelector("cosmos-sky").settings.place);
+    if (state === "granted") {
+      expect(place).toBe("gps");
+    } else {
+      expect(place).not.toBe("gps");
+    }
+  });
+}
 
 test("inside a frame the sky runs colors only and draws no canvas", async ({ page }) => {
   await gotoOnion(page, `${appBaseUrl}/`);
@@ -340,6 +401,7 @@ test("setting azimuth repaints the sky without replacing its stylesheets", async
   });
   expect(kept).toEqual({ document: true, shadow: true });
 });
+
 
 test("a data-cosmos script tag mounts exactly one sky and mounts it again after the page replaces its body", async ({ page }) => {
   await servePage(
