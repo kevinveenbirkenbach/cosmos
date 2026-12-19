@@ -213,13 +213,13 @@ flowchart TD
       no package and no build step; a page that loads it through
       `<script type="module">` has `<cosmos-sky>` and `<cosmos-globe>`
       defined.
-- [ ] A script tag that carries `data-cosmos` (JSON config) mounts exactly one
+- [x] A script tag that carries `data-cosmos` (JSON config) mounts exactly one
       `<cosmos-sky>` into `<body>` and mounts it again after a page replaces
       its body.
 - [x] `<cosmos-sky>` takes `latitude`, `longitude`, `time` (an ISO instant
       that freezes the sky), `mode` (`full`, `colors`, `off`), `hotkey` and
       `cookie-domain`.
-- [ ] It sets `--cosmos-sky-top`, `--cosmos-sky-bottom`, `--cosmos-text`,
+- [x] It sets `--cosmos-sky-top`, `--cosmos-sky-bottom`, `--cosmos-text`,
       `--cosmos-scheme`, `--cosmos-stage` and `--cosmos-sun-altitude` on
       `:root`, registers the colors with `@property`, and updates them at least
       once a minute.
@@ -254,11 +254,11 @@ flowchart TD
 - [ ] `Alt+Shift+C` toggles the panel and `Esc` closes it; the key does
       nothing while focus is in `input`, `textarea`, `select` or a
       contenteditable; `hotkey="ctrl+alt+k"` replaces it.
-- [ ] A click on any `[data-cosmos-open]` element or on `<cosmos-globe>` opens
+- [x] A click on any `[data-cosmos-open]` element or on `<cosmos-globe>` opens
       the panel; `window.cosmos.open()`, `close()`, `toggle()` and `settings`
       work; `cosmos:open`, `cosmos:close` and `cosmos:change` fire on
       `document`; a page opened with `#cosmos` shows the panel.
-- [ ] The panel is a popover built on its first opening, so a page that never
+- [x] The panel is a popover built on its first opening, so a page that never
       opens it holds no cosmos icon; every control is an icon button with
       `title` and `aria-label`, reachable by Tab, and closing it returns the
       focus to the opener.
@@ -278,13 +278,13 @@ flowchart TD
 - [x] With `sky-top` and `sky-bottom` set, the gradient and `--cosmos-sky-*`
       take those colors, the text keeps 4.5:1 against the top, stars and
       stage follow the sun, and a malformed color falls back to the palette.
-- [ ] Inside an iframe the element runs in `colors` mode and creates no canvas.
-- [ ] A page whose `body` keeps an opaque background shows no stars and the
+- [x] Inside an iframe the element runs in `colors` mode and creates no canvas.
+- [x] A page whose `body` keeps an opaque background shows no stars and the
       element carries `data-covered`; after the page clears it and calls
       `window.cosmos.refresh()` the stars return.
-- [ ] A page under `default-src 'self'; script-src 'self'; style-src 'self'`
+- [x] A page under `default-src 'self'; script-src 'self'; style-src 'self'`
       shows the sky without a CSP violation.
-- [ ] After a simulated day no property outside `--cosmos-*` and no attribute
+- [x] After a simulated day no property outside `--cosmos-*` and no attribute
       outside `data-cosmos-*` changed on `<html>`, which carries no `style`
       attribute from cosmos.
 - [x] `cosmos.js` holds no audio code: no `AudioContext`, no `<audio>`

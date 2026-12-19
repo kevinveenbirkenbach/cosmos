@@ -126,9 +126,9 @@ flowchart TD
   `www.wikidata.org`, the page language's `wikipedia.org`,
   `upload.wikimedia.org` and `thumb.wikimedia.org`, and no request carries a
   latitude or longitude.
-- [ ] With `labels=never` and explore never started, no `names.js` request
+- [x] With `labels=never` and explore never started, no `names.js` request
   is made.
-- [ ] The card is reachable and closable by keyboard and has an accessible
+- [x] The card is reachable and closable by keyboard and has an accessible
   name.
 
 ### Tests
