@@ -562,7 +562,7 @@ with a new operator decision.
 - [x] `git ls-files` lists no `.jpg`, `.jpeg` or `.tif` file.
 - [x] `tools/data.py` imports nothing outside the standard library and
   `tools/` (`grep -n "^import\|^from" tools/data.py`).
-- [ ] Two runs of the README's `python3 -m tools.data` command in a row
+- [x] Two runs of the README's `python3 -m tools.data` command in a row
   leave `javascript/upstream/land.js` and `javascript/upstream/lights.js`
   byte-identical (`sha256sum` before and after).
 - [ ] After a run of the tool, `git diff main -- <js>/upstream/data.js`
