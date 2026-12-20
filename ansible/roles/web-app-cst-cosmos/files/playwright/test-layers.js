@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
-const { appBaseUrl, BERLIN, MOMENTS, sky, pin, gotoOnion, resolveTimeout } = require("./_cosmos");
+const { resolveTimeout } = require("./timeouts");
+const { appBaseUrl, BERLIN, MOMENTS, sky, pin, gotoOnion } = require("./_cosmos");
 
 const JUPITER_HIGH = "2026-12-22T03:00:00Z";
 const BODIES = ["sun", "moon", "stars", "mercury", "venus", "mars", "jupiter", "saturn"];

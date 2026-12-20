@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, panelOpen, SELF_ONLY_CSP, recordCspViolations, cspViolations } = require("./_cosmos");
+const { appBaseUrl, panelOpen, SELF_ONLY_CSP, recordCspViolations, cspViolations, gotoOnion } = require("./_cosmos");
 const { FULL, ONLY, NOON, probePath, html, probe, paints, painted, box, libraryName, importClosure, watchProblems } = require("./_globe");
 
 const RESERVE = "cosmos-globe:not(:defined) { display: inline-block; inline-size: 1em; block-size: 1em; overflow: hidden; vertical-align: -0.125em; }";
@@ -164,7 +164,7 @@ test.describe("globe embedding", () => {
       await page.route(url, (route) =>
         route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: html(ONLY, `<p>Sky <cosmos-globe id="g" size="text">🌍</cosmos-globe><span id="next">next</span></p>`, { style: RESERVE }) })
       );
-      await page.goto(url, { waitUntil: "commit" });
+      await gotoOnion(page, url, { waitUntil: "commit" });
       await page.waitForSelector("#next");
       expect(await page.evaluate(() => document.getElementById("g").innerText)).toBe("🌍");
       const before = { globe: await box(page, "#g"), next: await box(page, "#next") };

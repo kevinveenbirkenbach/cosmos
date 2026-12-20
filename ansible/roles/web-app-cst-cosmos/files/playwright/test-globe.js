@@ -70,7 +70,7 @@ test.describe("globe", () => {
       await painted(page, "g");
       await page.waitForTimeout(resolveTimeout(500));
       const first = await dataUrl(page, "g");
-      await page.waitForTimeout(2000);
+      await page.waitForTimeout(resolveTimeout(2000));
       expect(await dataUrl(page, "g")).toBe(first);
     });
 
