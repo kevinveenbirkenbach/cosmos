@@ -96,7 +96,7 @@ flowchart TD
 
 ### Data
 
-- [ ] `tools/data.py` run twice writes a byte-identical `DATA` line.
+- [x] `tools/data.py` run twice writes a byte-identical `DATA` line.
 - [ ] The star of HR 2061 carries the name `Betelgeuse`, constellation
   `Ori`, a spectral type starting with `M` and the Wikidata item that the
   English article `Betelgeuse` links to.
