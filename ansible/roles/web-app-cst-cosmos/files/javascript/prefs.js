@@ -136,13 +136,17 @@ export function storedPlace() {
   }
 }
 
+export function placeForgotten() {
+  try {
+    return localStorage.getItem(PLACE_KEY) === "null";
+  } catch {
+    return false;
+  }
+}
+
 export function keepPlace(value) {
   try {
-    if (value) {
-      localStorage.setItem(PLACE_KEY, JSON.stringify(value));
-    } else {
-      localStorage.removeItem(PLACE_KEY);
-    }
+    localStorage.setItem(PLACE_KEY, JSON.stringify(value));
   } catch {
     return;
   }

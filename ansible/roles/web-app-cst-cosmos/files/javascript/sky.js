@@ -2,7 +2,7 @@
 import {describe, publicPlace, skyPlace, tones, zonePlace} from "./astro/astro.js";
 import {Base, SKY_CSS, clearDocument, element, emit, fadePage, icon, paintDocument, registerProps, sensorsGranted, sheet, skyChanged, surfacesCleared} from "./dom.js";
 import {MINUTE, finite, keysLabel, signed, wrap} from "./astro/math.js";
-import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, layerPrefs, layerPressed, mergePrefs, prefsCookie, readPrefs, storedPlace, togglePaths} from "./prefs.js";
+import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, layerPrefs, layerPressed, mergePrefs, placeForgotten, prefsCookie, readPrefs, storedPlace, togglePaths} from "./prefs.js";
 import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js";
 import {Explorer} from "./explore/explore.js";
 import {Panel} from "./panel.js";
@@ -434,7 +434,7 @@ export class CosmosSky extends Base {
   }
 
   async #askPermissionlessGps() {
-    if (this.#gps || !navigator.permissions || !navigator.geolocation) {
+    if (this.#gps || placeForgotten() || !navigator.permissions || !navigator.geolocation) {
       return;
     }
     const state = await navigator.permissions.query({name: "geolocation"}).then((status) => status.state, () => "unknown");

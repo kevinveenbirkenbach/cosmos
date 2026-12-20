@@ -210,6 +210,20 @@ test("forgetting a GPS place fires the stage event first and then its own change
   assert.deepEqual(changes(events), [fallback, fallback]);
 });
 
+test("a forgotten GPS place stays forgotten at the next connect while the browser permission stays granted", async () => {
+  const {sky} = await skyIn({zone: "Etc/UTC", gps: MUNICH, config: {mode: "colors", ...SYDNEY}});
+  const kept = new Map();
+  globalThis.localStorage = {getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, String(value)), removeItem: (key) => kept.delete(key)};
+  sky.open();
+  click(sky, FORGET);
+  detached(sky);
+  sky.isConnected = true;
+  sky.connectedCallback();
+  await new Promise((settle) => setImmediate(settle));
+  assert.equal(sky.settings.place, "default");
+  assert.deepEqual([...kept], [["cosmos-place", "null"]]);
+});
+
 test("forgetting a GPS place under no-gps fires its change with the fallback place while the published coordinates stay the same", async () => {
   const {sky, events} = await skyIn({zone: "Etc/UTC", gps: MUNICH, config: {mode: "colors", latitude: 52.52, longitude: 13.405}, attributes: {time: NOON, precision: "no-gps"}});
   assert.deepEqual(where(sky.settings), {place: "gps", latitude: 52.5, longitude: 13.4});
