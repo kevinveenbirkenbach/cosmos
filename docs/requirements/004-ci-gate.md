@@ -129,14 +129,14 @@ flowchart TD
 
 ### Repository settings
 
-- [ ] The protection of `main` lists `test`, `quality / check`, `CodeQL`,
+- [x] The protection of `main` lists `test`, `quality / check`, `CodeQL`,
   `e2e` and `merge-approved` as required checks, `merge-approved` with the
   merge App's id, and applies to admins, verified by
   `gh api repos/kevinveenbirkenbach/cosmos/branches/main/protection`.
-- [ ] `gh api repos/kevinveenbirkenbach/cosmos/environments/updater` shows a
+- [x] `gh api repos/kevinveenbirkenbach/cosmos/environments/updater` shows a
   `deployment_branch_policy` with custom branch policies, and
   `.../environments/updater/deployment-branch-policies` lists only `main`.
-- [ ] `gh secret list --app dependabot` lists `BOT_APP_CLIENT_ID` and
+- [x] `gh secret list --app dependabot` lists `BOT_APP_CLIENT_ID` and
   `BOT_APP_PRIVATE_KEY`.
 
 ### Tests
