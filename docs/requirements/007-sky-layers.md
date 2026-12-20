@@ -201,7 +201,7 @@ flowchart TD
 
 ### Stars by day
 
-- [ ] With `daystars=off`, no star is drawn while the sun is above -6°
+- [x] With `daystars=off`, no star is drawn while the sun is above -6°
   (as today).
 - [x] With `daystars=on` at noon, Sirius's dot is drawn when Sirius is
   above the horizon, and every drawn star dot has a contrast of at least

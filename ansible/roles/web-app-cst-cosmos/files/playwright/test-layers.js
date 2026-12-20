@@ -106,12 +106,22 @@ test.describe("sky layers", () => {
       }
       expect(await focusedLabel(page)).toBe(label);
     };
-    await reach(LABELS.planets);
-    await page.keyboard.press("Enter");
-    await expect(toggle(page, "planets")).toHaveAttribute("aria-pressed", "true");
-    await reach(LABELS.planetPaths);
-    await page.keyboard.press("Space");
-    await expect(toggle(page, "planetPaths")).toHaveAttribute("aria-pressed", "true");
+    const order = await page.evaluate(
+      (labels) =>
+        Array.from(document.querySelector("cosmos-sky").shadowRoot.querySelectorAll(".panel button"))
+          .map((button) => button.getAttribute("aria-label"))
+          .filter((label) => labels.includes(label)),
+      Object.values(LABELS)
+    );
+    expect([...order].sort(), "every new button is in the panel").toEqual(Object.values(LABELS).sort());
+    for (const label of order) {
+      const name = Object.keys(LABELS).find((key) => LABELS[key] === label);
+      await reach(label);
+      await page.keyboard.press("Enter");
+      await expect(toggle(page, name), `Enter switches ${name} on`).toHaveAttribute("aria-pressed", "true");
+      await page.keyboard.press("Space");
+      await expect(toggle(page, name), `Space switches ${name} off`).toHaveAttribute("aria-pressed", "false");
+    }
     for (const name of Object.keys(LABELS)) {
       const node = toggle(page, name);
       await expect(node).toHaveAttribute("title", await node.getAttribute("aria-label"));
@@ -213,6 +223,28 @@ test.describe("sky layers", () => {
     expect(await fingerprint(page), "stars by day leaves the night alone").toBe(night);
   });
 
+  test("with stars by day off no star is drawn at any moment of a day while the sun is above -6 degrees", async ({ page }) => {
+    await pinned(page, MOMENTS.noon);
+    const days = ["2026-03-20", "2026-06-21", "2026-12-21"];
+    const sampled = await page.evaluate((dates) => {
+      const element = document.querySelector("cosmos-sky");
+      const samples = [];
+      for (const date of dates) {
+        for (let minute = 0; minute < 1440; minute += 10) {
+          element.setAttribute("time", new Date(Date.parse(`${date}T00:00:00Z`) + minute * 60000).toISOString());
+          const altitude = Number(getComputedStyle(document.documentElement).getPropertyValue("--cosmos-sun-altitude"));
+          samples.push({ date, minute, altitude, stars: element.stars.length });
+        }
+      }
+      return samples;
+    }, days);
+    const lit = sampled.filter(({ altitude }) => altitude > -6);
+    const dark = sampled.filter(({ altitude }) => altitude < -12);
+    expect(lit.length, "the sampled days hold many moments with the sun above -6 degrees").toBeGreaterThan(100);
+    expect(dark.some(({ stars }) => stars > 0), "stars are drawn once the sun is well below -6 degrees").toBe(true);
+    expect(lit.filter(({ stars }) => stars > 0), "no star is drawn while the sun is above -6 degrees").toEqual([]);
+  });
+
   test("the constellations write Orion near its figure and name their source while on, nothing while off, and stay on across a reload", async ({ page }, testInfo) => {
     await recordTexts(page);
     await pinned(page, MOMENTS.night);
@@ -258,12 +290,17 @@ test.describe("sky layers", () => {
     const cookies = await names();
     const requests = [];
     page.on("request", (request) => requests.push(request.url()));
-    await settingsTo(page, ALL_ON);
+    await settingsTo(page, { ...ALL_ON, constellations: "off" });
     await page.evaluate(() => window.cosmos.open());
     await pin(page, { time: MOMENTS.noon });
     await page.waitForTimeout(resolveTimeout(1000));
-    const own = (url) => new URL(url).origin === new URL(appBaseUrl).origin && new URL(url).pathname.endsWith(FIGURE_FILE);
-    expect(requests.filter((url) => !own(url)), "no request beyond cosmos's own constellation line file").toEqual([]);
+    expect(requests, "planets, stars by day and paths make no request at all").toEqual([]);
+    await settingsTo(page, { constellations: "on" });
+    await expect.poll(() => requests.length, { message: "the figures load their own line file", timeout: resolveTimeout(10_000) }).toBeGreaterThan(0);
+    await page.waitForTimeout(resolveTimeout(1000));
+    expect(requests, "the figures load one request, no more").toHaveLength(1);
+    expect(new URL(requests[0]).origin, "the line file comes from cosmos's own origin").toBe(new URL(appBaseUrl).origin);
+    expect(new URL(requests[0]).pathname.endsWith(FIGURE_FILE), "and it is the constellation line file").toBe(true);
     expect(await storage(), "no new storage entry").toEqual(stored);
     expect(await names(), "no cookie beyond the cosmos cookie").toEqual(cookies);
     expect(await cosmosCookie(page)).toContain("planets=on");

@@ -239,7 +239,7 @@ flowchart TD
 - [x] The timezone `Europe/Berlin` resolves within 0.5° of 52.5° N 13.4° E,
       the alias `Asia/Calcutta` resolves, and `UTC` and `Etc/GMT` resolve to
       the configured deployment default.
-- [ ] A page load under the geolocation permission state `prompt` never calls
+- [x] A page load under the geolocation permission state `prompt` never calls
       `navigator.geolocation`; under `granted` it reads the position without a
       prompt; the panel's location button asks.
 - [x] Coordinates are stored only in the origin's `localStorage`; the settings
@@ -269,7 +269,7 @@ flowchart TD
       (008; at most 48 px before), draws the Natural Earth land mask lit by
       the current sun, and its sub-solar point matches reference values within
       1° at two fixed instants.
-- [ ] With the panel closed and no orientation the sky repaints at most twice a
+- [x] With the panel closed and no orientation the sky repaints at most twice a
       minute, never while `document.visibilityState` is `hidden`, and at
       device-pixel ratio 1.
 - [ ] With `azimuth` set, `<cosmos-sky>` faces that direction at the given

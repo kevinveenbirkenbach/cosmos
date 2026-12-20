@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
 const { gotoOnion } = require("./personas");
-const { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin, repaint } = require("./_cosmos");
 
 const exploring = (page) => page.evaluate(() => document.querySelector("cosmos-sky").settings.explore);
 const plantProbe = (page) =>
@@ -42,6 +42,120 @@ test("explore takes the pointer, hides the page and gives every click and the fo
   await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe("explore-probe");
   await page.locator("#explore-probe").click();
   expect(await page.evaluate(() => window.__probeClicks), "the page takes clicks again").toBe(1);
+});
+
+test("explore puts the sky above the page and fades the page content out within 300 ms", async ({ page }) => {
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await plantProbe(page);
+  await page.evaluate(() => window.cosmos.explore());
+  const fade = await page.evaluate(() => {
+    const probe = document.querySelector("#explore-probe");
+    const box = probe.getBoundingClientRect();
+    const transitions = probe.getAnimations().filter((animation) => animation.transitionProperty === "opacity");
+    return {
+      host: getComputedStyle(document.querySelector("cosmos-sky")).zIndex,
+      page: getComputedStyle(probe).zIndex,
+      top: document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.tagName,
+      durations: transitions.map((animation) => animation.effect.getComputedTiming().endTime),
+    };
+  });
+  expect(Number(fade.host), "the sky sits above the page").toBeGreaterThan(Number(fade.page));
+  expect(fade.top, "the sky is the topmost element at a page button's position").toBe("COSMOS-SKY");
+  expect(fade.durations.length, "the page content fades by a transition").toBeGreaterThan(0);
+  for (const duration of fade.durations) {
+    expect(duration, "the fade takes at most 300 ms").toBeLessThanOrEqual(300);
+  }
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("#explore-probe")).opacity), { timeout: resolveTimeout(2_000) }).toBe("0");
+});
+
+test("a plain click at the position of a page button never reaches the button while exploring", async ({ page }) => {
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await plantProbe(page);
+  await page.locator("#explore-probe").click();
+  expect(await page.evaluate(() => window.__probeClicks), "the probe takes clicks before exploring").toBe(1);
+  const box = await page.locator("#explore-probe").boundingBox();
+  await page.evaluate(() => window.cosmos.explore());
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("#explore-probe")).opacity), { timeout: resolveTimeout(2_000) }).toBe("0");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  expect(await page.evaluate(() => window.__probeClicks), "no click reaches the page button while exploring").toBe(1);
+});
+
+for (const how of ["the close button", "cosmos.leave()"]) {
+  test(`${how} restores the state before explore and the focus on the element that had it`, async ({ page }) => {
+    await gotoOnion(page, `${appBaseUrl}/`);
+    await plantProbe(page);
+    const sheets = await page.evaluate(() => document.adoptedStyleSheets.length);
+    await page.locator("#explore-probe").focus();
+    await page.evaluate(() => window.cosmos.explore());
+    expect(await exploring(page)).toBe(true);
+    await page.evaluate(() => document.querySelector("#explore-probe").blur());
+    if (how === "the close button") {
+      await page.locator("cosmos-sky .leave").click();
+    } else {
+      await page.evaluate(() => window.cosmos.leave());
+    }
+    expect(await exploring(page)).toBe(false);
+    await expect(page.locator("html")).not.toHaveAttribute("data-cosmos-explore", "");
+    expect(await hostStyle(page)).toEqual({ pointer: "none", z: "-1" });
+    expect(await page.evaluate(() => document.adoptedStyleSheets.length), "the fade stylesheet is gone").toBe(sheets);
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("#explore-probe")).opacity), { timeout: resolveTimeout(2_000) }).toBe("1");
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id), { message: "the focus returns to the element that had it" }).toBe("explore-probe");
+  });
+}
+
+test("prefers-reduced-motion skips the fade transition of the explored page", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await plantProbe(page);
+  const fade = () =>
+    page.evaluate(() => {
+      window.cosmos.explore();
+      const probe = document.querySelector("#explore-probe");
+      const style = getComputedStyle(probe);
+      const result = { duration: style.transitionDuration, opacity: style.opacity, running: probe.getAnimations().length };
+      window.cosmos.leave();
+      return result;
+    });
+  expect(await fade(), "with reduced motion the page is gone at once").toEqual({ duration: "0s", opacity: "0", running: 0 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const animated = await fade();
+  expect(animated.duration, "without the preference the page fades over 300 ms").toBe("0.3s");
+  expect(animated.running, "a fade transition is running").toBeGreaterThan(0);
+});
+
+test("a horizontal drag as long as the viewport height turns the azimuth by the field of view", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 500 });
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await pin(page, { ...BERLIN, time: MOMENTS.night });
+  await page.evaluate(() => window.cosmos.explore());
+  const starsNow = async () => {
+    await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").stars.length)).toBeGreaterThan(20);
+    return page.evaluate(() => document.querySelector("cosmos-sky").stars.map((star) => [star.index, star.x, star.y]));
+  };
+  const settle = (turns) => repaint(page, turns);
+  const start = await starsNow();
+  const fov = 90;
+  await settle(async () => {
+    await page.mouse.move(100, 250);
+    await page.mouse.down();
+    await page.mouse.move(100 + 500, 250, { steps: 5 });
+    await page.mouse.up();
+  });
+  const dragged = await starsNow();
+  expect(dragged, "the drag turned the sky").not.toEqual(start);
+  await settle(async () => {
+    for (let step = 0; step < fov / 5; step += 1) {
+      await page.keyboard.press("ArrowRight");
+    }
+  });
+  const back = await starsNow();
+  expect(back.length).toBe(start.length);
+  back.forEach(([index, x, y], position) => {
+    expect(index).toBe(start[position][0]);
+    expect(x).toBeCloseTo(start[position][1], 0);
+    expect(y).toBeCloseTo(start[position][2], 0);
+  });
 });
 
 test("a sky placed inside a wrapper stays visible while the wrapper's other content fades", async ({ page }) => {
@@ -114,4 +228,81 @@ test("with the horizon off the explored sky turns to the nadir, and the switch s
   await testInfo.attach("explore-nadir-horizon-off", { body: await page.screenshot(), contentType: "image/png" });
   await page.reload();
   expect(await page.evaluate(() => document.querySelector("cosmos-sky").settings.horizon)).toBe("off");
+});
+
+const recordStarArcs = (page) =>
+  page.addInitScript(() => {
+    window.__starArcs = [];
+    const arc = CanvasRenderingContext2D.prototype.arc;
+    CanvasRenderingContext2D.prototype.arc = function (x, y, radius, ...rest) {
+      if (this.fillStyle === "#ffffff") {
+        window.__starArcs.push({ radius: radius.toFixed(4), alpha: this.globalAlpha });
+      }
+      return arc.call(this, x, y, radius, ...rest);
+    };
+  });
+const exploreDown = async (page, horizon) => {
+  await pin(page, { ...BERLIN, time: MOMENTS.night });
+  await page.evaluate((value) => (window.cosmos.settings = { horizon: value }), horizon);
+  await page.evaluate(() => window.cosmos.explore());
+  for (let step = 0; step < 8; step += 1) {
+    await page.keyboard.press("ArrowDown");
+  }
+  const before = await paintsOf(page);
+  await page.evaluate(() => (window.__starArcs.length = 0));
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => paintsOf(page)).toBeGreaterThan(before);
+  return page.evaluate(() => {
+    const groups = {};
+    for (const { radius, alpha } of window.__starArcs) {
+      groups[radius] = [...new Set([...(groups[radius] ?? []), alpha])].sort((a, b) => a - b);
+    }
+    return Object.values(groups);
+  });
+};
+
+test("with the horizon off a star below the horizon is drawn at 40 percent of its alpha, with it on every star keeps its alpha", async ({ page }) => {
+  await recordStarArcs(page);
+  await gotoOnion(page, `${appBaseUrl}/`);
+  const bare = await exploreDown(page, "off");
+  expect(bare.some((alphas) => alphas.length === 2), "stars below the horizon are dimmed").toBe(true);
+  for (const alphas of bare.filter((entry) => entry.length === 2)) {
+    expect(alphas[0] / alphas[1], "a star below the horizon keeps 40 % of its alpha").toBeCloseTo(0.4, 6);
+  }
+  expect(bare.every((alphas) => alphas.length <= 2)).toBe(true);
+  await page.evaluate(() => window.cosmos.leave());
+  const grounded = await exploreDown(page, "on");
+  expect(grounded.length, "stars are drawn with the horizon on").toBeGreaterThan(0);
+  expect(grounded.filter((alphas) => alphas.length > 1), "with the horizon on no star is dimmed").toEqual([]);
+});
+
+test("with the horizon off no ground polygon is painted", async ({ page }) => {
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await pin(page, { ...BERLIN, time: MOMENTS.noon });
+  const groundPixel = async (horizon) => {
+    await page.evaluate((value) => (window.cosmos.settings = { horizon: value }), horizon);
+    await page.evaluate(() => window.cosmos.explore());
+    const before = await paintsOf(page);
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(() => paintsOf(page)).toBeGreaterThan(before);
+    const rgb = await page.evaluate(() => {
+      const canvas = document.querySelector("cosmos-sky").shadowRoot.querySelector("canvas");
+      return Array.from(canvas.getContext("2d").getImageData(Math.round(canvas.width * 0.1), canvas.height - 6, 1, 1).data.slice(0, 3));
+    });
+    await page.evaluate(() => window.cosmos.leave());
+    return rgb.reduce((sum, channel) => sum + channel, 0) / 3;
+  };
+  expect(await groundPixel("on"), "the ground polygon darkens the bottom of the sky").toBeLessThan(60);
+  expect(await groundPixel("off"), "no ground polygon covers the bottom of the sky").toBeGreaterThan(120);
+});
+
+test("the horizon attribute applies while the cookie has no horizon, and the cookie wins once it has one", async ({ page }) => {
+  await gotoOnion(page, `${appBaseUrl}/`);
+  const horizon = () => page.evaluate(() => document.querySelector("cosmos-sky").settings.horizon);
+  expect(await horizon(), "the default is on").toBe("on");
+  await pin(page, { horizon: "off" });
+  expect(await page.evaluate(() => document.cookie), "the cookie holds no horizon").not.toContain("horizon");
+  expect(await horizon(), "the attribute switches the horizon off").toBe("off");
+  await page.evaluate(() => (window.cosmos.settings = { horizon: "on" }));
+  expect(await horizon(), "the cookie outranks the attribute").toBe("on");
 });
