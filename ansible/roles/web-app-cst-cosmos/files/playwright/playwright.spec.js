@@ -12,7 +12,7 @@ const {
 } = require("./personas");
 test.use({ ignoreHTTPSErrors: true });
 
-const { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, servePage, recordCspViolations, cspViolations } = require("./_cosmos");
+const { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, settledSky, clockedSky, servePage, recordCspViolations, cspViolations } = require("./_cosmos");
 
 const canonicalDomain = requireDotenvValue(process.env.CANONICAL_DOMAIN, "CANONICAL_DOMAIN");
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
@@ -237,9 +237,7 @@ for (const [state, calls] of [["prompt", 0], ["granted", 1]]) {
         },
       });
     }, state);
-    await gotoOnion(page, `${appBaseUrl}/`);
-    await expect(sky(page)).toHaveAttribute("data-mode", "full");
-    await page.waitForTimeout(resolveTimeout(1000));
+    await settledSky(page);
     expect(await page.evaluate(() => window.__geolocationCalls)).toBe(calls);
     const place = await page.evaluate(() => document.querySelector("cosmos-sky").settings.place);
     if (state === "granted") {
@@ -288,9 +286,7 @@ test("the panel's location button asks for the position exactly once while a pla
       window.__geolocationCalls += 1;
     };
   });
-  await gotoOnion(page, `${appBaseUrl}/`);
-  await expect(sky(page)).toHaveAttribute("data-mode", "full");
-  await page.waitForTimeout(resolveTimeout(1000));
+  await settledSky(page);
   expect(await page.evaluate(() => window.__geolocationCalls), "a plain load asks nothing").toBe(0);
   await page.evaluate(() => window.cosmos.open());
   await sky(page).locator('button[aria-label="Use the precise location of this device"]').click();
@@ -334,9 +330,7 @@ test("a data-cosmos-open opener gets a panel of labelled icon buttons in Tab ord
 });
 
 test("the sky registers its colors and repaints with a new sun altitude once a minute", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-06-21T19:30:30Z") });
-  await gotoOnion(page, `${appBaseUrl}/`);
-  await expect(sky(page)).toHaveAttribute("data-mode", "full");
+  await clockedSky(page);
   await page.clock.pauseAt(new Date("2026-06-21T19:45:30Z"));
   await pin(page, BERLIN);
   const altitude = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--cosmos-sun-altitude").trim());

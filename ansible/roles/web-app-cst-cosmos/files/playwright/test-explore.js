@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
 const { gotoOnion } = require("./personas");
-const { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin, repaint } = require("./_cosmos");
 
 const exploring = (page) => page.evaluate(() => document.querySelector("cosmos-sky").settings.explore);
 const plantProbe = (page) =>
@@ -133,12 +133,7 @@ test("a horizontal drag as long as the viewport height turns the azimuth by the 
     await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").stars.length)).toBeGreaterThan(20);
     return page.evaluate(() => document.querySelector("cosmos-sky").stars.map((star) => [star.index, star.x, star.y]));
   };
-  const settle = async (turns) => {
-    const before = await paintsOf(page);
-    await turns();
-    await expect.poll(() => paintsOf(page)).toBeGreaterThan(before);
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  };
+  const settle = (turns) => repaint(page, turns);
   const start = await starsNow();
   const fov = 90;
   await settle(async () => {
