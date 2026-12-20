@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.9.0] - 2026-12-20
+
+Added:
+
+- CI: a public check run lists every test that passed, per pull request
+
+Changed:
+
+- CI: Quality v1.6.0 gates every pull request
+
+Fixed:
+
+- Tests: Playwright specs pass core's onion lint for waits and navigation
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): public test list, onion-safe specs
+
 ## [0.8.0] - 2026-12-16
 
 Added:
