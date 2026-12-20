@@ -248,8 +248,10 @@ const exploreDown = async (page, horizon) => {
   for (let step = 0; step < 8; step += 1) {
     await page.keyboard.press("ArrowDown");
   }
-  const before = await paintsOf(page);
-  await page.evaluate(() => (window.__starArcs.length = 0));
+  const before = await page.evaluate(() => {
+    window.__starArcs.length = 0;
+    return document.querySelector("cosmos-sky").paints;
+  });
   await page.keyboard.press("ArrowLeft");
   await expect.poll(() => paintsOf(page)).toBeGreaterThan(before);
   return page.evaluate(() => {
