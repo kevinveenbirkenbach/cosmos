@@ -39,7 +39,7 @@ function panel() {
   globalThis.document = {createElement: (tag) => new Node(tag), createElementNS: (namespace, tag) => new Node(tag)};
   const calls = [];
   const act = new Proxy({}, {get: (_, name) => (...args) => calls.push([name, ...args])});
-  return import("../ansible/roles/web-app-cst-cosmos/files/javascript/panel.js").then(({Panel}) => ({calls, live: new Panel(act)}));
+  return import("../ansible/roles/web-app-cst-cosmos/files/javascript/panel/panel.js").then(({Panel}) => ({calls, live: new Panel(act)}));
 }
 
 const rowOf = (node, label) => node.children.find((child) => child.getAttribute("role") === "group" && child.getAttribute("aria-label") === label);

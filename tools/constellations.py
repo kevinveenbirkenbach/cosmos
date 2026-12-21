@@ -2,19 +2,14 @@ import argparse
 import json
 import pathlib
 
+from tools.credits import figure_licence, load
+
 CULTURE_URL = (
     "https://raw.githubusercontent.com/Stellarium/stellarium-skycultures/"
     "2d80ce70984c14bba7da2d31a0f9b27e292861c9/western_SnT/index.json"
 )
 CULTURE_SHA256 = "7c61c6f88f50b84e43e276c3f9f67422faec63f4a13ca8e60c22bfc3da064340"
-LICENCE = [
-    [
-        "Constellation figures adapted from Stellarium western_SnT (Krizak, Piskor; Stellarium Team)",
-        "https://github.com/Stellarium/stellarium-skycultures/tree/2d80ce70984c14bba7da2d31a0f9b27e292861c9/western_SnT",
-    ],
-    ["CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0/"],
-]
-MAPPING = pathlib.Path(__file__).with_name("hip.json")
+MAPPING = pathlib.Path(__file__).with_name("hip") / "hip.json"
 ZODIAC = {"Ari", "Tau", "Gem", "Cnc", "Leo", "Vir", "Lib", "Sco", "Sgr", "Cap", "Aqr", "Psc"}
 
 
@@ -44,7 +39,7 @@ def vertex(hip, mapping, points):
     """
     Args:
         hip: A HIP number of a figure.
-        mapping: The content of tools/hip.json: "hr" maps a HIP number to
+        mapping: The content of tools/hip/hip.json: "hr" maps a HIP number to
             an HR number, "position" maps the rest to [ra, dec, V magnitude].
         points: The rounded [ra, dec, V magnitude] of the Yale catalogue per HR number.
 
@@ -63,7 +58,7 @@ def figures(culture, mapping, points):
     """
     Args:
         culture: The parsed index.json of the sky culture.
-        mapping: The content of tools/hip.json.
+        mapping: The content of tools/hip/hip.json.
         points: The rounded [ra, dec, V magnitude] of the Yale catalogue per HR number.
 
     Returns:
@@ -81,27 +76,28 @@ def figures(culture, mapping, points):
     ]
 
 
-def module(rows):
+def module(rows, licence):
     """
     Args:
         rows: What figures returns.
+        licence: What tools.credits.figure_licence returns.
 
     Returns:
         The LICENCE and CONSTELLATIONS export lines of constellations.js.
     """
     table = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
-    return f"export const LICENCE = {json.dumps(LICENCE, separators=(',', ':'))};\nexport const CONSTELLATIONS = {table};\n"
+    return f"export const LICENCE = {json.dumps(licence, separators=(',', ':'))};\nexport const CONSTELLATIONS = {table};\n"
 
 
 def main():
     parser = argparse.ArgumentParser(description="Write the CONSTELLATIONS export line from local input files.")
     parser.add_argument("culture", type=pathlib.Path, help="index.json of the western_SnT sky culture")
-    parser.add_argument("mapping", type=pathlib.Path, help="HIP numbers to HR numbers or positions, tools/hip.json")
+    parser.add_argument("mapping", type=pathlib.Path, help="HIP numbers to HR numbers or positions, tools/hip/hip.json")
     parser.add_argument("points", type=pathlib.Path, help="rounded [ra, dec, V magnitude] per HR number")
     parser.add_argument("target", type=pathlib.Path, help="file to write")
     args = parser.parse_args()
     inputs = [json.loads(path.read_text(encoding="utf-8")) for path in (args.culture, args.mapping, args.points)]
-    args.target.write_text(module(figures(*inputs)), encoding="utf-8")
+    args.target.write_text(module(figures(*inputs), figure_licence(load())), encoding="utf-8")
 
 
 if __name__ == "__main__":

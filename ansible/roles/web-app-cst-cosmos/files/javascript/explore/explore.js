@@ -43,7 +43,7 @@ export class Explorer {
   }
 
   #down = (event) => {
-    if (event.composedPath()[0]?.closest?.("a, button, .panel, .credits")) {
+    if (event.composedPath()[0]?.closest?.("a, button, .panel")) {
       return;
     }
     this.#host.setPointerCapture?.(event.pointerId);

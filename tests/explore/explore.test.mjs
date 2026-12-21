@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import * as cosmos from "../ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs";
+import * as cosmos from "../../ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs";
 
 const view = {azimuth: 180, altitude: 10, fov: 90};
 

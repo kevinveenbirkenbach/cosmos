@@ -90,7 +90,7 @@ export class Overlay {
   #load() {
     if (!this.#loading) {
       this.#loading = import("./upstream/constellations.js").then((module) => {
-        this.#figures = {...figureSet(module.CONSTELLATIONS), credits: module.LICENCE};
+        this.#figures = figureSet(module.CONSTELLATIONS);
         this.#loaded();
       }, (error) => {
         this.#loading = null;

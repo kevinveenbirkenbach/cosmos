@@ -27,8 +27,11 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Check that NOTICE.md and the credits module match their source
+        run: python3 -m tools.credits --check
+
       - name: Run the unit tests
-        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./.github/test-list/reporter.mjs --test-reporter-destination=test-list.txt "tests/*.test.mjs" "tests/sky/*.test.mjs" "tests/globe/*.test.mjs" ".github/test-list/*.test.mjs"
+        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./.github/test-list/reporter.mjs --test-reporter-destination=test-list.txt "tests/*.test.mjs" "tests/sky/*.test.mjs" "tests/globe/*.test.mjs" "tests/explore/*.test.mjs" "tests/panel/*.test.mjs" ".github/test-list/*.test.mjs"
 
       - name: Upload the test list
         if: ${{ !cancelled() }}
