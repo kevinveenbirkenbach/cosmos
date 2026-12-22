@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
-const { appBaseUrl, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, pin, gotoOnion, resolveTimeout, recordCspViolations, cspViolations, FULL, ONLY, probe, context, childFrame } = require("./_cosmos");
+const { resolveTimeout } = require("./timeouts");
+const { appBaseUrl, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, pin, gotoOnion, recordCspViolations, cspViolations, FULL, ONLY, probe, context, childFrame } = require("./_cosmos");
 
 const at = (source, bar) => source.lead + (bar - 1) * source.bar;
 const ROLL_FILES = ["/panel/roll.js", "/panel/crawl.js", "/panel/pan.js", "/panel/fanfare.js", "/upstream/credits.js"];
@@ -117,7 +118,7 @@ test.describe("credits roll", () => {
     const urls = requested(page);
     await page.evaluate(() => document.addEventListener("cosmos:credits", (event) => event.preventDefault()));
     await start(page);
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(resolveTimeout(500));
     await expect(roll(page)).toHaveCount(0);
     expect(urls.filter((url) => /\/panel\/(?!panel\.js)/.test(new URL(url).pathname) || url.includes("/upstream/credits.js"))).toEqual([]);
     await night(page);
@@ -127,7 +128,7 @@ test.describe("credits roll", () => {
       window.cosmos.settings = { mode: "off" };
     });
     await start(page);
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(resolveTimeout(500));
     expect(await page.evaluate(() => window.__events)).toBe(0);
     await expect(roll(page)).toHaveCount(0);
     expect(rollLoads(urls)).toEqual([]);
@@ -149,7 +150,7 @@ test.describe("credits roll", () => {
   test("a page that loads only the globe has no cosmos API and ignores the hash", async ({ page }) => {
     await probe(page, [ONLY], '<cosmos-globe id="g"></cosmos-globe>');
     await page.evaluate(() => (location.hash = "#cosmos-credits"));
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(resolveTimeout(300));
     expect(await page.evaluate(() => typeof window.cosmos)).toBe("undefined");
   });
 
@@ -159,11 +160,11 @@ test.describe("credits roll", () => {
     const urls = requested(page);
     await tapGlobe(page, 4);
     expect(await header(page).evaluate((globe) => [globe.getAttribute("aria-hidden"), globe.getAttribute("role"), globe.getAttribute("tabindex"), globe.getAttribute("title")])).toEqual(["true", null, null, null]);
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(resolveTimeout(500));
     await expect(roll(page)).toHaveCount(0);
     expect(rollLoads(urls)).toEqual([]);
     expect(await audio(page)).toEqual([]);
-    await page.waitForTimeout(3100);
+    await page.waitForTimeout(resolveTimeout(3100));
     await header(page).click();
     await header(page).click();
     await header(page).click();
@@ -184,7 +185,7 @@ test.describe("credits roll", () => {
       await page.keyboard.press(code);
     }
     await page.keyboard.up("Shift");
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(resolveTimeout(500));
     await expect(roll(page)).toHaveCount(0);
     for (const code of GESTURES) {
       await page.keyboard.press(code);

@@ -143,4 +143,4 @@ const childFrame = async (page) => {
   return element.asElement().contentFrame();
 };
 
-module.exports = { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, clockedSky, repaint, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, resolveTimeout, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame };
+module.exports = { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, clockedSky, repaint, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame };

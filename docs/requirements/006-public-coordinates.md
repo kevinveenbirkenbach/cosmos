@@ -34,7 +34,7 @@ Picks of 2026-12-09 plus the operator's "Write all 5" of 2026-12-11
    stage change, after `#locate()` and after `#forget()`, not when the
    `latitude` or `longitude` attribute changes
    (`attributeChangedCallback()` only calls `refresh()`). The Playwright
-   spec (`files/playwright/playwright.spec.js`) reads `settings.place` as
+   spec (`tests/e2e/playwright/playwright.spec.js`) reads `settings.place` as
    that label. The weather library (its requirement 001, decision 11)
    reads `window.cosmos.settings.place` as an object with `latitude` and
    `longitude` (weather `Embedding.md`, `tests/state.test.mjs`), so with

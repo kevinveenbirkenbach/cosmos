@@ -295,7 +295,7 @@ flowchart TD
 The steps run in this order. Every path below is relative to the repository
 root; `javascript/` stands for
 `ansible/roles/web-app-cst-cosmos/files/javascript/` and `playwright/` for
-`ansible/roles/web-app-cst-cosmos/files/playwright/`. Every step lands with
+`ansible/roles/web-app-cst-cosmos/tests/e2e/playwright/`. Every step lands with
 its tests, the failing test first; the Playwright checks of a stage are in
 place before that stage's operator checkpoint. Every new `.js` or `.mjs`
 module starts with the `// nocheck: mirrored-unit-test` line its siblings
@@ -700,7 +700,7 @@ with a new operator decision.
   requests no `upstream/land.js`, and a page whose only globe has
   `size="128"` requests it exactly once (Playwright request log).
 - [x] `grep -rn "at most 48" docs/embedding.md
-  ansible/roles/web-app-cst-cosmos/files/playwright` finds nothing.
+  ansible/roles/web-app-cst-cosmos/tests/e2e/playwright` finds nothing.
 
 ### City lights
 

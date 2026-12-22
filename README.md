@@ -41,7 +41,7 @@ web-app-cst-cosmos:
 - `python3 -m tools.data ansible/roles/web-app-cst-cosmos/files/javascript/upstream tools/wikidata-hr.json` rebuilds the embedded stars, land mask and time zones of *upstream/*, the 360 x 180 land mask of *land.js*, the star names and facts of *names.js* and the constellation figures of *constellations.js* from the pinned sources in [NOTICE.md](./NOTICE.md), and the city lights of *lights.js* from *tools/lights/lights.json*.
 - `python3 -m tools.lights tools/lights/lights.json` rebuilds that city lights grid from NASA's Black Marble map pinned in [NOTICE.md](./NOTICE.md); it alone needs Pillow, pinned in *tools/lights/requirements.txt*.
 - `python3 -m tools.credits` writes [NOTICE.md](./NOTICE.md), *upstream/credits.js* and the licence line of *upstream/constellations.js* from *tools/credits/sources.json*, the one place a credit is written; `python3 -m tools.credits --check` fails when one of them is stale, and CI runs it.
-- CI runs the role's [Playwright specs](./ansible/roles/web-app-cst-cosmos/files/playwright/) against the standalone page that [tests/e2e/](./tests/e2e/) serves, with stand-ins for the Infinito.Nexus helpers; the login flows stay with the core deploy. The run's screenshots are the *playwright* artifact.
+- CI runs the role's [Playwright specs](./ansible/roles/web-app-cst-cosmos/tests/e2e/playwright/) against the standalone page that [tests/e2e/](./tests/e2e/) serves, with stand-ins for the Infinito.Nexus helpers; the login flows stay with the core deploy. The run's screenshots are the *playwright* artifact.
 - [docs/requirements/](./docs/requirements/) holds the requirements.
 
 ## License
