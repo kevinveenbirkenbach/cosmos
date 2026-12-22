@@ -6,7 +6,6 @@ const JUPITER_HIGH = "2026-12-22T03:00:00Z";
 const BODIES = ["sun", "moon", "stars", "mercury", "venus", "mars", "jupiter", "saturn"];
 const ALL_ON = { planets: "on", daystars: "on", span: "long", paths: BODIES, constellations: "on" };
 const DEFAULTS = { planets: "off", daystars: "off", span: "day", paths: [], constellations: "off" };
-const FIGURE_SOURCE = "Constellation figures adapted from Stellarium western_SnT (Krizak, Piskor; Stellarium Team)";
 const FIGURE_FILE = "/upstream/constellations.js";
 const LABELS = {
   planets: "Draw the planets Mercury, Venus, Mars, Jupiter and Saturn",
@@ -246,15 +245,16 @@ test.describe("sky layers", () => {
     expect(lit.filter(({ stars }) => stars > 0), "no star is drawn while the sun is above -6 degrees").toEqual([]);
   });
 
-  test("the constellations write Orion near its figure and name their source while on, nothing while off, and stay on across a reload", async ({ page }, testInfo) => {
+  test("the constellations write Orion near its figure while on, nothing while off, are credited in the panel either way, and stay on across a reload", async ({ page }, testInfo) => {
     await recordTexts(page);
     await pinned(page, MOMENTS.night);
     await settingsTo(page, { labels: "always" });
     await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").stars.some((point) => point.name === "Betelgeuse")), { message: "the star names are loaded", timeout: resolveTimeout(10_000) }).toBe(true);
     expect(await writesOrion(page), "no constellation name with the layer off").toBe(false);
     await page.evaluate(() => window.cosmos.open());
-    const source = sky(page).locator(".panel .source");
-    await expect(source).not.toContainText(FIGURE_SOURCE);
+    const credit = sky(page).locator('.panel details.credits li[data-credit="figures"]');
+    await sky(page).locator(".panel details.credits > summary").click();
+    await expect(credit, "the figures are credited with the layer off").toHaveCount(1);
     await toggle(page, "constellations").click();
     await expect(toggle(page, "constellations")).toHaveAttribute("aria-pressed", "true");
     await expect.poll(() => writesOrion(page), { message: "Orion is written", timeout: resolveTimeout(10_000) }).toBe(true);
@@ -266,8 +266,7 @@ test.describe("sky layers", () => {
     expect(orion.x).toBeLessThanOrEqual(Math.max(...xs) + 40);
     expect(orion.y, "Orion's name within its figure, up and down").toBeGreaterThanOrEqual(Math.min(...ys) - 40);
     expect(orion.y).toBeLessThanOrEqual(Math.max(...ys) + 40);
-    await expect(source).toContainText(FIGURE_SOURCE);
-    await expect(source).toContainText("CC BY-SA 2.0");
+    await expect(credit, "the figures are credited with the layer on").toHaveCount(1);
     await page.evaluate(() => window.cosmos.close());
     await testInfo.attach("constellations-night", { body: await page.screenshot(), contentType: "image/png" });
     await page.reload();
@@ -279,7 +278,8 @@ test.describe("sky layers", () => {
     await toggle(page, "constellations").click();
     await expect(toggle(page, "constellations")).toHaveAttribute("aria-pressed", "false");
     expect(await writesOrion(page), "no constellation name once switched off").toBe(false);
-    await expect(source).not.toContainText(FIGURE_SOURCE);
+    await sky(page).locator(".panel details.credits > summary").click();
+    await expect(credit, "the figures stay credited after switching the layer off").toHaveCount(1);
   });
 
   test("with every layer on cosmos makes no request, stores nothing and sets no other cookie", async ({ page }) => {

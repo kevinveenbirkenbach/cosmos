@@ -125,8 +125,8 @@ export class Landscape {
   }
 
   #load(key, place, layers, kept) {
-    const {profile = null, map = null, credits = []} = kept ?? {};
-    const region = {key, abort: new AbortController(), profile, map, credits, retry: Infinity};
+    const {profile = null, map = null} = kept ?? {};
+    const region = {key, abort: new AbortController(), profile, map, retry: Infinity};
     const request = {...place, signal: region.abort.signal};
     import("./upstream/horizon.js")
       .then((module) => Promise.allSettled([
@@ -138,8 +138,7 @@ export class Landscape {
         }
         const profile = skyline.status === "fulfilled" ? skyline.value : region.profile;
         const map = ground.status === "fulfilled" ? (ground.value ? ground.value.getContext("2d").getImageData(0, 0, ground.value.width, ground.value.height) : null) : region.map;
-        const credits = [...(map ? [[module.credits.map, module.credits.mapUrl]] : []), ...(profile ? [[module.credits.elevation, module.credits.elevationUrl]] : [])];
-        Object.assign(region, {profile, map, credits});
+        Object.assign(region, {profile, map});
         this.#drawn();
         const failure = [skyline, ground].find((result) => result.status === "rejected");
         if (failure) {

@@ -8,6 +8,7 @@ import urllib.request
 from decimal import ROUND_HALF_UP, Decimal
 
 from tools.constellations import CULTURE_SHA256, CULTURE_URL, MAPPING, figures, module
+from tools.credits import figure_licence, load
 from tools.names import IAU_SHA256, IAU_URL, iau, rows
 
 STARS_URL = (
@@ -196,7 +197,7 @@ def main():
     header = source.split("\n", 1)[0]
     (args.library / "names.js").write_text(f"{header}\nexport const NAMES = {json.dumps(table, ensure_ascii=False, separators=(',', ':'))};\n", encoding="utf-8")
     culture = json.loads(fetch(CULTURE_URL, CULTURE_SHA256))
-    lines = module(figures(culture, json.loads(MAPPING.read_text(encoding="utf-8")), points(catalogue)))
+    lines = module(figures(culture, json.loads(MAPPING.read_text(encoding="utf-8")), points(catalogue)), figure_licence(load()))
     (args.library / "constellations.js").write_text(f"{header}\n{lines}", encoding="utf-8")
     fine = land(shapes, FINE_WIDTH, FINE_HEIGHT)
     (args.library / "land.js").write_text(land_module(header, fine), encoding="utf-8")

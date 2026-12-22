@@ -81,7 +81,9 @@ this document.
    BY-SA 2.0. They live in their own data file under that licence with
    the attribution in `NOTICE.md` and in the panel source line while the
    layer is on; the code stays MIT. A consumer that vendors cosmos (core,
-   skills) carries the share-alike duty for that one file. Rejected: an
+   skills) carries the share-alike duty for that one file. Amended by 009:
+   the panel's Credits section names the figures whether the layer is on or
+   not. Rejected: an
    own line set (about 700 lines drawn by hand); d3-celestial (no data
    licence stated).
    **Vertices from the Yale catalogue through Wikidata** (pick
@@ -220,7 +222,7 @@ flowchart TD
   and no line-only star is drawn.
 - [ ] `NOTICE.md` names Stellarium western_SnT, Krizak and Piskor, CC
   BY-SA 2.0 with its URL, and Wikidata (CC0) for the Hipparcos to HR
-  mapping; the panel source line names the figures while the layer is on.
+  mapping; the panel's Credits section names the figures (009).
 
 ### Panel and accessibility
 
