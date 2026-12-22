@@ -25,7 +25,7 @@ The library is served with `Access-Control-Allow-Origin: *`, so any site can loa
 
 ## Infinito.Nexus
 
-[ansible/roles/web-app-cst-cosmos/](./ansible/roles/web-app-cst-cosmos/) is a custom role: it serves the standalone cosmos page and publishes the library on the CDN for every designed app. Core pins it in its `meta/custom_roles.yml` to a release tag and that tag's commit; put the host into the group `web-app-cst-cosmos` and place the role with `make roles-pull inventory=<inventory>`:
+[ansible/roles/web-app-cst-cosmos/](./ansible/roles/web-app-cst-cosmos/) is an official role of Infinito.Nexus: it serves the standalone cosmos page and publishes the library on the CDN for every designed app. Core pins it in its `meta/official_roles.yml` to a release tag and that tag's commit; put the host into the group `web-app-cst-cosmos` and place the role with `make roles-pull inventory=<inventory>`:
 
 ```yaml
 web-app-cst-cosmos:
@@ -41,8 +41,8 @@ web-app-cst-cosmos:
 - `python3 -m tools.data ansible/roles/web-app-cst-cosmos/files/javascript/upstream tools/wikidata-hr.json` rebuilds the embedded stars, land mask and time zones of *upstream/*, the 360 x 180 land mask of *land.js*, the star names and facts of *names.js* and the constellation figures of *constellations.js* from the pinned sources in [NOTICE.md](./NOTICE.md), and the city lights of *lights.js* from *tools/lights/lights.json*.
 - `python3 -m tools.lights tools/lights/lights.json` rebuilds that city lights grid from NASA's Black Marble map pinned in [NOTICE.md](./NOTICE.md); it alone needs Pillow, pinned in *tools/lights/requirements.txt*.
 - `python3 -m tools.credits` writes [NOTICE.md](./NOTICE.md), *upstream/credits.js* and the licence line of *upstream/constellations.js* from *tools/credits/sources.json*, the one place a credit is written; `python3 -m tools.credits --check` fails when one of them is stale, and CI runs it.
-- CI runs the role's [Playwright specs](./ansible/roles/web-app-cst-cosmos/tests/e2e/playwright/) against the standalone page that [tests/e2e/](./tests/e2e/) serves, with stand-ins for the Infinito.Nexus helpers; the login flows stay with the core deploy. The run's screenshots are the *playwright* artifact.
-- [docs/requirements/](./docs/requirements/) holds the requirements.
+- CI runs the role's [Playwright specs](./ansible/roles/web-app-cst-cosmos/tests/e2e/playwright/) against the standalone page that [tests/e2e/](./tests/e2e/) serves with the role's *?v=* stamps, with stand-ins for the Infinito.Nexus helpers; the login flows stay with the core deploy. The run's screenshots are the *playwright* artifact.
+- [docs/requirements/](./docs/requirements/) holds the requirements, those of the CI in *ci/*.
 
 ## License
 

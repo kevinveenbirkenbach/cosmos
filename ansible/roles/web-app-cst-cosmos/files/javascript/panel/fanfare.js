@@ -102,7 +102,6 @@ export class Fanfare {
   #master = null;
   #muted = false;
   #changed;
-  #audible = false;
 
   constructor(changed) {
     this.#changed = changed;
@@ -125,11 +124,7 @@ export class Fanfare {
     feedback.connect(compressor);
     compressor.connect(context.destination);
     context.addEventListener("statechange", () => this.#report());
-    context.resume().then(() => this.#report(), () => this.#report());
-  }
-
-  get audible() {
-    return this.#audible;
+    this.resume();
   }
 
   start(offset) {
@@ -162,21 +157,16 @@ export class Fanfare {
   }
 
   resume() {
-    return this.#context?.resume().then(() => this.#report(), () => this.#report());
+    const report = () => this.#report();
+    return this.#context ? this.#context.resume().then(report, report) : report();
   }
 
   close() {
-    const closing = this.#context?.state === "closed" ? null : this.#context?.close();
-    this.#report();
-    return closing;
+    return this.#context?.state === "closed" ? null : this.#context?.close();
   }
 
   #report() {
-    const audible = this.#context?.state === "running" && !this.#muted;
-    if (audible !== this.#audible) {
-      this.#audible = audible;
-      this.#changed(audible);
-    }
+    this.#changed(this.#context?.state === "running" && !this.#muted);
   }
 
   #brass(frequencies, at, length, swell, level) {

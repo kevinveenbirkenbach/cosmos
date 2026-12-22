@@ -467,7 +467,8 @@ require("./test-layers");
 require("./test-place");
 require("./test-globe");
 require("./test-globe-embed");
-require("./test-roll");
+require("./roll/test-roll");
+require("./roll/test-controls");
 
 test("guest: public-landing → auth chain → never authenticated", async ({ page }) => {
   await runGuestFlow(page);

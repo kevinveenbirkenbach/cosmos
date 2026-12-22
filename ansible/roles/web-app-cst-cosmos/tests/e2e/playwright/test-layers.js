@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, sky, pin, gotoOnion } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, sky, pin, settle, gotoOnion } = require("./_cosmos");
 
 const JUPITER_HIGH = "2026-12-22T03:00:00Z";
 const BODIES = ["sun", "moon", "stars", "mercury", "venus", "mars", "jupiter", "saturn"];
@@ -18,7 +18,6 @@ const LABELS = {
   span: "Draw the long paths: the sun over a year, the moon over a month, the planets over 13 months",
 };
 const toggle = (page, name) => sky(page).locator(`.panel button[aria-label="${LABELS[name]}"]`);
-const settle = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 const fingerprint = async (page) => {
   await settle(page);
   return page.evaluate(() => {

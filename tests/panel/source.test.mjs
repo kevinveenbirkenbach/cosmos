@@ -9,6 +9,7 @@ import * as module from "../../ansible/roles/web-app-cst-cosmos/files/javascript
 import {credits} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/horizon.js";
 import {LICENCE} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/constellations.js";
 import {shown} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/credits.js";
+import {LANDSCAPE} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const FILES = "ansible/roles/web-app-cst-cosmos/files";
@@ -76,8 +77,11 @@ test("the terrain notices, the map credit and the author come from the pinned ho
   assert.equal(byId.horizon.people, module.AUTHOR);
 });
 
-test("every credit shows in the panel once every landscape layer is on", () => {
-  assert.equal(shown(module.CREDITS, {landscape: true, skyline: true, map: true}).length, module.CREDITS.length);
+test("every single layer of a credit shows it in the panel once every landscape switch is on", () => {
+  const on = {landscape: true, ...Object.fromEntries(LANDSCAPE.map((name) => [name, true]))};
+  for (const {id, layers} of module.CREDITS) {
+    assert.ok(layers.every((layer) => shown([{layers: [layer]}], on).length === 1), id);
+  }
 });
 
 test("the figure licence of the constellation module follows the figures credit", () => {

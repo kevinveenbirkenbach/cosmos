@@ -6,6 +6,7 @@ const appBaseUrl = normalizeBaseUrl(requireDotenvValue(process.env.APP_BASE_URL,
 const secureBase = /^https:|^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(appBaseUrl);
 const BERLIN = { latitude: "52.5", longitude: "13.4" };
 const MOMENTS = { noon: "2026-06-21T11:10:00Z", dusk: "2026-06-21T19:40:00Z", night: "2026-12-21T21:00:00Z" };
+const VIEWPORTS = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
 const SELF_ONLY_CSP = { "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'" };
 
 const sky = (page) => page.locator("cosmos-sky");
@@ -30,11 +31,12 @@ const clockedSky = async (page) => {
   await page.clock.install({ time: new Date("2026-06-21T19:30:30Z") });
   await openSky(page);
 };
+const settle = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 const repaint = async (page, change) => {
   const before = await paintsOf(page);
   await change();
   await expect.poll(() => paintsOf(page)).toBeGreaterThan(before);
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await settle(page);
 };
 const servePage = async (page, path, body, headers = {}) => {
   const url = `${appBaseUrl}${path}`;
@@ -98,7 +100,13 @@ const meanAround = (page, id, x, y, reach) =>
     },
     [id, x, y, reach]
   );
-const lit = (page) => page.waitForResponse((response) => response.url().includes("/upstream/lights.js"));
+const evaluated = async (page, file) => {
+  const response = await page.waitForResponse((answer) => new URL(answer.url()).pathname.endsWith(file));
+  await page.evaluate(async (url) => {
+    await import(url);
+  }, response.url());
+};
+const lit = (page) => evaluated(page, "/upstream/lights.js");
 const dataUrl = (page, id) => page.evaluate((name) => document.getElementById(name).shadowRoot.querySelector("canvas").toDataURL(), id);
 const box = (page, selector) => page.locator(selector).boundingBox();
 const styledGlobes = (page) => page.evaluate(() => Array.from(document.querySelectorAll("cosmos-globe")).filter((node) => node.hasAttribute("style")).length);
@@ -143,4 +151,4 @@ const childFrame = async (page) => {
   return element.asElement().contentFrame();
 };
 
-module.exports = { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, clockedSky, repaint, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame };
+module.exports = { appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, clockedSky, settle, repaint, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame };

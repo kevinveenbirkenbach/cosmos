@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, panelOpen, SELF_ONLY_CSP, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, box, libraryName, importClosure, watchProblems } = require("./_cosmos");
+const { appBaseUrl, panelOpen, SELF_ONLY_CSP, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, settle, paints, painted, lit, box, libraryName, importClosure, watchProblems } = require("./_cosmos");
 
 const RESERVE = "cosmos-globe:not(:defined) { display: inline-block; inline-size: 1em; block-size: 1em; overflow: hidden; vertical-align: -0.125em; }";
 
@@ -124,7 +124,9 @@ test.describe("globe embedding", () => {
   test.describe("theming and fallback", () => {
     test("the ring follows --cosmos-globe-ring and --cosmos-globe-ring-width without a new paint", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
+      const lights = lit(page);
       await probe(page, ONLY, `<div id="frame"><cosmos-globe id="g" time="${NOON}"></cosmos-globe></div>`);
+      await lights;
       await painted(page, "g");
       const ring = () =>
         page.evaluate(() => {
@@ -139,6 +141,7 @@ test.describe("globe embedding", () => {
         frame.style.setProperty("--cosmos-globe-ring-width", "3px");
       });
       expect(await ring()).toEqual({ color: "rgb(255, 0, 0)", width: "3px" });
+      await settle(page);
       expect(await paints(page, "g")).toBe(before);
     });
 
