@@ -171,7 +171,7 @@ flowchart TD
 
 ### No new traffic
 
-- [ ] A page load with cosmos alone makes no new request and writes no
+- [x] A page load with cosmos alone makes no new request and writes no
   cookie or storage entry beyond the GPS place `keepPlace()` already keeps
   (Playwright request and storage log, compared with the current release).
 

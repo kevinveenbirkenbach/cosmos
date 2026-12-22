@@ -2,6 +2,25 @@
 import {element, icon} from "../dom.js";
 import {PLANET_NAMES} from "../astro/planets.js";
 import {CreditList} from "./credits.js";
+import {typing} from "../prefs.js";
+
+const TAPS = 5;
+const TAP_SPAN_MS = 3000;
+const WORD = "credits";
+
+export function taps(times, now) {
+  const kept = [...times, now].filter((time) => now - time <= TAP_SPAN_MS).slice(-TAPS);
+  return {times: kept, done: kept.length === TAPS};
+}
+
+export function typed(word, code) {
+  const letter = code.replace(/^Key/, "").toLowerCase();
+  const next = word + letter;
+  if (!code.startsWith("Key") || !WORD.startsWith(next)) {
+    return {word: code.startsWith("Key") && WORD.startsWith(letter) ? letter : "", done: false};
+  }
+  return next === WORD ? {word: "", done: true} : {word: next, done: false};
+}
 
 export class Panel {
   node;
@@ -12,6 +31,8 @@ export class Panel {
   #layers;
   #credits = new CreditList(() => import("../upstream/credits.js"));
   #opener = null;
+  #taps = [];
+  #word = "";
 
   constructor(act) {
     const button = (name, label, run) => {
@@ -47,7 +68,7 @@ export class Panel {
         button("span", "Draw the long paths: the sun over a year, the moon over a month, the planets over 13 months", act.span)),
     ];
     this.node = element("div", {class: "panel", popover: "auto", role: "dialog", "aria-label": "Cosmos settings"},
-      element("header", {}, element("cosmos-globe", {size: "28", action: "none"}), element("strong", {}, "Cosmos"),
+      element("header", {}, this.#globe(), element("strong", {}, "Cosmos"),
         button("close", "Close the cosmos settings (Esc)", () => this.hide())),
       this.#note,
       row("Mode",
@@ -80,8 +101,34 @@ export class Panel {
         this.#opener.focus();
       }
       this.#opener = null;
+      this.#word = "";
       act.closed();
     });
+    this.node.addEventListener("keydown", (event) => this.#type(event));
+  }
+
+  #globe() {
+    const globe = element("cosmos-globe", {size: "28", action: "none"});
+    globe.addEventListener("click", (event) => {
+      const {times, done} = taps(this.#taps, event.timeStamp);
+      this.#taps = done ? [] : times;
+      if (done) {
+        globalThis.cosmos.credits();
+      }
+    });
+    return globe;
+  }
+
+  #type(event) {
+    if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || typing(event.composedPath()[0])) {
+      this.#word = "";
+      return;
+    }
+    const {word, done} = typed(this.#word, event.code);
+    this.#word = word;
+    if (done) {
+      globalThis.cosmos.credits();
+    }
   }
 
   get open() {

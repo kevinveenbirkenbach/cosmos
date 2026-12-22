@@ -234,7 +234,7 @@ const importedFrom = (importer, target) => {
   return resolved.startsWith(ROOT) ? relative(ROOT, resolved) : null;
 };
 
-test("the library is strict-CSP modules importing only relative paths inside their own directory, without audio, agent graph or foreign theme writes", () => {
+test("the library is strict-CSP modules importing only relative paths inside their own directory, without audio outside the fanfare, agent graph or foreign theme writes", () => {
   let count = 0;
   for (const importer of modules) {
     const text = readFileSync(new URL(importer, LIBRARY), "utf8");
@@ -248,7 +248,9 @@ test("the library is strict-CSP modules importing only relative paths inside the
   }
   assert.ok(count > 0);
   assert.doesNotMatch(source, /^\s*import\s+["']/m);
-  assert.doesNotMatch(source, /AudioContext|<audio|new Audio\(|\.mp3|\.ogg/);
+  assert.doesNotMatch(source, /<audio|new Audio\(|\.mp3|\.ogg/);
+  const sounding = modules.filter((name) => readFileSync(new URL(name, LIBRARY), "utf8").includes("AudioContext"));
+  assert.deepEqual(sounding.map((name) => name.split("\\").join("/")), ["panel/fanfare.js"]);
   assert.doesNotMatch(source, /ForceGraph|3d-force-graph/);
   assert.doesNotMatch(source, /innerHTML|insertAdjacentHTML|setAttribute\("style"|<style/);
   assert.doesNotMatch(source, /--design-|data-design-theme|colorScheme|color-scheme/);
@@ -291,6 +293,31 @@ test("the role publishes every library module once, each .mjs as its .js entry, 
   for (const {src} of entries) {
     assert.deepEqual([...closureOf(src)].filter((name) => name !== src && !first.has(name)), [], `the default entry loads everything ${src} loads`);
   }
+});
+
+const STATIC_IMPORT = /^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
+const staticClosureOf = (entry) => {
+  const closure = new Set();
+  const visit = (name) => {
+    if (!closure.has(name)) {
+      closure.add(name);
+      for (const match of readFileSync(new URL(name, LIBRARY), "utf8").matchAll(STATIC_IMPORT)) {
+        visit(importedFrom(name, match[1]).split("\\").join("/"));
+      }
+    }
+  };
+  visit(entry);
+  return closure;
+};
+const ROLL_MODULES = ["panel/roll.js", "panel/crawl.js", "panel/pan.js", "panel/fanfare.js", "upstream/credits.js"];
+
+test("a page that never starts the credits roll loads none of its modules: they lie outside the static closure of cosmos.mjs and of globe.mjs", () => {
+  const loaded = staticClosureOf("cosmos.mjs");
+  assert.ok(loaded.has("panel/panel.js"));
+  assert.deepEqual(ROLL_MODULES.filter((name) => loaded.has(name)), []);
+  assert.ok([...closureOf("cosmos.mjs")].includes("panel/roll.js"), "cosmos.mjs reaches the roll through its dynamic import");
+  const globe = closureOf("globe.mjs");
+  assert.deepEqual(ROLL_MODULES.filter((name) => globe.has(name)), []);
 });
 
 test("the modules marked globe are exactly the static and dynamic import closure of globe.mjs", () => {
