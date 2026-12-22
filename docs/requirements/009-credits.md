@@ -316,7 +316,7 @@ flowchart TD
 
 Every path is relative to the repository root; `javascript/` stands for
 `ansible/roles/web-app-cst-cosmos/files/javascript/`, `playwright/` for
-`ansible/roles/web-app-cst-cosmos/files/playwright/` and `locale/` for
+`ansible/roles/web-app-cst-cosmos/tests/e2e/playwright/` and `locale/` for
 `ansible/roles/web-app-cst-cosmos/locale/`. Step 1 is serial; steps 2 and 3
 are lanes that run in parallel, each in its own clone of the branch; steps 4
 to 6 are lane I's, after both lanes are merged. A lane changes only the

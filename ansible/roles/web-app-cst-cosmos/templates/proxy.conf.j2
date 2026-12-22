@@ -5,8 +5,6 @@ server
   server_name {{ domain }};
   {% include 'roles/sys-svc-proxy/templates/cdn.conf.j2' %}
 
-  {% include 'roles/sys-svc-proxy/templates/access/vhost.conf.j2' %}
-
   {% include 'roles/sys-front-tls/templates/nginx_ssl_header.j2' %}
 
   {% include 'roles/sys-front-inj-all/templates/server.conf.j2' %}
