@@ -1,10 +1,10 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {DATA} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
-import {NAMES} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/names.js";
-import * as card from "../ansible/roles/web-app-cst-cosmos/files/javascript/explore/card.js";
-import {overlaps} from "../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
-import {prefsCookie, readPrefs} from "../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
+import {DATA} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
+import {NAMES} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/names.js";
+import * as card from "../../ansible/roles/web-app-cst-cosmos/files/javascript/explore/card.js";
+import {overlaps} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
+import {prefsCookie, readPrefs} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
 
 test("names.js holds one row per catalogue star, in its order", () => {
   assert.equal(NAMES.length, DATA.stars.length);

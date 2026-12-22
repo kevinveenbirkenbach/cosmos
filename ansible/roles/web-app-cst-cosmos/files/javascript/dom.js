@@ -151,7 +151,8 @@ canvas { display: block; width: 100%; height: 100%; }
 .panel { pointer-events: auto; position: fixed; inset: 1rem 1rem auto auto; margin: 0; width: min(22rem, calc(100vw - 2rem)); box-sizing: border-box;
   padding: 0.9rem; border: 1px solid color-mix(in srgb, var(--cosmos-text, CanvasText) 22%, transparent); border-radius: 1rem;
   color: var(--cosmos-text, CanvasText); background: color-mix(in srgb, var(--cosmos-sky-top, Canvas) 20%, var(--base, Canvas));
-  backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 18px 48px rgb(0 0 0 / 35%); font: 14px/1.4 system-ui, sans-serif; }
+  backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 18px 48px rgb(0 0 0 / 35%); font: 14px/1.4 system-ui, sans-serif;
+  max-block-size: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
 .panel::backdrop { background: transparent; }
 header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
 header cosmos-globe { --cosmos-globe-size: 28px; }
@@ -160,11 +161,14 @@ header .close { margin-inline-start: auto; }
 .note { margin: 0 0 0.7rem; font-size: 0.85rem; opacity: 0.85; }
 .row { display: flex; gap: 0.4rem; margin-bottom: 0.5rem; }
 .row[hidden] { display: none; }
-.source { margin: 0 0 0.5rem; font-size: 0.72rem; opacity: 0.75; }
-.credits { position: fixed; inset: auto auto 0.4rem 0.6rem; margin: 0; max-inline-size: calc(100vw - 1.2rem); pointer-events: auto;
-  color: var(--cosmos-text, CanvasText); font: 11px/1.3 system-ui, sans-serif; opacity: 0.8; }
-.credits a, .source a { color: inherit; }
-:host([data-mode="colors"]) .credits, :host([data-mode="off"]) .credits, :host([data-covered]) .credits { display: none; }
+.credits { margin: 0.6rem 0 0; font-size: 0.75rem; }
+.credits summary { cursor: pointer; font-weight: 600; }
+.credits ul { margin: 0.3rem 0 0; padding-inline-start: 1.1rem; }
+.credits li { margin-block-end: 0.3rem; }
+.credits li ul { opacity: 0.8; }
+.credits strong { display: block; font-weight: 600; }
+.credits p { margin: 0.5rem 0 0; }
+.credits a { color: inherit; }
 button { display: inline-grid; place-items: center; inline-size: 2.4rem; block-size: 2.4rem; padding: 0; border-radius: 0.7rem; cursor: pointer;
   color: inherit; background: color-mix(in srgb, currentColor 8%, transparent); border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
 button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 22%, transparent); border-color: currentColor; }

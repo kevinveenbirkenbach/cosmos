@@ -1,15 +1,16 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {element, icon} from "./dom.js";
-import {PLANET_NAMES} from "./astro/planets.js";
+import {element, icon} from "../dom.js";
+import {PLANET_NAMES} from "../astro/planets.js";
+import {CreditList} from "./credits.js";
 
 export class Panel {
   node;
-  source;
   #buttons = {};
   #note;
   #hint;
   #landscape;
   #layers;
+  #credits = new CreditList(() => import("../upstream/credits.js"));
   #opener = null;
 
   constructor(act) {
@@ -22,12 +23,17 @@ export class Panel {
     const row = (label, ...buttons) => element("div", {class: "row", role: "group", "aria-label": label}, ...buttons);
     const set = (values) => () => act.set(values);
     const flip = (name) => () => act.flip(name);
+    const reveal = (name) => () => {
+      act.flip(name);
+      if (this.#buttons[name].getAttribute("aria-pressed") === "true") {
+        this.#credits.open();
+      }
+    };
     this.#note = element("p", {class: "note", "aria-live": "polite"});
     this.#hint = element("p", {class: "hint"});
-    this.source = element("p", {class: "source"});
     this.#landscape = row("Landscape",
-      button("skyline", "Draw the real hills and mountains around this place on the horizon", flip("skyline")),
-      button("map", "Lay the map of this region on the ground below the horizon", flip("map")));
+      button("skyline", "Draw the real hills and mountains around this place on the horizon", reveal("skyline")),
+      button("map", "Lay the map of this region on the ground below the horizon", reveal("map")));
     this.#layers = [
       row("Sky",
         button("planets", "Draw the planets Mercury, Venus, Mars, Jupiter and Saturn", flip("planets")),
@@ -62,8 +68,8 @@ export class Panel {
         button("wiki", "Load a summary and a picture from Wikipedia when a star card opens; this sends your IP address to Wikimedia in the USA", flip("wiki"))),
       this.#landscape,
       ...this.#layers,
-      this.source,
-      this.#hint);
+      this.#hint,
+      this.#credits.node);
     this.node.addEventListener("toggle", (event) => {
       if (event.newState === "open") {
         this.#buttons[act.focus()]?.focus();
@@ -106,5 +112,6 @@ export class Panel {
     this.#layers.forEach((node) => (node.hidden = !layers));
     this.#note.textContent = note;
     this.#hint.textContent = hint;
+    this.#credits.sync({landscape, skyline: pressed.skyline === true, map: pressed.map === true});
   }
 }

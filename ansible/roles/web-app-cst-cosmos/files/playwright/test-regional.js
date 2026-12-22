@@ -53,6 +53,11 @@ const edgeRow = (page) =>
     return canvas.height;
   });
 const near = (actual, expected) => actual.every((value, index) => Math.abs(value - expected[index]) <= 12);
+const openCredits = async (page) => {
+  await page.evaluate(() => window.cosmos.open());
+  await sky(page).locator(".panel details.credits > summary").click();
+};
+const outsidePanel = (page) => page.evaluate(() => [...document.querySelector("cosmos-sky").shadowRoot.querySelectorAll(".credits")].filter((node) => !node.closest(".panel")).length);
 
 test.describe("regional horizon", () => {
   test("the copy of horizon.js is served under cosmos.js with the same headers", async ({ request }) => {
@@ -116,8 +121,9 @@ test.describe("regional horizon", () => {
     const flatRow = await edgeRow(page);
     await page.evaluate(() => (window.cosmos.settings = { skyline: "on" }));
     await expect.poll(() => edgeRow(page), { message: "the edge at east rises" }).toBeLessThan(flatRow - 20);
-    await expect(sky(page).locator(".credits")).toContainText("Terrain Tiles");
     await testInfo.attach("skyline-ridge", { body: await page.screenshot(), contentType: "image/png" });
+    await openCredits(page);
+    await expect(sky(page).locator('.panel details.credits li[data-credit="terrain"]')).toContainText("Terrain Tiles");
   });
 
   test("looking straight down shows the tile of the place at the centre, north ahead, and the map credits", async ({ page }, testInfo) => {
@@ -135,8 +141,30 @@ test.describe("regional horizon", () => {
     await page.evaluate(() => (window.cosmos.settings = { map: "on" }));
     await expect.poll(async () => near(await pixelAt(page, -90, 0), COLOURS.centre), { message: "the tile of the place sits at the centre" }).toBe(true);
     expect(near(await pixelAt(page, -30, 0), COLOURS.north), "the tile north of the place lies straight ahead").toBe(true);
-    await expect(sky(page).locator(".credits")).toContainText("OpenStreetMap contributors");
-    await expect(sky(page).locator(".credits a").first()).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
     await testInfo.attach("map-ground", { body: await page.screenshot(), contentType: "image/png" });
+    await openCredits(page);
+    const map = sky(page).locator('.panel details.credits li[data-credit="map"]');
+    await expect(map).toContainText("OpenStreetMap contributors");
+    await expect(map.locator('a[translate="no"]')).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+  });
+
+  test("no credit stands over the sky; the panel loads the credits when the skyline button opens its section", async ({ page }, testInfo) => {
+    await gotoOnion(page, `${appBaseUrl}/`);
+    const flat = await solid(page, COLOURS.flat);
+    await page.route(TILE, (route) => route.fulfill({ status: 200, contentType: "image/png", body: flat }));
+    await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
+    await page.evaluate(() => (window.cosmos.settings = { map: "on" }));
+    await page.evaluate(() => window.cosmos.open());
+    const section = sky(page).locator(".panel details.credits");
+    await expect(section, "a switch set by script opens nothing").not.toHaveAttribute("open", "");
+    expect(await loaded(page, /\/upstream\/credits\.js(\?|$)/), "no credits module before the section opens").toEqual([]);
+    await sky(page).locator('button[aria-label^="Draw the real hills"]').click();
+    await expect(section, "the skyline button opens the section").toHaveAttribute("open", "");
+    await expect.poll(async () => (await loaded(page, /\/upstream\/credits\.js(\?|$)/)).length, { message: "the credits module is loaded once" }).toBe(1);
+    await expect(section.locator('li[data-credit="terrain"]')).toHaveCount(1);
+    await expect(section.locator('li[data-credit="map"]')).toHaveCount(1);
+    await page.evaluate(() => window.cosmos.close());
+    expect(await outsidePanel(page), "no credits element outside the panel").toBe(0);
+    await testInfo.attach("credits-sky-clean", { body: await page.screenshot(), contentType: "image/png" });
   });
 });
