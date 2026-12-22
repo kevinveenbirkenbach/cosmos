@@ -32,8 +32,7 @@ and nothing unchecked reaches Core, Skills or Security.
    checks that the latest `operator-approved` event in the issue events is
    that user adding it, and that the live pull request is still open, on
    `main`, labelled and at the labelled commit, so a re-run of an old run
-   approves nothing. The `dependabot` job posts it for the commit
-   Dependabot pushed. Every job runs the scripts in `.github/automerge/`
+   approves nothing. Every job runs the scripts in `.github/automerge/`
    from a checkout of `main`, never of the pull request, and label runs
    of one pull request never overlap. A later push makes a new head
    without that check, so it never merges until a code owner adds the
@@ -62,17 +61,21 @@ and nothing unchecked reaches Core, Skills or Security.
    same App, as Dependabot secrets
    (`gh secret set <name> --app dependabot`); the `dependabot` job of
    `automerge.yml` reads them there.
+   Since 2026-12-22 (operator pick on decision 8bf94fa3): the `dependabot`
+   job is gone. With both Dependabot secrets set, its runs still read an
+   empty `client-id` (cosmos run 50656197780, horizon run 50943375357) and
+   it never ran green, while every Dependabot pull request merged through
+   the `label` job. Dependabot pull requests now merge like every other
+   one, through a code owner's `operator-approved` label.
 4. **Pins**: every third-party action is pinned to a full SHA with its
    version as a comment; Dependabot's existing grouped weekly update keeps
-   them fresh and merges through auto-merge once green.
+   them fresh and merges through auto-merge once a code owner labels it.
    Operator note 2026-12-12 (pick c4957197): Dependabot waits a 7-day
-   cooldown before proposing a release, and the `dependabot` job enables
-   auto-merge only for the two `github-actions-*` groups. Bumps of
+   cooldown before proposing a release. Bumps of
    `actions/create-github-app-token` and the Quality pin
-   (`infinito-nexus/quality*`) land in their own `key-handler-*` group, and
-   a single-dependency security pull request carries no group name, so a
-   human merges both. A pull request written by an agent or a person merges
-   only after a code owner's `operator-approved` label through the `label` job.
+   (`infinito-nexus/quality*`) land in their own `key-handler-*` group.
+   Every pull request, Dependabot's included, merges only after a code
+   owner's `operator-approved` label through the `label` job.
 
 ## Approach
 
@@ -119,13 +122,10 @@ flowchart TD
 - [ ] After a push to such a pull request, its new head commit has no
   `merge-approved` check run and the pull request stays unmerged with all
   other checks green.
-- [ ] A Dependabot pull request shows auto-merge enabled by the `dependabot`
-  job, which reads `BOT_APP_CLIENT_ID` and `BOT_APP_PRIVATE_KEY` from the
-  Dependabot secrets.
-- [ ] `.github/dependabot.yml` sets `cooldown.default-days: 7`, and the
-  `dependabot` job condition of `automerge.yml` admits only a
-  `github.head_ref` starting with `dependabot/github_actions/github-actions-`
-  followed by `version-` or `security-`.
+- [ ] `.github/dependabot.yml` sets `cooldown.default-days: 7`.
+- [ ] `automerge.yml` has no `dependabot` job, and its
+  `pull_request_target` trigger lists only `edited`, `labeled` and
+  `unlabeled`.
 
 ### Repository settings
 
@@ -136,8 +136,6 @@ flowchart TD
 - [x] `gh api repos/kevinveenbirkenbach/cosmos/environments/updater` shows a
   `deployment_branch_policy` with custom branch policies, and
   `.../environments/updater/deployment-branch-policies` lists only `main`.
-- [x] `gh secret list --app dependabot` lists `BOT_APP_CLIENT_ID` and
-  `BOT_APP_PRIVATE_KEY`.
 
 ### Tests
 
