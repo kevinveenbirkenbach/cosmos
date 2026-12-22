@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.10.0] - 2026-12-22
+
+Added:
+
+- Panel: a Credits section lists every data source in use, with its licence
+- Credits: a hidden film roll with stars, a crawl and an original fanfare
+- Credits: *cosmos.credits()* or the hash *#cosmos-credits* opens the roll
+- Tools: *python3 -m tools.credits* writes NOTICE.md and the panel credits
+
+Changed:
+
+- Sky: no credit line stands over the sky any more; it moved to the panel
+- Horizon: pinned to its release v0.1.0, with terrain notices and author
+- Role: its Playwright suite moved to *tests/e2e/playwright*
+
+Fixed:
+
+- Place: Forget lasts past the next page load
+- Role: the globe specs pass at the versioned addresses core publishes
+
+Upgrade notes:
+
+- Core: pin this version only in a core that reads *tests/e2e/playwright*
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): credits section, credits roll
+
 ## [0.9.0] - 2026-12-20
 
 Added:
