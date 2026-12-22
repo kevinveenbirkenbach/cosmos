@@ -130,5 +130,17 @@ const hide = (page, hidden) =>
     document.dispatchEvent(new Event("visibilitychange"));
   }, hidden ? "hidden" : "visible");
 const context = (browser, options = {}) => browser.newContext({ ignoreHTTPSErrors: true, reducedMotion: "reduce", ...options });
+const childFrame = async (page) => {
+  const element = await page.evaluateHandle(
+    () =>
+      new Promise((resolve) => {
+        const frame = document.createElement("iframe");
+        frame.src = location.href.split("#")[0];
+        frame.addEventListener("load", () => resolve(frame));
+        document.body.append(frame);
+      })
+  );
+  return element.asElement().contentFrame();
+};
 
-module.exports = { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, clockedSky, repaint, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, resolveTimeout, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context };
+module.exports = { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, clockedSky, repaint, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, resolveTimeout, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame };

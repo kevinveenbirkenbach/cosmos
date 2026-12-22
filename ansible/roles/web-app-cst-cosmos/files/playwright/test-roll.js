@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { appBaseUrl, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, pin, gotoOnion, resolveTimeout, recordCspViolations, cspViolations, FULL, ONLY, probe, context } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, pin, gotoOnion, resolveTimeout, recordCspViolations, cspViolations, FULL, ONLY, probe, context, childFrame } = require("./_cosmos");
 
 const at = (source, bar) => source.lead + (bar - 1) * source.bar;
 const ROLL_FILES = ["/panel/roll.js", "/panel/crawl.js", "/panel/pan.js", "/panel/fanfare.js", "/upstream/credits.js"];
@@ -132,18 +132,14 @@ test.describe("credits roll", () => {
     await expect(roll(page)).toHaveCount(0);
     expect(rollLoads(urls)).toEqual([]);
     await page.evaluate(() => (window.cosmos.settings = { mode: "full" }));
-    const framed = await page.evaluate(
+    const frame = await childFrame(page);
+    const framed = await frame.evaluate(
       () =>
         new Promise((resolve) => {
-          const frame = document.createElement("iframe");
-          frame.src = location.href.split("#")[0];
-          frame.addEventListener("load", () => {
-            let events = 0;
-            frame.contentDocument.addEventListener("cosmos:credits", () => (events += 1));
-            frame.contentWindow.cosmos.credits();
-            setTimeout(() => resolve({ events, dialogs: frame.contentDocument.querySelector("cosmos-sky").shadowRoot.querySelectorAll("dialog.roll").length }), 500);
-          });
-          document.body.append(frame);
+          let events = 0;
+          document.addEventListener("cosmos:credits", () => (events += 1));
+          window.cosmos.credits();
+          setTimeout(() => resolve({ events, dialogs: document.querySelector("cosmos-sky").shadowRoot.querySelectorAll("dialog.roll").length }), 500);
         })
     );
     expect(framed).toEqual({ events: 0, dialogs: 0 });
