@@ -161,7 +161,7 @@ flowchart TD
 
 ### Default and persistence
 
-- [ ] Without a `cosmos` cookie, a page at a pinned time and place renders
+- [x] Without a `cosmos` cookie, a page at a pinned time and place renders
   the same canvas pixels as the release before this one, at noon and at
   night (Playwright screenshot diff 0).
 - [x] A `cosmos` cookie written by the release before this one reads with
@@ -170,7 +170,7 @@ flowchart TD
   (Playwright: cookie value and `aria-pressed` after reload).
 - [x] `readPrefs("cosmos=planets=maybe&paths=sun.pluto&span=x")` returns
   `paths` `["sun"]` and no `planets` or `span` (unit test).
-- [ ] No new request, `localStorage` entry or cookie appears with any
+- [x] No new request, `localStorage` entry or cookie appears with any
   layer on (Playwright request and storage log).
 
 ### Planets
@@ -213,7 +213,7 @@ flowchart TD
 
 ### Constellations
 
-- [ ] The line file holds 88 constellations, each with its IAU
+- [x] The line file holds 88 constellations, each with its IAU
   abbreviation and Latin name, and every vertex within 0.01° of its
   Yale catalogue position, or its Wikidata position for a star without an
   HR number (unit test against the fixture the data tool wrote).

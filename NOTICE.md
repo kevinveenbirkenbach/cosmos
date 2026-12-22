@@ -53,6 +53,9 @@ SHA-256 of each pinned download from the tool that pins it;
 `python3 -m tools.credits --check` writes nothing and fails when one of them
 is out of date or when a pin or a generated module has no credit.
 
+The fanfare of the credits roll is an original composition for cosmos,
+synthesized in the browser; it embeds no recording.
+
 ## Library: cosmos
 
 - **Name**: cosmos
@@ -303,13 +306,13 @@ SOFTWARE.
 - **Name**: horizon, `horizon.mjs`, served as `javascript/upstream/horizon.js`
 - **People**: Kevin Veen-Birkenbach
 - **Pinned file**: <https://github.com/kevinveenbirkenbach/horizon>, ref
-  `52f9fae`, commit `52f9fae0d05b527299d13b09cfaeb98b85eb42dd` (SHA-256
-  `91b243ea67a0c7c2a2c38727d70ffb9d584bb888f689475d1f35dd1b763d4e08`),
+  `v0.1.0`, commit `1cb156dfe92e614c596a5df8cb06fa01b7f9527d` (SHA-256
+  `b2558d6dda01149130da4641b9104ed9977eeb9ce5b3a47d5f3d355735a2eed9`),
   recorded in `tools/horizon.lock.json`
 - **URL**: <https://github.com/kevinveenbirkenbach/horizon>
 - **Licence**: MIT
 - **Licence URL**:
-  <https://github.com/kevinveenbirkenbach/horizon/blob/52f9fae0d05b527299d13b09cfaeb98b85eb42dd/LICENSE>
+  <https://github.com/kevinveenbirkenbach/horizon/blob/1cb156dfe92e614c596a5df8cb06fa01b7f9527d/LICENSE>
 - **Data**: none embedded. With `skyline` or `map` on, the browser fetches
   elevation and map tiles at run time from the page's own `tiles` service; the
   Credits section of the panel then lists the credits horizon returns, Terrain

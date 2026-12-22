@@ -1,7 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { MOMENTS, panelOpen, stubGps } = require("./_cosmos");
-const { FULL, ONLY, NOON, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, styledGlobes, hide, context } = require("./_globe");
+const { MOMENTS, panelOpen, stubGps, FULL, ONLY, NOON, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, styledGlobes, hide, context } = require("./_cosmos");
 
 test.describe("globe", () => {
   test.describe("centre and projection", () => {

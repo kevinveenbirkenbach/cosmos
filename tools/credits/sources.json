@@ -13,7 +13,8 @@
   },
   "preamble": [
     "cosmos, by {author}, is released under the MIT licence (see `LICENSE`), except `ansible/roles/web-app-cst-cosmos/files/javascript/upstream/constellations.js`, which is under CC BY-SA 2.0 (see Constellation figures below). It embeds data from the third-party sources below; its icons are its own. `tools/data.py` regenerates the `DATA` line of `ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js`, the star facts of `names.js`, the figures of `constellations.js`, the fine land mask of `land.js` and the city lights of `lights.js` next to it from them; it pins each download to a commit or a SHA-256.",
-    "`tools/credits/sources.json` is the only place a credit is written by hand. `python3 -m tools.credits` writes this file, `upstream/credits.js` and the `LICENCE` line of `upstream/constellations.js` from it and prints the URL and SHA-256 of each pinned download from the tool that pins it; `python3 -m tools.credits --check` writes nothing and fails when one of them is out of date or when a pin or a generated module has no credit."
+    "`tools/credits/sources.json` is the only place a credit is written by hand. `python3 -m tools.credits` writes this file, `upstream/credits.js` and the `LICENCE` line of `upstream/constellations.js` from it and prints the URL and SHA-256 of each pinned download from the tool that pins it; `python3 -m tools.credits --check` writes nothing and fails when one of them is out of date or when a pin or a generated module has no credit.",
+    "The fanfare of the credits roll is an original composition for cosmos, synthesized in the browser; it embeds no recording."
   ],
   "entries": [
     {
