@@ -8,7 +8,7 @@ import {PAN, Pan} from "./pan.js";
 
 const TEXT = {roll: "Credits", sound: "Sound (M)", pause: "Pause", close: "Close (Esc)", title: "COSMOS", name: "cosmos", by: "by", notice: "Read the full notice"};
 const STARFIELD = 1.6;
-const FADE_TOP = 0.35;
+const CRAWL_END_TOP = 0.3;
 const RATIO_CAP = 2;
 const CRAWL_FADE = 0.94;
 
@@ -37,7 +37,7 @@ function travel(stage, plane) {
   const perspective = parseFloat(getComputedStyle(stage).perspective);
   const tilt = parseFloat(getComputedStyle(plane).rotate.replace(/^x\s+/, "")) * Math.PI / 180;
   const half = innerHeight / 2;
-  const above = (0.5 - FADE_TOP) * innerHeight;
+  const above = (0.5 - CRAWL_END_TOP) * innerHeight;
   const reach = Math.cos(tilt) * perspective - above * Math.sin(tilt);
   const beyond = reach > 0 ? perspective * (half + above) / reach : innerHeight * 4;
   return plane.offsetHeight + beyond;
