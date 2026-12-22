@@ -49,6 +49,16 @@ function wire() {
     refresh: () => skyElement()?.refresh(),
     explore: () => skyElement()?.explore(),
     leave: () => skyElement()?.leave(),
+    credits: () => {
+      const sky = skyElement();
+      if (!sky || sky.mode === "off" || sky.framed || sky.shadowRoot.querySelector("dialog.roll")) {
+        return;
+      }
+      if (!document.dispatchEvent(new CustomEvent("cosmos:credits", {cancelable: true}))) {
+        return;
+      }
+      import("./panel/roll.js").then(({roll}) => roll(sky), (error) => console.warn("cosmos: the credits roll could not be loaded", error));
+    },
     get settings() {
       return skyElement()?.settings ?? null;
     },
@@ -87,6 +97,8 @@ function wire() {
       globalThis.cosmos.open();
     } else if (location.hash === "#cosmos-explore") {
       globalThis.cosmos.explore();
+    } else if (location.hash === "#cosmos-credits") {
+      globalThis.cosmos.credits();
     }
   };
   window.addEventListener("hashchange", byHash);

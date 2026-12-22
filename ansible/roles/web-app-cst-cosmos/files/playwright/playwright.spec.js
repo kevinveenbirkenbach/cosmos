@@ -12,7 +12,7 @@ const {
 } = require("./personas");
 test.use({ ignoreHTTPSErrors: true });
 
-const { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, settledSky, clockedSky, servePage, recordCspViolations, cspViolations } = require("./_cosmos");
+const { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, settledSky, clockedSky, servePage, recordCspViolations, cspViolations, childFrame } = require("./_cosmos");
 
 const canonicalDomain = requireDotenvValue(process.env.CANONICAL_DOMAIN, "CANONICAL_DOMAIN");
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
@@ -250,18 +250,11 @@ for (const [state, calls] of [["prompt", 0], ["granted", 1]]) {
 
 test("inside a frame the sky runs colors only and draws no canvas", async ({ page }) => {
   await gotoOnion(page, `${appBaseUrl}/`);
-  const mode = await page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        const frame = document.createElement("iframe");
-        frame.src = location.href.split("#")[0];
-        frame.addEventListener("load", () => {
-          const inner = frame.contentDocument.querySelector("cosmos-sky");
-          resolve({ mode: inner.dataset.mode, canvas: Boolean(inner.shadowRoot.querySelector("canvas")), paints: inner.paints });
-        });
-        document.body.append(frame);
-      })
-  );
+  const frame = await childFrame(page);
+  const mode = await frame.evaluate(() => {
+    const inner = document.querySelector("cosmos-sky");
+    return { mode: inner.dataset.mode, canvas: Boolean(inner.shadowRoot.querySelector("canvas")), paints: inner.paints };
+  });
   expect(mode).toEqual({ mode: "colors", canvas: false, paints: 0 });
 });
 
@@ -474,6 +467,7 @@ require("./test-layers");
 require("./test-place");
 require("./test-globe");
 require("./test-globe-embed");
+require("./test-roll");
 
 test("guest: public-landing → auth chain → never authenticated", async ({ page }) => {
   await runGuestFlow(page);

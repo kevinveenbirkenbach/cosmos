@@ -251,9 +251,10 @@ then.
     degrees and lengths of the main theme and its contour; a provenance
     paragraph there says who composed it, person or model, on which day,
     with which tools, and that no recording, score or MIDI of an existing
-    work was an input; and the operator signs off by ear, with the answer
-    of one listener who was not told the context to the question "which
-    film or piece is this?". No commit lands before that sign-off. If the
+    work was an input; and the operator signs off by ear. No commit lands
+    before that sign-off. Amended 2026-12-18 by operator pick 7852fb16:
+    the answer of an uninvolved listener to "which film or piece is
+    this?" is no longer required; the operator's ear alone signs off. If the
     tune fails it twice, the swarm stops and asks; the texture without
     melody needs a new operator decision.
 22. **Synthesis**: `OscillatorNode`, `BiquadFilterNode`, `GainNode`,
@@ -401,7 +402,7 @@ flowchart TD
         I2 -- "🔴 no: back to the lane" --> I1
         I2 -- "🟢 yes" --> IF{"💬 Operator on roll shots?"}
         IF -- "✏️ changes" --> I1
-        IF -- "👍 fits" --> IM{"👂 Operator and one listener?"}
+        IF -- "👍 fits" --> IM{"👂 Operator by ear?"}
         IM -- "✏️ other changes" --> I1
     end
     IM -- "🎵 sounds like a known tune" --> F1
@@ -582,18 +583,38 @@ then it holds the draft of the brainstorm, which may be replaced freely as
 long as the rules of decision 20 hold.
 
 - **Key, metre, tempo**: D major, 4/4, 104 beats a minute, 42 bars.
-- **Main theme, draft**: scale degrees per bar `1 2 3 5 | 6 5 | 4 5 6 8 |
-  7 5`; lengths in the first bar dotted quarter, eighth, quarter, quarter,
-  in the second dotted half and quarter, in the third as in the first, in
-  the fourth two halves. Contour: up, up, up, up, down, down, up, up, up,
-  down, down. Largest step: a major third.
+- **Main theme** (bars 3 to 10, again in 29 to 36): scale degrees per bar
+  `1 2 3 5 | 6 5 | 4 5 6 8 | 7 5 | 6 5 4 3 | 2 3 | 4 5 6 5 | 3 2 1`;
+  lengths in sixteenths `6 2 4 4 | 12 4 | 6 2 4 4 | 8 8 | 6 2 4 4 |
+  12 4 | 6 2 4 4 | 4 4 8`. The first four bars ask, the next four answer
+  and come home to the keynote. Contour: up, up, up, up, down, down, up,
+  up, up, down, down, up, down, down, down, down, up, up, up, up, down,
+  down, down, down. Largest step: a major third (`7` to `5`).
+- **Middle** (bars 11 to 28): half and whole notes, stepwise, one dip to
+  the fifth below the keynote in bar 19; largest step a perfect fourth
+  (`1` down to `5`).
+- **Closing phrase** (bars 37 to 41): `1 2 3 4 | 5 4 5 | 6 5 6 | 7 6 7 |
+  8`, rising with the pan; bar 42 holds `9` over the flat seventh chord,
+  then `8` over the keynote chord.
+- **Harmony**: three-voice chords on D, G, A, B minor and, in bar 42 only,
+  C major (the flat seventh chord); the bass plays their roots; the
+  timpani play D and A in bars 1 to 3, on the return of the theme in bar
+  29 and in a crescendo from bar 37 to the end.
 - **Form**: bars 1 and 2 the opening chords with timpani, under the
   receding title; 3 to 10 the main theme; 11 to 28 a quieter middle under
   the crawl; 29 to 36 the theme again, broader; 37 to 41 a closing phrase
   that rises with the pan; 42 the final chord, the flat seventh chord
   before the keynote chord.
-- **Provenance**: open.
-- **Listening sign-off**: open.
+- **Provenance**: composed on 2026-12-18 by the model Claude Opus 5.5 in
+  the agent session Cosmos, from the rules of decision 20 and the draft of
+  the brainstorm above. The melody was written as scale degrees and
+  lengths, turned into the note lists of `panel/fanfare.js` by a short
+  Python script, and checked by `tests/panel/fanfare.test.mjs`. No
+  recording, score or MIDI of an existing work was an input, and no
+  existing melody was consulted.
+- **Listening sign-off**: the operator signed off by ear on 2026-12-18
+  (hub pick c7dc4fbb, "ok"); no uninvolved listener was asked, since
+  decision 21 was amended the same day (pick 7852fb16).
 
 ## Acceptance Criteria
 
@@ -694,9 +715,14 @@ moment a criterion names. "Spy" means an init script that wraps
 - [ ] The rendered width of the heading at bar 4 is at least three times
   its rendered width at bar 14: the text is big first and small later
   (Playwright).
-- [ ] At every sampled bar from 3 to 36 the rendered width of
-  `article.plane` is at most its layout width plus 1 px: nothing is
-  magnified (Playwright, `getBoundingClientRect` against `offsetWidth`).
+- [ ] At every sampled bar from 3 to 36 the rendered width of every
+  paragraph and heading of `article.plane` whose rendered box lies inside
+  the viewport is at most its layout width plus 1 px: nothing on screen
+  is magnified (Playwright, `getBoundingClientRect` against
+  `offsetWidth`). Amended 2026-12-18 (operator pick af3c07a7): the box of
+  the whole plane includes the text that has not entered yet, which lies
+  below the bottom edge and in front of the hinge, so that box cannot
+  meet the bound while decision 13 lets a line enter at its layout size.
 - [ ] At the end of bar 36 the bottom edge of `article.plane` lies above
   35 % of the viewport height: the last line has faded out (Playwright).
 - [ ] `article.plane` carries `lang="en"`, and its computed `text-align` is
@@ -789,8 +815,7 @@ moment a criterion names. "Spy" means an init script that wraps
   paragraph with composer, date and tools, and the sentence that no
   recording, score or MIDI of an existing work was an input
   (`grep -n "Provenance" docs/requirements/010-credits-roll.md`).
-- [ ] The Score note holds the date of the operator's listening sign-off
-  and the answer of the uninvolved listener
+- [x] The Score note holds the date of the operator's listening sign-off
   (`grep -n "Listening sign-off" docs/requirements/010-credits-roll.md`).
 
 ### Guardrails and documents

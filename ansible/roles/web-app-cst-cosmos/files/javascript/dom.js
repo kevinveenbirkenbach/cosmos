@@ -155,7 +155,7 @@ canvas { display: block; width: 100%; height: 100%; }
   max-block-size: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
 .panel::backdrop { background: transparent; }
 header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
-header cosmos-globe { --cosmos-globe-size: 28px; }
+header cosmos-globe { --cosmos-globe-size: 28px; touch-action: manipulation; }
 header strong { font-size: 1rem; }
 header .close { margin-inline-start: auto; }
 .note { margin: 0 0 0.7rem; font-size: 0.85rem; opacity: 0.85; }
