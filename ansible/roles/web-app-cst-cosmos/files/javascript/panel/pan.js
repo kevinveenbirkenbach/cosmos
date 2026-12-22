@@ -24,6 +24,7 @@ export function panFrames(width, height) {
 export class Pan {
   node;
   #author;
+  #moves = [];
 
   constructor({time, author, notice, labels}) {
     const globe = element("cosmos-globe", {size: "fill", action: "none", ...(time ? {time} : {})});
@@ -35,16 +36,13 @@ export class Pan {
   }
 
   animate(stars, {delay, duration, final}) {
-    const frames = panFrames(innerWidth, innerHeight);
     const timing = {delay, duration, easing: "ease-in-out", fill: "both"};
-    return [
-      stars.animate(frames.stars, timing),
-      this.node.animate(frames.earth, timing),
-      this.#author.animate([{opacity: 0}, {opacity: 1}], {delay: final.delay, duration: final.duration, fill: "both"}),
-    ];
+    this.#moves = [stars, this.node].map((node) => node.animate(null, timing));
+    return [...this.#moves, this.#author.animate([{opacity: 0, visibility: "hidden"}, {opacity: 1, visibility: "visible"}], {...final, fill: "both"})];
   }
 
-  rest() {
-    this.node.classList.add("rest");
+  fit() {
+    const {stars, earth} = panFrames(innerWidth, innerHeight);
+    this.#moves.forEach((move, index) => move.effect.setKeyframes([stars, earth][index]));
   }
 }

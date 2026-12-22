@@ -47,18 +47,21 @@ test("explore takes the pointer, hides the page and gives every click and the fo
 test("explore puts the sky above the page and fades the page content out within 300 ms", async ({ page }) => {
   await gotoOnion(page, `${appBaseUrl}/`);
   await plantProbe(page);
-  await page.evaluate(() => window.cosmos.explore());
   const fade = await page.evaluate(() => {
     const probe = document.querySelector("#explore-probe");
+    const shown = getComputedStyle(probe).opacity;
+    window.cosmos.explore();
     const box = probe.getBoundingClientRect();
     const transitions = probe.getAnimations().filter((animation) => animation.transitionProperty === "opacity");
     return {
+      shown,
       host: getComputedStyle(document.querySelector("cosmos-sky")).zIndex,
       page: getComputedStyle(probe).zIndex,
       top: document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.tagName,
       durations: transitions.map((animation) => animation.effect.getComputedTiming().endTime),
     };
   });
+  expect(fade.shown, "the page content is there before").toBe("1");
   expect(Number(fade.host), "the sky sits above the page").toBeGreaterThan(Number(fade.page));
   expect(fade.top, "the sky is the topmost element at a page button's position").toBe("COSMOS-SKY");
   expect(fade.durations.length, "the page content fades by a transition").toBeGreaterThan(0);

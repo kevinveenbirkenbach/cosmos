@@ -33,8 +33,11 @@ and nothing unchecked reaches Core, Skills or Security.
    that user adding it, and that the live pull request is still open, on
    `main`, labelled and at the labelled commit, so a re-run of an old run
    approves nothing. Every job runs the scripts in `.github/automerge/`
-   from a checkout of `main`, never of the pull request, and label runs
-   of one pull request never overlap. A later push makes a new head
+   from a checkout of `main`, never of the pull request. Runs of the same
+   label event never overlap on a pull request; a removal has its own
+   queue, so no later event replaces it, and the approving run looks at
+   the label again at its end and withdraws its approval when the label is
+   gone. A later push makes a new head
    without that check, so it never merges until a code owner adds the
    label again (remove it first). Removing the label disarms auto-merge
    and posts a failing `merge-approved` on every commit of the pull

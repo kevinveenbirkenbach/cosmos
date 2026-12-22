@@ -11,7 +11,7 @@ const PHASES = {title: [1, 2], crawl: [3, 36], pan: [37, 41], final: [42, 42]};
 const NIGHT = Date.parse("2026-12-21T21:00:00Z");
 const BERLIN = {latitude: 52.5, longitude: 13.4};
 
-test("the crawl stays within the word budget that lets a line enter about every two seconds", () => {
+test("the crawl stays within its word budget", () => {
   assert.ok(crawlWords(CRAWL) <= ROLL.words, `${crawlWords(CRAWL)}`);
   assert.equal(crawlWords({episode: "a b", heading: "c", paragraphs: ["d  e\nf", " g "]}), 7);
 });

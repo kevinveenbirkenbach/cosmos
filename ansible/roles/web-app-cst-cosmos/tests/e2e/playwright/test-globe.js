@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { MOMENTS, panelOpen, stubGps, FULL, ONLY, NOON, probe, paints, painted, canvasWidth, centrePixel, meanAround, lit, dataUrl, box, styledGlobes, hide, context } = require("./_cosmos");
+const { MOMENTS, panelOpen, stubGps, FULL, ONLY, NOON, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, hide, context } = require("./_cosmos");
 
 test.describe("globe", () => {
   test.describe("centre and projection", () => {
@@ -61,7 +61,7 @@ test.describe("globe", () => {
   test.describe("light, twilight and marks", () => {
     test("a settled globe with a fixed time does not pulse", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
-      const land = page.waitForResponse((response) => response.url().includes("/upstream/land.js"));
+      const land = evaluated(page, "/upstream/land.js");
       const lights = lit(page);
       await probe(page, ONLY, `<cosmos-globe id="g" size="128" latitude="52.5" longitude="13.4" time="${NOON}"></cosmos-globe>`);
       await land;
@@ -101,7 +101,7 @@ test.describe("globe", () => {
       const own = await context(browser);
       const page = await own.newPage();
       await page.clock.install({ time: new Date(NOON) });
-      const land = page.waitForResponse((response) => response.url().includes("/upstream/land.js"));
+      const land = evaluated(page, "/upstream/land.js");
       const lights = lit(page);
       await probe(page, ONLY, `<cosmos-globe id="g" size="128" latitude="52.5" longitude="13.4"></cosmos-globe>`);
       await land;
@@ -293,7 +293,7 @@ test.describe("globe", () => {
       let release = null;
       let asked = false;
       const held = new Promise((resolve) => (release = resolve));
-      await page.route("**/upstream/lights.js", async (route) => {
+      await page.route(/\/upstream\/lights\.js(\?|$)/, async (route) => {
         asked = true;
         await held;
         await route.continue();

@@ -80,6 +80,7 @@ then.
    mode); a visible button (the pick says hidden); a third hotkey
    attribute (a new public name that needs a default); a start by date or
    time (no gesture, and a date joke drifts toward the film's fan day).
+   Amended by decision 29: address and typed word.
 5. **Everywhere, page can veto** (pick): before anything loads,
    `credits()` fires the cancelable event `cosmos:credits` on `document`; a
    listener that calls `preventDefault()` ends it there. It also does
@@ -179,7 +180,7 @@ then.
     element per line (the same picture with more nodes); a drifting
     starfield under the text (calmer and cheaper still); the first
     draft's flat tilt of 24°, which the operator found too far from the
-    opening.
+    opening. Amended by decision 29: sizes and pace.
 14. **Closing pan** (pick): after the last line has faded, the camera tilts
     down: the starfield slides up by 0.6 viewport heights while the Earth
     rises from below the bottom edge and comes to rest in the lower half.
@@ -191,12 +192,14 @@ then.
     the place (not picked; its first frames are upscaled and soft); a tilt
     to the real horizon with a hand-over to the live sky (not picked; a
     repaint per frame); a second Earth renderer; a render above 512 px.
+    Amended by decision 29: a changed window.
 15. **Ending** (pick): on the final chord the lines "cosmos" and "by Kevin
     Veen-Birkenbach" and the link "Read the full notice" to `NOTICE_URL`
     fade in over the stars above the Earth. Nothing moves after that; the
     dialog stays until Esc or Close and then gives the page back as it
     was. Rejected: a return by itself after some seconds (not picked: a
-    late reader would lose the link); a loop.
+    late reader would lose the link); a loop. Amended by decision 29: the
+    link before the end.
 16. **Sound at once** (pick): the audio context is created on the trigger,
     in the same task as the gesture, and runs silent through the nine
     seconds; the first chord is scheduled ahead on its clock. Where the
@@ -205,14 +208,15 @@ then.
     its first press starts the fanfare at the bar the roll has reached.
     Rejected: a card that asks first (declined by the operator); music
     from the first frame (the hush under the title line is picked); a low
-    note under the title line (not picked).
+    note under the title line (not picked). Amended by decision 29: the
+    gesture and what the Sound button shows.
 17. **Length from the score, one clock**: 42 bars of four beats at 104
     beats a minute, 96.9 s, after a lead of 9 s. The lead, the bar ranges
     of title, crawl, pan and final chord and the duration are exported by
     `panel/fanfare.js` and computed, never written a second time. The
     roll's clock is the `currentTime` of the crawl's animation, whose
     delay covers everything before it; pausing pauses picture and sound
-    together.
+    together. Amended by decision 29: the clock after the crawl.
 18. **Controls**: three buttons at the top right, in this order: Sound
     (`aria-pressed`, key `M`), Pause (`aria-pressed`) and Close (Esc). The
     Sound button has the focus when the roll opens. Mute lowers the master
@@ -223,14 +227,14 @@ then.
     `lang="en"`. *Proposal*: the two new icons are drawn in `crawl.js`, in
     the stroke of the seven of 001 decision 5, so `dom.js` gains no byte.
     Rejected: a speed control; a remembered mute, because it would need a
-    cookie key.
+    cookie key. Amended by decision 29: keyboard, Pause and background tab.
 19. **Still view**: under `prefers-reduced-motion: reduce` the dialog
     creates no animation: black, the stars, and one column that the
     visitor scrolls: the title line, the title, the heading, the
     paragraphs, the Earth at rest with the author line and the link.
     *Proposal*: the fanfare starts here at once and from its first chord,
     without the lead, since the pick says sound at once and reduced motion
-    says nothing about sound.
+    says nothing about sound. Amended by decision 29: Earth, buttons, text.
 20. **The tune is its own**: an original fanfare, composed for cosmos. What
     it must not be: the film's main title is a march in four in B-flat
     major whose identity sits in a pickup of repeated triplet notes, an
@@ -301,15 +305,15 @@ then.
       after `offset` seconds of music as `{voice, frequency, start,
       length}` in seconds) and the class `Fanfare`: `new Fanfare(changed)`
       creates the one audio context where the browser has one and calls
-      `changed` whenever `audible` changes; `start(offset)`, `mute(on)`,
-      `pause()`, `resume()`, `close()`.
+      `changed(audible)` after everything that can start or end the sound;
+      `start(offset)`, `mute(on)`, `pause()`, `resume()`, `close()`.
     - `panel/pan.js`: `PAN` (rise 0.6, side 0.6, cap 512), the pure
       `panFrames(width, height)` with the keyframes of the starfield and
       of the Earth, and the class `Pan`: `new Pan({time, author, notice,
       labels})` builds `node`, the element `.earth` with the globe, the
       author lines and the link; `animate(stars, {delay, duration,
       final})` starts the pan and the fade of the author lines and returns
-      its animations; `rest()` shows the end state without animation.
+      its animations; `fit()` fits them to the window (decision 29).
     - `panel/crawl.js`: `ROLL` (ink `#f6c945`, line `rgb(150 190 255)`,
       tilt 55, portrait tilt 45, words 190), `ROLL_CSS`, the icons, the
       pure `crawlWords(crawl)`, `rollTiming(lead, phases, bar)` (delay and
@@ -340,7 +344,66 @@ then.
     origin, so no app CSP changes), decision 10 (stamped native modules),
     decision 17 (only `--cosmos-*` properties outside the dialog's own
     sheet); `sky.js`, the settings, the cookie and the existing events do
-    not change.
+    not change. Amended by decision 29: one line of `sky.js`.
+29. **Repairs of 2026-12-22** (*proposal*, each one reversible): an
+    independent check of every criterion and a measurement in eleven window
+    sizes found faults in the roll before its first release. What changed:
+    - Pace (13): on a tall window the vanishing point sank below the end of
+      the crawl, so in full screen at 1920 x 1080 the whole text flew past
+      in 8 seconds, 1375 words a minute. From a height of 800 px on,
+      perspective, column and type now grow with the window
+      (`max(20rem, 40dvh)`, `max(36rem, 72dvh)`,
+      `clamp(1.3rem, 7vw, max(3.2rem, 6.4dvh))`), and the crawl ends at
+      34 % of the height instead of 30 %. The text now enters at 162 to 237
+      words a minute in every size from 390 x 844 to 3440 x 1440; the
+      "about every two seconds" of decision 13 is about every second.
+    - Changed window (9, 13, 14): on a turned phone the last text never
+      came and the Earth ended below the screen, the link with it. The roll
+      now measures again whenever the window changes.
+    - Ending (15): the link to the notice lay unseen at the bottom edge
+      from the first second, and a tap there opened it. Author lines and
+      link are now hidden until the final chord.
+    - Sound (16, 17): the context is created once the modules have arrived,
+      which can be seconds after the gesture. The roll now asks whether the
+      page has had a gesture at all (`hasBeenActive`), and the Sound button
+      shows what is heard: in a browser that starts sound only inside the
+      gesture itself, or takes it away for a phone call, it shows "off" and
+      one press plays. Until then Pause leaves it off, also where the sound
+      was only about to start. During Pause the button shows what will be
+      heard after it. The clock was the crawl, which ends with bar 36, so
+      Sound pressed for the first time after that played behind the
+      picture; the clock is now the whole film.
+    - Controls (18, 19): the roll keeps the keyboard to itself: neither
+      `keydown` nor `keypress` reaches the document of the page, where the
+      panel and most pages listen for their shortcuts. Only a modal dialog
+      that the page opens over the roll gets its own keys. Pause holds only
+      what still runs, so going on does not replay the opening. A roll that
+      starts in a background tab waits there. Sound and Pause change
+      their sign with their state, not only their colour: a crossed
+      loudspeaker, a play triangle. Close is wired before anything else, so
+      it works even where the canvas for the stars gets no context.
+    - Right-to-left pages (12, 14): the English roll took the direction of
+      the page, and under `dir="rtl"` the Earth and the link ended outside
+      the window. The dialog now sets its own direction.
+    - Still view (19): the Earth stood there as an egg, because its box also
+      held the author lines; it is round now, with the lines above it as in
+      the moving roll. The buttons stay in place while the column scrolls,
+      and the paragraphs run ragged instead of justified, since this view is
+      for reading.
+    - Triggers (4): the hash leaves the address when the roll starts, so
+      the same link works again and neither a reload nor the Back button
+      plays it a second time. A `C` that breaks the typed word starts it
+      again.
+    - Removed sky (28): one line of `sky.js` closes an open roll when the
+      page takes the sky away; before, the fanfare ran on without a button.
+      A sky taken away while the roll still loads opens none.
+    - Tests (27): the browser tests of the roll live in `playwright/roll/`,
+      so `playwright/` still holds twelve items.
+
+    Rejected: more bars for a slower crawl, because the score that the
+    operator signed off fixes the length; fewer words, because the text is
+    normative; sizes that also shrink on low windows, because type on a
+    phone held sideways would become too small to read.
 
 ## Approach
 
@@ -627,95 +690,103 @@ moment a criterion names. "Spy" means an init script that wraps
 
 ### Entry and veto
 
-- [ ] `window.cosmos.credits` is a function, and calling it opens a
+- [x] `window.cosmos.credits` is a function, and calling it opens a
   `dialog.roll` inside the sky's shadow root that matches `:modal`
   (Playwright).
-- [ ] A page that opens with `#cosmos-credits`, and a page whose hash
+- [x] A page that opens with `#cosmos-credits`, and a page whose hash
   changes to it, each show the dialog (Playwright).
-- [ ] With a `cosmos:credits` listener that calls `preventDefault()`, no
+- [x] The hash leaves the address when the roll starts, and the same link
+  used again opens the roll again (Playwright).
+- [x] With a `cosmos:credits` listener that calls `preventDefault()`, no
   dialog appears and no request for a module under `panel/` other than
   `panel/panel.js`, nor for `upstream/credits.js`, is made (Playwright
   request log).
-- [ ] Without a prevented event, exactly one `cosmos:credits` event fires
+- [x] Without a prevented event, exactly one `cosmos:credits` event fires
   per call, with `cancelable` true (Playwright).
-- [ ] With the mode `off` and with the page inside a frame, calling
+- [x] With the mode `off` and with the page inside a frame, calling
   `credits()` fires no event, loads no module and opens no dialog
   (Playwright).
-- [ ] A second call while the dialog is open leaves exactly one
+- [x] A second call while the dialog is open leaves exactly one
   `dialog.roll` (Playwright).
-- [ ] On a page that loaded only `js/globe.js`, `window.cosmos` is
+- [x] On a page that loaded only `js/globe.js`, `window.cosmos` is
   undefined and the hash `#cosmos-credits` does nothing (Playwright).
 
 ### Triggers
 
-- [ ] `taps` reports true for five times within 3000 ms and false for four,
+- [x] `taps` reports true for five times within 3000 ms and false for four,
   and for five of which the first and last lie 3001 ms apart (unit test).
-- [ ] `typed` completes on the codes `KeyC`, `KeyR`, `KeyE`, `KeyD`,
-  `KeyI`, `KeyT`, `KeyS` in a row and is emptied by any other code (unit
-  test).
-- [ ] Five clicks on the panel's header globe open the dialog and close the
+- [x] `typed` completes on the codes `KeyC`, `KeyR`, `KeyE`, `KeyD`,
+  `KeyI`, `KeyT`, `KeyS` in a row and is emptied by any other code; a
+  `KeyC` that breaks the word starts it again (unit test).
+- [x] Five clicks on the panel's header globe open the dialog and close the
   panel; four clicks open nothing and load no module (Playwright).
-- [ ] Typing C, R, E, D, I, T, S with the panel open opens the dialog; the
+- [x] Typing C, R, E, D, I, T, S with the panel open opens the dialog; the
   same keys with the panel closed, or with `Shift` held, open nothing
   (Playwright).
-- [ ] The header globe has `aria-hidden="true"` and no `role`, `tabindex`
+- [x] The header globe has `aria-hidden="true"` and no `role`, `tabindex`
   or `title` after this requirement, as before (Playwright).
-- [ ] `grep -rn "cosmos-credits\|KeyC" docs/embedding.md README.md` finds
+- [x] `grep -rn "cosmos-credits\|KeyC" docs/embedding.md README.md` finds
   only the hash in `docs/embedding.md`: no document outside this file
   describes the two gestures.
 
 ### Zero cost
 
-- [ ] The static import closure of `cosmos.mjs`, computed from the sources,
+- [x] The static import closure of `cosmos.mjs`, computed from the sources,
   holds none of `panel/roll.js`, `panel/crawl.js`, `panel/pan.js`,
   `panel/fanfare.js` and `upstream/credits.js` (unit test).
-- [ ] A page load, an opened panel and four clicks on its globe request
+- [x] A page load, an opened panel and four clicks on its globe request
   none of the five modules and construct no `AudioContext` (Playwright
   request log and spy).
-- [ ] `modules.json` lists the four new modules without `"globe": true`
+- [x] `modules.json` lists the four new modules without `"globe": true`
   (unit test on the globe closure, extended).
-- [ ] `git diff --stat main -- <js>/sky.js <js>/globe <js>/globe.mjs` is
-  empty.
-- [ ] `git diff main -- <js>/dom.js` changes only the rule
+- [x] `git diff --stat main -- <js>/sky.js <js>/globe <js>/globe.mjs` is
+  empty for the work order of this requirement; decision 29 adds one line
+  to `sky.js`.
+- [x] `git diff main -- <js>/dom.js` changes only the rule
   `header cosmos-globe`.
 
 ### Sequence
 
-- [ ] `rollTiming(LEAD_MS, PHASES, barMs(SCORE))` gives the dialog's fade
+- [x] `rollTiming(LEAD_MS, PHASES, barMs(SCORE))` gives the dialog's fade
   0 to 600 ms, the stars 600 to 3000 ms, the title line 3000 to 9000 ms,
   the title from 9000 ms for two bars, the crawl after it for 34 bars, the
-  pan after it for five bars and the author lines in the last bar (unit
-  test).
-- [ ] `DURATION_MS` equals `LEAD_MS` plus `bars × beats × 60000 / tempo`
-  of `SCORE`, between 105 and 107 seconds (unit test).
-- [ ] Every animation of the dialog has the delay and the duration that
+  pan after it for five bars and the author lines in the last bar (the
+  unit test holds order and bars; the milliseconds by running it).
+- [x] `DURATION_MS` equals `LEAD_MS` plus `bars × beats × 60000 / tempo`
+  of `SCORE` (unit test), between 105 and 107 seconds (by running it:
+  105.9).
+- [x] Every animation of the dialog has the delay and the duration that
   `rollTiming` gives it, within 1 ms (Playwright, `getAnimations()`).
-- [ ] At 2 s the dialog's computed background is black, the canvas `.stars`
+- [x] At 2 s the dialog's computed background is black, the canvas `.stars`
   holds lit pixels and `p.line` is not visible; with the published place
   `null` the canvas holds none (Playwright).
-- [ ] `rollStars` returns only dots inside the given width and height, and
+- [x] `rollStars` returns only dots inside the given width and height, and
   none for a place of `null` (unit test).
-- [ ] At 6 s `p.line` is visible and reads "In a galaxy not far away, in
+- [x] At 6 s `p.line` is visible and reads "In a galaxy not far away, in
   our own time, on our home planet Earth..."; at 10 s it is not visible
   (Playwright).
-- [ ] At 9.5 s `div.title` shows a `cosmos-globe` and the text "COSMOS",
+- [x] At 9.5 s `div.title` shows a `cosmos-globe` and the text "COSMOS",
   and its rendered width is at least four times its rendered width at
   13 s (Playwright).
-- [ ] The dialog fills the viewport, its accessible name is "Credits", and
+- [x] The dialog fills the viewport, its accessible name is "Credits", and
   the element at its top right corner is its Close button, not the page
   (Playwright, `elementFromPoint`).
 
 ### Crawl
 
-- [ ] The text of `article.plane`, with every run of white space read as
+- [x] The text of `article.plane`, with every run of white space read as
   one space, equals the heading and the three paragraphs of the section
   Crawl text read the same way (Playwright against `CRAWL`; the unit test
   of 009 holds `CRAWL` against the source).
-- [ ] `crawlWords(CRAWL)` is at most `ROLL.words`, 190 (unit test).
-- [ ] The rendered width of the heading at bar 4 is at least three times
-  its rendered width at bar 14: the text is big first and small later
-  (Playwright).
-- [ ] At every sampled bar from 3 to 36 the rendered width of every
+- [x] `crawlWords(CRAWL)` is at most `ROLL.words`, 190 (unit test).
+- [x] The rendered width of the heading at bar 4 is at least three times
+  its rendered width at bar 14 at 1280 x 800 and at 1920 x 1080, and at
+  least twice at 390 x 844: the text is big first and small later
+  (Playwright; the operator saw the phone's smaller factor at checkpoint
+  R, card 96fc9952).
+- [x] At 390 x 844, 1280 x 800 and 1920 x 1080 the text enters at no more
+  than 300 words a minute (Playwright).
+- [x] At every sampled bar from 3 to 36 the rendered width of every
   paragraph and heading of `article.plane` whose rendered box lies inside
   the viewport is at most its layout width plus 1 px: nothing on screen
   is magnified (Playwright, `getBoundingClientRect` against
@@ -723,95 +794,130 @@ moment a criterion names. "Spy" means an init script that wraps
   the whole plane includes the text that has not entered yet, which lies
   below the bottom edge and in front of the hinge, so that box cannot
   meet the bound while decision 13 lets a line enter at its layout size.
-- [ ] At the end of bar 36 the bottom edge of `article.plane` lies above
-  35 % of the viewport height: the last line has faded out (Playwright).
-- [ ] `article.plane` carries `lang="en"`, and its computed `text-align` is
+- [x] At the end of bar 36 the bottom edge of `article.plane` lies above
+  35 % of the viewport height at the same three sizes: the last line has
+  faded out (Playwright).
+- [x] `article.plane` carries `lang="en"`, and its computed `text-align` is
   `justify` (Playwright).
-- [ ] `contrast` of `ROLL.ink` against black is at least 7 (unit test with
+- [x] `contrast` of `ROLL.ink` against black is at least 7 (unit test with
   `contrast` of `astro/astro.js`).
-- [ ] On a 390 x 844 viewport the plane's computed tilt is 45°, on 1280 x
+- [x] On a 390 x 844 viewport the plane's computed tilt is 45°, on 1280 x
   800 it is 55° (Playwright, the stylesheet's two rules).
 
 ### Pan and ending
 
-- [ ] `panFrames` moves the starfield up by 0.6 of the height and the
-  Earth from fully below the bottom edge to a rest inside the lower half
-  (unit test).
-- [ ] The Earth is a `cosmos-globe` with `action="none"` whose rendered
+- [x] `panFrames` moves the starfield up by 0.6 of the height and the
+  Earth from fully below the bottom edge to a rest with its centre in the
+  lower half and its whole disc on screen (unit test).
+- [x] The Earth is a `cosmos-globe` with `action="none"` whose rendered
   side is at most 60 % of the shorter viewport side and at most 512 px
   (Playwright).
-- [ ] At bar 37 no part of the Earth is inside the viewport; after bar 41
+- [x] At bar 37 no part of the Earth is inside the viewport; after bar 41
   its centre lies in the lower half and its whole disc inside the viewport
   (Playwright).
-- [ ] After bar 42 the dialog shows "cosmos", "by Kevin Veen-Birkenbach"
+- [x] After bar 42 the dialog shows "cosmos", "by Kevin Veen-Birkenbach"
   and a link "Read the full notice" to `NOTICE_URL`, and no animation of
   the dialog is running (Playwright).
-- [ ] Thirty seconds after bar 42 the dialog is still open (Playwright,
+- [x] Until the final chord that link is hidden: no pointer, no Tab key
+  and no screen reader finds it (Playwright).
+- [x] A phone turned from 390 x 844 to 844 x 390 during the roll shows
+  round stars, a text that has faded out by bar 36, and the Earth with the
+  author lines inside the viewport (Playwright).
+- [x] On a page with `dir="rtl"` the Earth stands in the middle at the end
+  as well (Playwright).
+- [x] Thirty seconds after bar 42 the dialog is still open (Playwright,
   clock advanced).
-- [ ] Esc closes the dialog, removes it and its stylesheet from the shadow
+- [x] Esc closes the dialog, removes it and its stylesheet from the shadow
   root, returns the focus to the element that had it before the trigger,
   and the page's `cosmos-sky` paints as before (Playwright).
 
 ### Controls and still view
 
-- [ ] The Pause button sets `aria-pressed="true"` and every animation of
-  the dialog to `paused`; a second press runs them (Playwright).
-- [ ] With the tab hidden the animations are paused, and running again once
-  it is visible (Playwright, emulated visibility).
-- [ ] Under `prefers-reduced-motion: reduce` the dialog has no animation;
-  its column scrolls and holds the title line, the heading, the three
-  paragraphs, the Earth and the author lines (Playwright, emulated media).
-- [ ] No `style` attribute is written: `grep -n 'setAttribute("style"'
+- [x] The Pause button sets `aria-pressed="true"` and every animation that
+  still runs to `paused`; a second press lets them go on, and what had
+  finished stays finished (Playwright).
+- [x] With the tab hidden the animations that still run are paused, and
+  running again once it is visible; a roll that starts in a hidden tab
+  waits from its first moment (Playwright, emulated visibility).
+- [x] Under `prefers-reduced-motion: reduce` the dialog has no animation;
+  its column opens at its beginning, scrolls and holds the title line, the
+  heading, the three paragraphs, a round Earth and the author lines, and the
+  Close button stays in the viewport at the end of the column (Playwright,
+  emulated media).
+- [x] While the roll is open neither `keydown` nor `keypress` reaches the
+  document, `Alt+Shift+C` does not open the panel, and `M` works after a
+  click on the black; after Esc the page gets its keys again (Playwright).
+- [x] An input in a modal dialog that the page opens over the roll gets
+  every key, `M` included, and Sound does not change (Playwright).
+- [x] Sound and Pause show another sign when they are pressed, not only
+  another colour (Playwright, the paths that are displayed).
+- [x] Where the canvas for the stars gets no context the roll runs without
+  stars and Close ends it (Playwright, emulated).
+- [x] No `style` attribute is written: `grep -n 'setAttribute("style"'
   <js>/panel/roll.js <js>/panel/crawl.js <js>/panel/pan.js` finds nothing,
   and the unit test on `innerHTML` and inline styles covers the four new
   modules.
-- [ ] A page under `default-src 'self'; script-src 'self'; style-src
+- [x] A page under `default-src 'self'; script-src 'self'; style-src
   'self'` reports no CSP violation while the roll runs with sound
   (Playwright).
-- [ ] While the roll runs, every request goes to the page's own origin
+- [x] While the roll runs, every request goes to the page's own origin
   (Playwright request log).
-- [ ] The keys of `window.cosmos.settings`, the `cosmos` cookie and the
+- [x] The keys of `window.cosmos.settings`, the `cosmos` cookie and the
   storage are the same before and after a roll (Playwright).
 
 ### Sound
 
-- [ ] A roll started by the five clicks constructs exactly one
+- [x] A roll started by the five clicks constructs exactly one
   `AudioContext`, and the dialog carries `data-sound="on"` once that
   context's `state` is `running`, before the title line has ended
   (Playwright spy).
-- [ ] At any moment `data-sound` is `on` exactly when the context runs and
+- [x] At any moment `data-sound` is `on` exactly when the context runs and
   the Sound button is pressed (Playwright spy, checked after a click start
   and after a start by the hash on load).
-- [ ] `events(SCORE, 0)` returns every note of the score once and no note
+- [x] `events(SCORE, 0)` returns every note of the score once and no note
   before 0, and `Fanfare.start` schedules them `LEAD_MS` after the roll's
   start (unit test on `events`; Playwright spy on the first oscillator's
   start time).
-- [ ] `events(SCORE, 30)` returns only notes that start at or after 30
+- [x] `events(SCORE, 30)` returns only notes that start at or after 30
   seconds (unit test).
-- [ ] The Sound button and the key `M` each flip `aria-pressed` and
+- [x] The Sound button and the key `M` each flip `aria-pressed` and
   `data-sound`; the context keeps running while muted (Playwright spy).
-- [ ] The Sound button has the focus when the dialog opens (Playwright).
-- [ ] Pause sets the context to `suspended`, the second press to `running`
+- [x] The Sound button has the focus when the dialog opens (Playwright).
+- [x] Pause sets the context to `suspended`, the second press to `running`
   (Playwright spy).
-- [ ] Closing the dialog sets the context to `closed` (Playwright spy).
-- [ ] `<js>/panel/fanfare.js` holds none of `createBuffer`,
+- [x] Closing the dialog sets the context to `closed`, and so does a page
+  that removes its `<cosmos-sky>` during the roll (Playwright spy); one
+  removed while the roll loads opens nothing, and back in the page it opens
+  the roll again (Playwright).
+- [x] In a browser that starts sound only inside a gesture, Sound shows
+  "off" after a click start, Pause pressed twice leaves it off, and its
+  first press plays; a click start whose gesture has expired plays at once
+  (Playwright, emulated).
+- [x] When the browser suspends the context by itself, Sound shows "off"
+  and one press brings the sound back (Playwright spy).
+- [x] In a browser without `AudioContext` Sound shows "off" outside Pause,
+  however often it is pressed (Playwright, emulated).
+- [x] Sound pressed for the first time at bar 39 plays the rest of the
+  score in step: its last chord comes before the film ends (Playwright
+  spy).
+- [x] `<js>/panel/fanfare.js` holds none of `createBuffer`,
   `decodeAudioData`, `audioWorklet`, `createMedia`, `fetch(` and `import(`
   (`grep -nF` for each of the six finds nothing).
-- [ ] `grep -rn "AudioContext" <js>` names `panel/fanfare.js` only (the
+- [x] `grep -rn "AudioContext" <js>` names `panel/fanfare.js` only (the
   unit test's guard, changed in work order step 6).
 
 ### Tune
 
-- [ ] Every start and length in `SCORE` is a non-negative integer, and no
+- [x] Every start and length in `SCORE` is a non-negative integer, and no
   note ends after bar 42 (unit test).
-- [ ] The first melody note starts on a multiple of 16 sixteenths and has
+- [x] The first melody note starts on a multiple of 16 sixteenths and has
   the pitch class of `SCORE.key` (unit test).
-- [ ] Every melody note has a pitch class of the D major scale (unit
+- [x] Every melody note has a pitch class of the D major scale (unit
   test).
-- [ ] Successive melody notes inside the bars of `THEME` lie at most 4
+- [x] Successive melody notes inside the bars of `THEME` lie at most 4
   semitones apart, and successive melody notes anywhere at most 5 (unit
   test).
-- [ ] The Score note of this file holds the final main theme, a provenance
+- [x] The Score note of this file holds the final main theme, a provenance
   paragraph with composer, date and tools, and the sentence that no
   recording, score or MIDI of an existing work was an input
   (`grep -n "Provenance" docs/requirements/010-credits-roll.md`).
@@ -820,35 +926,37 @@ moment a criterion names. "Spy" means an init script that wraps
 
 ### Guardrails and documents
 
-- [ ] `kvb-check-legal` on the staged change reports no finding on the
+- [x] `kvb-check-legal` on the staged change reports no finding on the
   list of decision 23: no name, character, place, logo, font, sentence or
-  title play of the film.
-- [ ] `git ls-files` lists no font file and no audio file
+  title play of the film (2026-12-18 before card b428e4e8 and 2026-12-22
+  for decision 29: notes only).
+- [x] `git ls-files` lists no font file and no audio file
   (`git ls-files | grep -iE "\.(woff2?|ttf|otf|mp3|ogg|wav|mid)$"` finds
   nothing).
-- [ ] The only sentence of the roll that plays on the film is the title
+- [x] The only sentence of the roll that plays on the film is the title
   line, and the crawl's text is the section Crawl text unchanged (the
-  Crawl criterion above; read at checkpoint R).
-- [ ] `locale/cosmos.yml` holds the twelve keys of decision 24
+  Crawl criterion above; read at checkpoint R, passed by the operator on
+  2026-12-18 with card 96fc9952).
+- [x] `locale/cosmos.yml` holds the twelve keys of decision 24
   (`grep -c "^roll" locale/cosmos.yml` prints 12).
-- [ ] `git diff --stat main -- ansible/roles/web-app-cst-cosmos/locale`
+- [x] `git diff --stat main -- ansible/roles/web-app-cst-cosmos/locale`
   lists `cosmos.yml` only.
-- [ ] `python3 -m tools.credits --check` exits 0, and `NOTICE.md` holds
+- [x] `python3 -m tools.credits --check` exits 0, and `NOTICE.md` holds
   the sentence of work order step 6
   (`grep -n "original composition" NOTICE.md`).
-- [ ] `docs/requirements/001-cosmos.md` holds the three sentences of work
+- [x] `docs/requirements/001-cosmos.md` holds the three sentences of work
   order step 7 word for word (`grep -n "010"
   docs/requirements/001-cosmos.md`).
-- [ ] `docs/embedding.md` has the section `## Credits roll` naming
+- [x] `docs/embedding.md` has the section `## Credits roll` naming
   `window.cosmos.credits()`, `#cosmos-credits` and `cosmos:credits`
   (`grep -n` for each name).
-- [ ] `playwright/` holds at most twelve items and no `_globe.js`, and
+- [x] `playwright/` holds at most twelve items and no `_globe.js`, and
   `javascript/panel/` holds six modules (`ls -A <dir> | wc -l`).
-- [ ] The merge commits of the lanes F, V, E and T touch no common file
-  (`git diff --name-only` of each against the first step, compared
-  pairwise with `comm -12`, prints nothing).
-- [ ] Quality reports no finding on the tree (the `quality` job of
-  `.github/workflows/ci.yml`).
+- n/a: the merge commits of the lanes F, V, E and T touch no common file.
+  The four lanes landed as the one commit b2c9b5a, so no merge commit
+  exists to compare.
+- [x] Quality reports no finding on the change (the `quality` job of
+  `.github/workflows/ci.yml`, which gates `base..HEAD`).
 
 ### Tests
 
@@ -865,9 +973,10 @@ moment a criterion names. "Spy" means an init script that wraps
   sentence of `NOTICE.md` follows the source; a role deploy serves the
   four new modules under `js/panel/` with a JavaScript MIME type on an app
   vhost.
-- E2E: `playwright/test-roll.js` (lane I) runs the Playwright checks above
-  against the standalone page and attaches the sixteen screenshots of
-  checkpoint R, named `roll-<moment>-<viewport>`: the moments `stars`,
-  `line`, `title`, `crawl-early`, `crawl-late`, `pan`, `end` and `still`
-  at `desktop` and `phone`. The listening sign-off of checkpoint M is a
+- E2E: `playwright/roll/test-roll.js` and `playwright/roll/test-controls.js`
+  run the Playwright checks above against the standalone page; the first
+  attaches the sixteen screenshots of checkpoint R, named
+  `roll-<moment>-<viewport>`: the moments `stars`, `line`, `title`,
+  `crawl-early`, `crawl-late`, `pan`, `end` and `still` at `desktop` and
+  `phone`. The listening sign-off of checkpoint M is a
   person's check and has no automated twin.

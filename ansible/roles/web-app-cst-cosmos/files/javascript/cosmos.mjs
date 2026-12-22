@@ -98,6 +98,7 @@ function wire() {
     } else if (location.hash === "#cosmos-explore") {
       globalThis.cosmos.explore();
     } else if (location.hash === "#cosmos-credits") {
+      history.replaceState(history.state, "", location.href.replace(/#.*$/, ""));
       globalThis.cosmos.credits();
     }
   };

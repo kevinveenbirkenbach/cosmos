@@ -493,166 +493,168 @@ order; `<js>` in a command stands for
 
 ### Regrouping
 
-- [ ] `javascript/`, `tests/` and `tools/` hold at most twelve items each
+- [x] `javascript/`, `tests/` and `tools/` hold at most twelve items each
   (`ls -A <dir> | wc -l` for each of the three).
-- [ ] `wc -l <js>/sky.js` prints at most 496.
-- [ ] The regrouping commit changes no assertion: `git show --stat` of it
-  lists only renames and the follow-up files of work order step 1.
-- [ ] `python3 -m tools.hip --help` and `python3 -m tools.wikidata --help`
+- [x] `wc -l <js>/sky.js` prints at most 496.
+- [x] The regrouping commit changes no assertion: `git show --stat` of it
+  lists only renames, the follow-up files of work order step 1 and the
+  import path of the panel in `tests/prefs.test.mjs`.
+- [x] `python3 -m tools.hip --help` and `python3 -m tools.wikidata --help`
   exit 0 after the move of their query files.
 
 ### Source and generator
 
-- [ ] `python3 -m tools.credits --check` exits 0 on the committed tree.
-- [ ] Two runs of `python3 -m tools.credits` in a row leave `NOTICE.md`,
+- [x] `python3 -m tools.credits --check` exits 0 on the committed tree.
+- [x] Two runs of `python3 -m tools.credits` in a row leave `NOTICE.md`,
   `<js>/upstream/credits.js` and `<js>/upstream/constellations.js`
   byte-identical (`sha256sum` before and after).
-- [ ] After a changed character in `NOTICE.md`,
+- [x] After a changed character in `NOTICE.md`,
   `python3 -m tools.credits --check` exits 1, names `NOTICE.md` and leaves
   the file as it was changed (`git status --short` shows no further file).
-- [ ] After the `pin` of the entry `land` is removed from a copy of the
+- [x] After the `pin` of the entry `land` is removed from a copy of the
   source, the check exits 1 and names `LAND`.
-- [ ] After the item `upstream/lights.js` is removed from the `files` of
+- [x] After the item `upstream/lights.js` is removed from the `files` of
   the entry `lights` in a copy of the source, the check exits 1 and names
   that module.
-- [ ] `grep -cE "[0-9a-f]{40}" tools/credits/sources.json` prints 0: no
+- [x] `grep -cE "[0-9a-f]{40}" tools/credits/sources.json` prints 0: no
   commit hash and no SHA-256 stands in the source.
-- [ ] `grep -n "^import\|^from" tools/credits/__init__.py
+- [x] `grep -n "^import\|^from" tools/credits/__init__.py
   tools/credits/__main__.py` shows only the standard library and
   `tools.credits`.
-- [ ] `grep -n "LICENCE = \[" tools/constellations.py` finds nothing.
-- [ ] `git diff --stat main -- <js>/upstream/constellations.js` is empty:
+- [x] `grep -n "LICENCE = \[" tools/constellations.py` finds nothing.
+- [x] `git diff --stat main -- <js>/upstream/constellations.js` is empty:
   the generated `LICENCE` line equals the one the file already carries.
-- [ ] The unit job of `.github/workflows/ci.yml` runs
+- [x] The unit job of `.github/workflows/ci.yml` runs
   `python3 -m tools.credits --check`
   (`grep -n "tools.credits --check" .github/workflows/ci.yml`).
 
 ### NOTICE.md
 
-- [ ] `NOTICE.md` starts with `# Notice`, then a fenced `text` block whose
+- [x] `NOTICE.md` starts with `# Notice`, then a fenced `text` block whose
   first line, trimmed, is the title line of the Opening text
   (`head -n 4 NOTICE.md`).
-- [ ] The block, with every run of white space read as one space, equals
+- [x] The block, with every run of white space read as one space, equals
   the Opening text of this file read the same way (`diff` of the two after
   `tr -s " \n" " "`).
-- [ ] No line of the block is longer than 72 columns or ends in a space,
+- [x] No line of the block is longer than 72 columns or ends in a space,
   and its paragraph lines grow: the first is at most 40 columns wide
   (`awk` over the block).
-- [ ] The line `Everything below this line is meant literally.` follows
+- [x] The line `Everything below this line is meant literally.` follows
   the block (`grep -n "meant literally" NOTICE.md`).
-- [ ] The preamble names the author
+- [x] The preamble names the author
   (`grep -n "cosmos, by Kevin Veen-Birkenbach" NOTICE.md`).
-- [ ] `grep -c "^## " NOTICE.md` prints 14: thirteen entries and
+- [x] `grep -c "^## " NOTICE.md` prints 14: thirteen entries and
   `## With thanks`.
-- [ ] Every URL of the `NOTICE.md` on `main` still stands in the new file
+- [x] Every URL of the `NOTICE.md` on `main` still stands in the new file
   (`grep -oE "https?://[^>) ]+"` on both, compared with `comm`).
-- [ ] Every SHA-256 of the `NOTICE.md` on `main` still stands in the new
+- [x] Every SHA-256 of the `NOTICE.md` on `main` still stands in the new
   file (`grep -oE "[0-9a-f]{64}"` on both, compared with `comm`).
-- [ ] The MIT text of the catalogue conversion stands in a fenced block
+- [x] The MIT text of the catalogue conversion stands in a fenced block
   (`grep -n "Copyright (c) 2016 Bretton Wade" NOTICE.md`).
-- [ ] The section of `terrain` lists eleven notices as a nested list, equal
+- [x] The section of `terrain` lists eleven notices as a nested list, equal
   to `credits.elevationNotices` of `upstream/horizon.js` (unit test that
   compares `CREDITS` with the horizon module).
-- [ ] The section `## With thanks` names ESA with the Hipparcos and Tycho
+- [x] The section `## With thanks` names ESA with the Hipparcos and Tycho
   Catalogues and Jean Meeus (`grep -n "Hipparcos\|Meeus" NOTICE.md`).
-- [ ] `grep -ci "hyg" NOTICE.md tools/credits/sources.json` prints 0 for
+- [x] `grep -ci "hyg" NOTICE.md tools/credits/sources.json` prints 0 for
   both files.
-- [ ] The section of `lights` holds the credit line and the quoted terms
+- [x] The section of `lights` holds the credit line and the quoted terms
   of the section that 008 wrote, word for word (`git diff main --
   NOTICE.md`, read at checkpoint S).
-- [ ] `markdownlint-cli2 NOTICE.md` reports 0 errors.
+- [x] `markdownlint-cli2 NOTICE.md` reports 0 errors.
 
 ### Module
 
-- [ ] `upstream/credits.js` exports `NOTICE_URL`, `AUTHOR`, `CRAWL` with
+- [x] `upstream/credits.js` exports `NOTICE_URL`, `AUTHOR`, `CRAWL` with
   `line`, `episode`, `heading` and three `paragraphs`, `CREDITS` with
-  thirteen entries in the order of decision 4 and `THANKS` with two (unit
-  test).
-- [ ] Every entry of `CREDITS` has a non-empty `role`, `name`, `licence`
+  thirteen entries in the order of decision 4 and `THANKS` with two (the
+  unit test holds the shape, `python3 -m tools.credits --check` the
+  content).
+- [x] Every entry of `CREDITS` has a non-empty `role`, `name`, `licence`
   and `people`, an `https:` `url`, and `layers` out of `always`, `skyline`
   and `map`; no id repeats (unit test).
-- [ ] The entry `map` carries the `name` and the `url` that `credits.map`
+- [x] The entry `map` carries the `name` and the `url` that `credits.map`
   and `credits.mapUrl` of `upstream/horizon.js` hold, and the people of
   the entries `cosmos` and `horizon` are `AUTHOR`, which equals
   `credits.author` of that module (unit test).
-- [ ] `modules.json` lists `upstream/credits.js` and `panel/credits.js`
+- [x] `modules.json` lists `upstream/credits.js` and `panel/credits.js`
   without `"globe": true` (unit test on the globe closure, extended).
 
 ### Panel
 
-- [ ] `shown` returns the ten `always` entries for a page without `tiles`,
+- [x] `shown` returns the ten `always` entries for a page without `tiles`,
   whatever the switches say (unit test).
-- [ ] With `tiles`, `shown` adds `horizon` and `terrain` for `skyline` on,
+- [x] With `tiles`, `shown` adds `horizon` and `terrain` for `skyline` on,
   `horizon` and `map` for `map` on, and all three for both (unit test).
-- [ ] The panel ends with `details.credits`, closed, whose summary reads
+- [x] The panel ends with `details.credits`, closed, whose summary reads
   "Credits" (Playwright).
-- [ ] Opening it on a page without `tiles` shows ten items
+- [x] Opening it on a page without `tiles` shows ten items
   `li[data-credit]`, the first of them `cosmos` with "Kevin
   Veen-Birkenbach", and the two thanks, and no item `terrain`, `map` or
   `horizon` (Playwright).
-- [ ] With `tiles` and `skyline` on, `li[data-credit="terrain"]` holds
+- [x] With `tiles` and `skyline` on, `li[data-credit="terrain"]` holds
   eleven nested items with `lang="en"`, and its text contains
   "Terrain Tiles" (Playwright).
-- [ ] With `tiles` and `map` on, `li[data-credit="map"] a` reads
+- [x] With `tiles` and `map` on, `li[data-credit="map"] a` reads
   "© OpenStreetMap contributors" and points to
   `https://www.openstreetmap.org/copyright` (Playwright).
-- [ ] A click on the panel's `skyline` button that turns the switch on
+- [x] A click on the panel's `skyline` button that turns the switch on
   sets `details.credits` open; the click that turns it off leaves the
   section as it is (Playwright).
-- [ ] `li[data-credit="figures"]` is present with `constellations` off and
+- [x] `li[data-credit="figures"]` is present with `constellations` off and
   with it on (Playwright).
-- [ ] Every link of the section has `target="_blank"` and
+- [x] Every link of the section has `target="_blank"` and
   `rel="noopener noreferrer"`, and the last link points to `NOTICE_URL`
   (Playwright).
-- [ ] At 390 x 844 with the section open and `skyline` and `map` on, the
+- [x] At 390 x 844 with the section open and `skyline` and `map` on, the
   panel's bottom edge lies inside the viewport and the panel scrolls
   (`scrollHeight > clientHeight`, Playwright).
-- [ ] With the import of `upstream/credits.js` answered 404, the section
+- [x] With the import of `upstream/credits.js` answered 404, the section
   shows "The credits could not be loaded."; closing and reopening it
   requests the module again (Playwright request log).
 
 ### Sky
 
-- [ ] The sky's shadow root holds no element `p.credits` and no element
+- [x] The sky's shadow root holds no element `p.credits` and no element
   outside `.panel` whose text contains "OpenStreetMap" or "Terrain Tiles",
   with `skyline` and `map` on and the panel closed (Playwright).
-- [ ] `grep -n "NAMES_CREDITS\|class Credits" <js>/explore/card.js
+- [x] `grep -n "NAMES_CREDITS\|class Credits" <js>/explore/card.js
   <js>/sky.js` finds nothing.
-- [ ] `grep -n "position: fixed; inset: auto auto" <js>/dom.js` finds
+- [x] `grep -n "position: fixed; inset: auto auto" <js>/dom.js` finds
   nothing: the fixed credit line's rule is gone.
 
 ### Loading and privacy
 
-- [ ] A page load with the panel never opened, and one with the panel
+- [x] A page load with the panel never opened, and one with the panel
   opened and the section closed, request no `upstream/credits.js`
   (Playwright request log).
-- [ ] Opening the section requests `upstream/credits.js` once, same-origin,
+- [x] Opening the section requests `upstream/credits.js` once, same-origin,
   and nothing else (Playwright request log).
-- [ ] The keys of `window.cosmos.settings` and the content of the `cosmos`
+- [x] The keys of `window.cosmos.settings` and the content of the `cosmos`
   cookie are the same before and after the section was opened
   (Playwright).
-- [ ] A page under `default-src 'self'; script-src 'self'; style-src
+- [x] A page under `default-src 'self'; script-src 'self'; style-src
   'self'` with the section open reports no CSP violation (Playwright).
 
 ### Strings and documents
 
-- [ ] `locale/cosmos.yml` holds `credits`, `credits_thanks`,
+- [x] `locale/cosmos.yml` holds `credits`, `credits_thanks`,
   `credits_notice`, `credits_failed` and thirteen keys `credit_<id>`, and
   no `names_credit` (`grep -n "^credit\|names_credit" locale/cosmos.yml`).
-- [ ] `git diff --stat main -- ansible/roles/web-app-cst-cosmos/locale`
+- [x] `git diff --stat main -- ansible/roles/web-app-cst-cosmos/locale`
   lists `cosmos.yml` only.
-- [ ] `docs/embedding.md`, `docs/requirements/005-regional-horizon.md` and
+- [x] `docs/embedding.md`, `docs/requirements/005-regional-horizon.md` and
   `docs/requirements/007-sky-layers.md` hold the sentences of work order
   step 5 word for word (`grep -n "009"` on the two requirements,
   `grep -n "nothing is written over the sky" docs/embedding.md`).
-- [ ] `README.md` names `python3 -m tools.credits` and the globs
+- [x] `README.md` names `python3 -m tools.credits` and the globs
   `tests/explore/*.test.mjs` and `tests/panel/*.test.mjs`
   (`grep -n "tools.credits\|tests/explore\|tests/panel" README.md`).
-- [ ] The merge commits of lane S and lane P touch no common file
-  (`git diff --name-only` of each against the first step, compared with
-  `comm -12`, prints nothing).
-- [ ] Quality reports no finding on the tree (the `quality` job of
-  `.github/workflows/ci.yml`).
+- n/a: the merge commits of lane S and lane P touch no common file. Both
+  lanes landed as one commit each in a row (e50718b, e37e0e8), so no merge
+  commit exists to compare; both list `modules.json`.
+- [x] Quality reports no finding on the change (the `quality` job of
+  `.github/workflows/ci.yml`, which gates `base..HEAD`).
 
 ### Tests
 

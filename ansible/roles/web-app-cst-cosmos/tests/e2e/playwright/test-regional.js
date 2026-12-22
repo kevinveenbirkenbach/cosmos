@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion, requireDotenvValue } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, sky, pin } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, FULL, sky, pin, openSky, settle, probe, libraryName, recordCspViolations, cspViolations } = require("./_cosmos");
 
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
 const TILES = `${appBaseUrl}/regional-fixture`;
@@ -53,11 +53,30 @@ const edgeRow = (page) =>
     return canvas.height;
   });
 const near = (actual, expected) => actual.every((value, index) => Math.abs(value - expected[index]) <= 12);
+const flatTiles = async (page) => {
+  const flat = await solid(page, COLOURS.flat);
+  await page.route(TILE, (route) => route.fulfill({ status: 200, contentType: "image/png", body: flat }));
+};
+const CREDITS_FILE = /\/upstream\/credits\.js(\?|$)/;
+const credits = (page) => sky(page).locator(".panel details.credits");
+const summary = (page) => credits(page).locator(":scope > summary");
+const entries = (page) => credits(page).locator("li[data-credit]");
 const openCredits = async (page) => {
   await page.evaluate(() => window.cosmos.open());
-  await sky(page).locator(".panel details.credits > summary").click();
+  await summary(page).click();
 };
-const outsidePanel = (page) => page.evaluate(() => [...document.querySelector("cosmos-sky").shadowRoot.querySelectorAll(".credits")].filter((node) => !node.closest(".panel")).length);
+const creditData = (page) =>
+  page.evaluate(async (path) => {
+    const { AUTHOR, CREDITS, NOTICE_URL, THANKS } = await import(path);
+    const always = CREDITS.filter(({ layers }) => layers.includes("always")).map(({ id }) => id);
+    const [terrain, map] = ["terrain", "map"].map((name) => CREDITS.find(({ id }) => id === name));
+    return { author: AUTHOR, notice: NOTICE_URL, thanks: THANKS.map(({ name }) => name), always, terrain, map };
+  }, libraryPath.replace(/cosmos\.js$/, "upstream/credits.js"));
+const outsidePanel = (page) =>
+  page.evaluate(() => {
+    const named = (node) => node.matches(".credits") || /OpenStreetMap|Terrain Tiles/.test(node.textContent);
+    return [...document.querySelector("cosmos-sky").shadowRoot.querySelectorAll("*")].filter((node) => !node.closest(".panel") && named(node)).length;
+  });
 
 test.describe("regional horizon", () => {
   test("the copy of horizon.js is served under cosmos.js with the same headers", async ({ request }) => {
@@ -117,7 +136,7 @@ test.describe("regional horizon", () => {
       return route.fulfill({ status: 200, contentType: "image/png", body: layer === "elevation" && Number(z) === zoom && Number(x) > home.x ? range : flat });
     });
     await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES, azimuth: "90", altitude: "0", fov: "60" });
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await settle(page);
     const flatRow = await edgeRow(page);
     await page.evaluate(() => (window.cosmos.settings = { skyline: "on" }));
     await expect.poll(() => edgeRow(page), { message: "the edge at east rises" }).toBeLessThan(flatRow - 20);
@@ -150,21 +169,131 @@ test.describe("regional horizon", () => {
 
   test("no credit stands over the sky; the panel loads the credits when the skyline button opens its section", async ({ page }, testInfo) => {
     await gotoOnion(page, `${appBaseUrl}/`);
-    const flat = await solid(page, COLOURS.flat);
-    await page.route(TILE, (route) => route.fulfill({ status: 200, contentType: "image/png", body: flat }));
+    await flatTiles(page);
     await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
     await page.evaluate(() => (window.cosmos.settings = { map: "on" }));
     await page.evaluate(() => window.cosmos.open());
-    const section = sky(page).locator(".panel details.credits");
-    await expect(section, "a switch set by script opens nothing").not.toHaveAttribute("open", "");
-    expect(await loaded(page, /\/upstream\/credits\.js(\?|$)/), "no credits module before the section opens").toEqual([]);
+    await expect(credits(page), "a switch set by script opens nothing").not.toHaveAttribute("open", "");
+    expect(await loaded(page, CREDITS_FILE), "no credits module before the section opens").toEqual([]);
     await sky(page).locator('button[aria-label^="Draw the real hills"]').click();
-    await expect(section, "the skyline button opens the section").toHaveAttribute("open", "");
-    await expect.poll(async () => (await loaded(page, /\/upstream\/credits\.js(\?|$)/)).length, { message: "the credits module is loaded once" }).toBe(1);
-    await expect(section.locator('li[data-credit="terrain"]')).toHaveCount(1);
-    await expect(section.locator('li[data-credit="map"]')).toHaveCount(1);
+    await expect(credits(page), "the skyline button opens the section").toHaveAttribute("open", "");
+    await expect.poll(async () => (await loaded(page, CREDITS_FILE)).length, { message: "the credits module is loaded once" }).toBe(1);
+    await expect(credits(page).locator('li[data-credit="terrain"]')).toHaveCount(1);
+    await expect(credits(page).locator('li[data-credit="map"]')).toHaveCount(1);
     await page.evaluate(() => window.cosmos.close());
-    expect(await outsidePanel(page), "no credits element outside the panel").toBe(0);
-    await testInfo.attach("credits-sky-clean", { body: await page.screenshot(), contentType: "image/png" });
+    expect(await outsidePanel(page), "no credit outside the panel, by element or by name").toBe(0);
+    await testInfo.attach("credits-sky-map-desktop", { body: await page.screenshot(), contentType: "image/png" });
+  });
+});
+
+test.describe("credits section", () => {
+  test("it ends the panel closed; opening it loads one own file, lists the sources in use and the thanks, and changes no setting", async ({ page }) => {
+    const urls = [];
+    page.on("request", (request) => urls.push(request.url()));
+    const kept = () => page.evaluate(() => ({ keys: Object.keys(window.cosmos.settings).sort(), cookie: document.cookie }));
+    await probe(page, [FULL], "", { config: {} });
+    await expect(sky(page)).toHaveAttribute("data-mode", "full");
+    await page.evaluate(() => window.cosmos.open());
+    await page.waitForTimeout(resolveTimeout(500));
+    expect(urls.filter((url) => CREDITS_FILE.test(url)), "neither the page nor the open panel loads the credits").toEqual([]);
+    await expect(credits(page)).not.toHaveAttribute("open", "");
+    await expect(summary(page)).toHaveText("Credits");
+    expect(await credits(page).evaluate((node) => node.matches(".panel > :last-child")), "the section ends the panel").toBe(true);
+    const [before, asked] = [await kept(), urls.length];
+    await summary(page).click();
+    await expect(entries(page)).not.toHaveCount(0);
+    expect(urls.slice(asked).map((url) => [new URL(url).origin, libraryName(url)]), "opening asks its own origin for the credits and nothing else").toEqual([[new URL(appBaseUrl).origin, "upstream/credits.js"]]);
+    expect(await kept(), "opening changes no setting and no cookie").toEqual(before);
+    const { author, notice, thanks, always } = await creditData(page);
+    expect(await entries(page).evaluateAll((nodes) => nodes.map((node) => node.dataset.credit)), "without tiles every source in use, no landscape source").toEqual(always);
+    await expect(entries(page).first()).toContainText(author);
+    await expect(credits(page).locator("ul").last().locator(":scope > li")).toContainText(thanks);
+    await expect(credits(page).getByRole("link").last()).toHaveAttribute("href", notice);
+  });
+
+  test("switching the skyline or the map on by button opens it with their credits, switching off leaves it as it is", async ({ page }) => {
+    await openSky(page);
+    await flatTiles(page);
+    await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
+    await page.evaluate(() => window.cosmos.open());
+    const skyline = sky(page).locator('button[aria-label^="Draw the real hills"]');
+    const terrain = credits(page).locator('li[data-credit="terrain"]');
+    await skyline.click();
+    await expect(credits(page)).toHaveAttribute("open", "");
+    await expect(terrain).toHaveCount(1);
+    const { terrain: hills, map } = await creditData(page);
+    await expect(terrain).toContainText(hills.name);
+    await expect(terrain.locator('ul[lang="en"] > li')).toHaveText(hills.notices);
+    await skyline.click();
+    await expect(terrain, "a layer that is off is not credited").toHaveCount(0);
+    await expect(credits(page), "switching off leaves the open section open").toHaveAttribute("open", "");
+    await summary(page).click();
+    await sky(page).locator('button[aria-label^="Lay the map"]').click();
+    await expect(credits(page), "the map button opens it too").toHaveAttribute("open", "");
+    const link = credits(page).locator('li[data-credit="map"]').getByRole("link").first();
+    await expect(link).toHaveText(map.name);
+    await expect(link).toHaveAttribute("href", map.url);
+    await skyline.click();
+    await expect(terrain).toHaveCount(1);
+    await summary(page).click();
+    await expect(credits(page)).not.toHaveAttribute("open", "");
+    await skyline.click();
+    await expect(skyline).toHaveAttribute("aria-pressed", "false");
+    await expect(credits(page), "switching off leaves the closed section closed").not.toHaveAttribute("open", "");
+  });
+
+  for (const [name, viewport] of Object.entries(VIEWPORTS)) {
+    test(`at ${name} size the panel stays inside the screen with every credit shown and scrolls to the last link; every link opens a new tab without a way back`, async ({ page }, testInfo) => {
+      const shoot = async (state) => testInfo.attach(`credits-${state}-${name}`, { body: await page.screenshot(), contentType: "image/png" });
+      await page.setViewportSize(viewport);
+      await openSky(page);
+      await flatTiles(page);
+      await pin(page, { ...BERLIN, time: MOMENTS.noon });
+      await page.evaluate(() => window.cosmos.open());
+      await summary(page).scrollIntoViewIfNeeded();
+      await shoot("closed");
+      await summary(page).click();
+      await expect(entries(page)).not.toHaveCount(0);
+      await shoot("open");
+      await pin(page, { tiles: TILES });
+      await page.evaluate(() => (window.cosmos.settings = { skyline: "on", map: "on" }));
+      await expect(credits(page).locator('li[data-credit="terrain"], li[data-credit="map"]')).toHaveCount(2);
+      const panel = await sky(page).locator(".panel").evaluate((node) => ({ bottom: node.getBoundingClientRect().bottom, screen: innerHeight, content: node.scrollHeight, shown: node.clientHeight }));
+      expect(panel.bottom).toBeLessThanOrEqual(panel.screen);
+      expect(panel.content).toBeGreaterThan(panel.shown);
+      const links = credits(page).getByRole("link");
+      const targets = await links.evaluateAll((nodes) => nodes.map((node) => `${node.target} ${node.rel}`));
+      expect([...new Set(targets)]).toEqual(["_blank noopener noreferrer"]);
+      await links.last().scrollIntoViewIfNeeded();
+      await expect(links.last()).toBeInViewport();
+      await shoot("landscape");
+    });
+  }
+
+  test("a failed load says so, and opening the section again asks again", async ({ page }) => {
+    await openSky(page);
+    let [asked, broken] = [0, true];
+    await page.route(CREDITS_FILE, (route) => {
+      asked += 1;
+      return broken ? route.fulfill({ status: 404 }) : route.continue();
+    });
+    await openCredits(page);
+    await expect(credits(page)).toContainText("The credits could not be loaded.");
+    await expect(entries(page)).toHaveCount(0);
+    broken = false;
+    await summary(page).click();
+    await expect(credits(page)).not.toHaveAttribute("open", "");
+    await summary(page).click();
+    await expect(entries(page)).not.toHaveCount(0);
+    expect(asked).toBe(2);
+  });
+
+  test("under a self-only CSP the open section reports no violation", async ({ page }) => {
+    await recordCspViolations(page);
+    await probe(page, [FULL], "", { config: {}, headers: SELF_ONLY_CSP, bare: true });
+    await expect(sky(page)).toHaveCount(1);
+    await openCredits(page);
+    await expect(entries(page)).not.toHaveCount(0);
+    expect(await cspViolations(page)).toEqual([]);
   });
 });

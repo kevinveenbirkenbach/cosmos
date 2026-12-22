@@ -73,6 +73,10 @@ export function browser({legacyPolyfill = false, predefined = false, config = {}
       return false;
     }
 
+    querySelector() {
+      return null;
+    }
+
     showPopover() {}
 
     hidePopover() {}
