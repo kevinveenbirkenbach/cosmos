@@ -56,14 +56,15 @@ test("sunrise and sunset are right within a minute up to 72 degrees of latitude"
   }
 });
 
-test("at every hour of a month with the longest wait between two transits the moon has one, and it is the nearest", () => {
+test("at every hour of a month with the longest wait between two transits the moon has one, it is the nearest, and its day holds the hour", () => {
   const start = Date.parse("1951-06-05T00:00:00Z");
   for (const place of [PLACES[0], PLACES.at(-1)]) {
     let last = null;
     for (let hour = 0; hour < 30 * 24; hour += 1) {
       const ms = start + hour * 60 * MINUTE;
-      const {transit, rise, set} = passage(finder("moon"), ms, place, level("moon"));
+      const {transit, rise, set, from, to} = passage(finder("moon"), ms, place, level("moon"));
       assert.ok(Math.abs(transit - ms) <= 12.6 * 60 * MINUTE, `the transit lies ${((transit - ms) / 60 / MINUTE).toFixed(1)} hours away`);
+      assert.ok(from <= ms && ms <= to, "the day around the transit holds the asked moment");
       assert.ok(last === null || transit > last - MINUTE, "the transits run forwards");
       assert.ok((rise === null || rise < transit) && (set === null || set > transit), "the moon rises before its transit and sets after it");
       last = transit;

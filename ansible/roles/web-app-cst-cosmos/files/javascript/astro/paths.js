@@ -60,7 +60,7 @@ export function passage(locate, ms, where, level) {
   const top = risen(transit) ? transit : samples(height, from, to).reduce((best, spot) => (spot.value > best.value ? spot : best)).at;
   const [rise = null] = changes(risen, top - HALF_TURN, top, true).slice(-1);
   const [set = null] = changes(risen, top, top + HALF_TURN, false);
-  return {transit, rise, set, from, to};
+  return {transit, rise, set, from: Math.min(from, ms), to: Math.max(to, ms)};
 }
 
 export function hourMarks(from, to) {
