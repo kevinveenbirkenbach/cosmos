@@ -17,7 +17,7 @@ Decisions marked *proposal* are confirmed by the operator's `Write it` on
 this document.
 
 1. **Today** (context, no decision): cosmos draws the sky colours, the sun,
-   the moon and about 900 stars of the Yale Bright Star Catalogue down to
+   the moon and about 900 stars down to
    magnitude 4.5 (`tools/data.py`), no planet, no path and no
    constellation. Stars fade in with `starlight()` (`astro/astro.js`) only once
    the sun is 6° below the horizon. Every visitor setting lives in the
@@ -87,12 +87,11 @@ this document.
    not. Rejected: an
    own line set (about 700 lines drawn by hand); d3-celestial (no data
    licence stated).
-   **Vertices from the Yale catalogue through Wikidata** (pick
-   e3044ff770b6f38f "Wikidata CC0 + Yale BSC"): `tools/data.py` maps the
-   Hipparcos numbers of the figures to HR numbers through Wikidata (CC0)
-   and takes position (J2000) and magnitude from the Yale Bright Star
-   Catalogue it already pins; a figure star without an HR number takes
-   its coordinates from Wikidata. The line file carries its own vertices,
+   **Vertices through Wikidata** (pick e3044ff770b6f38f "Wikidata CC0 +
+   Yale BSC"; the Yale part replaced by requirement 017): `tools/data.py`
+   maps the Hipparcos numbers of the figures to HR numbers through Wikidata
+   (CC0) and takes position (J2000) and magnitude from the stars cosmos
+   draws; every other figure star takes them from its Wikidata item. The line file carries its own vertices,
    and the stars fainter than 4.5 on a line (about 12 %) are drawn only
    while the layer is on. Rejected: the Hipparcos main catalogue (ESA,
    CC BY-NC 3.0 IGO, non-commercial, incompatible with CC BY-SA and MIT);
@@ -216,8 +215,8 @@ flowchart TD
 
 - [x] The line file holds 88 constellations, each with its IAU
   abbreviation and Latin name, and every vertex within 0.01° of its
-  Yale catalogue position, or its Wikidata position for a star without an
-  HR number (unit test against the fixture the data tool wrote).
+  position in `tools/stars/stars.json`, or its Wikidata position for a star
+  cosmos does not draw (unit test against the fixture the data tool wrote).
 - [x] With `constellations=on`, `Orion` is written near Orion's figure
   and the 12 zodiac figures use the highlight colour; with `off`, no line
   and no line-only star is drawn.

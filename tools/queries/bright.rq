@@ -1,0 +1,6 @@
+SELECT ?code ?star ?mag WHERE {
+  VALUES ?code { CODES }
+  ?star wdt:P528 ?code ; p:P1215 ?statement .
+  ?statement a wikibase:BestRank ; ps:P1215 ?mag ; pq:P1227 wd:Q4892529 .
+  FILTER(?mag <= 4.5)
+}

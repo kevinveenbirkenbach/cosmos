@@ -16,11 +16,11 @@ test("IAU names come with Greek-letter Bayer designations, unnamed stars keep th
   const named = NAMES.filter(([name]) => name);
   assert.ok(named.some(([, designation]) => /^[α-ω]/.test(designation)));
   assert.ok(named.every(([, designation, con]) => (con ? designation.endsWith(` ${con}`) : /^HR \d+$/.test(designation))), "a designation ends with its constellation, or is the HR number");
-  assert.ok(named.every(([, , , , , , item]) => item === null || /^Q\d+$/.test(item)));
+  assert.ok(NAMES.every(([, , , , , item]) => /^Q\d+$/.test(item)), "every star has a Wikidata item");
   const unnamed = NAMES.filter(([name]) => !name);
   assert.ok(unnamed.length > 0);
   assert.ok(unnamed.some(([, label]) => /^[α-ω][¹²³⁴⁵⁶⁷⁸⁹]* [A-Z][A-Za-z]{2}$/.test(label)));
-  assert.ok(unnamed.every(([, label]) => /^([α-ω][¹²³⁴⁵⁶⁷⁸⁹]*|\d+) [A-Z][A-Za-z]{2}$|^HR \d+$/.test(label)), "every unnamed star has a Bayer, Flamsteed or HR label");
+  assert.ok(unnamed.every(([, label]) => /^([α-ωA-Za-z][¹²³⁴⁵⁶⁷⁸⁹]*|\d+) [A-Z][A-Za-z]{2}$|^HR \d+$/.test(label)), "every unnamed star has a Bayer, Flamsteed or HR label");
 });
 
 test("a click picks the nearest drawn star within 16 px, a touch within 24, the keyboard any", () => {
@@ -40,6 +40,13 @@ test("distances round to two significant digits and need a parallax of 0.010 arc
   assert.equal(card.lightYears(0.01), 330);
   assert.equal(card.lightYears(0.005), null);
   assert.equal(card.lightYears(null), null);
+});
+
+test("the colour patch follows the first spectral class in the type, and stays clear without one", () => {
+  assert.equal(card.spectralColour("kA4hA5mA5V"), card.SPECTRAL.A);
+  assert.equal(card.spectralColour("G8III+A7"), card.SPECTRAL.G);
+  assert.equal(card.spectralColour("S6-9"), "transparent");
+  assert.equal(card.spectralColour(""), "transparent");
 });
 
 test("the article link follows the page language and falls back to English", () => {

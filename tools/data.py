@@ -10,19 +10,14 @@ from decimal import ROUND_HALF_UP, Decimal
 from tools.constellations import CULTURE_SHA256, CULTURE_URL, MAPPING, figures, module
 from tools.credits import figure_licence, load
 from tools.names import IAU_SHA256, IAU_URL, iau, rows
+from tools.stars import brightest_first
+from tools.stars import load as load_stars
 
-STARS_URL = (
-    "https://raw.githubusercontent.com/brettonw/YaleBrightStarCatalog/"
-    "abffb3b7223ae37e879b0a3ff5b49ad06aed5576/bsc5-orig.json"
-)
-STARS_SHA256 = "28cb835cbd2d72ced9ef9d20d9b5d92f05f649dfd39a509b1cf82dbd3c5f2fb9"
 LAND_URL = (
     "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/"
     "ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_110m_land.geojson"
 )
 LAND_SHA256 = "9e0729ee253ca7d7a5c4ae9395fb1902264c5377c52e224d13dd85010e2835d9"
-MAGNITUDE_LIMIT = Decimal("4.5")
-PEAK_ONLY = {868, 5958}
 WIDTH = 180
 HEIGHT = 90
 FINE_WIDTH = 360
@@ -48,40 +43,19 @@ def sexagesimal(degrees, minutes, seconds):
     return Decimal(degrees) + Decimal(minutes) / 60 + Decimal(seconds) / 3600
 
 
-def position(star):
-    ra = 15 * sexagesimal(star["RAh"], star["RAm"], star["RAs"])
-    dec = sexagesimal(star["DEd"], star["DEm"], star["DEs"])
-    return ra, -dec if star["DE-"] == "-" else dec
-
-
-def selection(catalogue):
-    selected = [
-        (Decimal(star["Vmag"]), int(star["HR"]), *position(star), star)
-        for star in catalogue
-        if "Vmag" in star and Decimal(star["Vmag"]) <= MAGNITUDE_LIMIT and int(star["HR"]) not in PEAK_ONLY
-    ]
-    selected.sort(key=lambda entry: entry[:4])
-    return selected
-
-
 def point(ra, dec, vmag):
     return [rounded(ra, "0.01") % 360, rounded(dec, "0.01"), rounded(vmag, "0.1")]
 
 
-def stars(selected):
-    return [point(ra, dec, vmag) for vmag, _, ra, dec, _ in selected]
-
-
-def points(catalogue):
+def points(stars):
     """
     Args:
-        catalogue: The parsed Yale Bright Star Catalogue.
+        stars: What tools.stars.load returns.
 
     Returns:
-        The rounded [ra, dec, V magnitude] of every entry with a magnitude,
-        keyed by its HR number as a string.
+        The rounded [ra, dec, V magnitude] per HR number.
     """
-    return {star["HR"]: point(*position(star), Decimal(star["Vmag"])) for star in catalogue if "Vmag" in star}
+    return {hr: point(star.ra, star.dec, star.vmag) for hr, star in stars.items()}
 
 
 def rings(geometry):
@@ -176,14 +150,15 @@ def main():
         help="directory holding zone.tab, zone1970.tab and tzdata.zi",
     )
     parser.add_argument("library", type=pathlib.Path, help="directory holding data.js, names.js, constellations.js, land.js and lights.js")
-    parser.add_argument("items", type=pathlib.Path, help="Wikidata items per HR number, tools/wikidata-hr.json")
+    parser.add_argument("stars", type=pathlib.Path, help="the stars, tools/stars/stars.json")
     args = parser.parse_args()
     shapes = json.loads(fetch(LAND_URL, LAND_SHA256))
     mask = land(shapes, WIDTH, HEIGHT)
-    catalogue = json.loads(fetch(STARS_URL, STARS_SHA256))
-    selected = selection(catalogue)
+    stars = load_stars(args.stars)
+    placed = points(stars)
+    selected = brightest_first(stars)
     data = {
-        "stars": stars(selected),
+        "stars": [placed[hr] for hr, _ in selected],
         "land": base64.b64encode(mask).decode("ascii"),
         "zones": zones(args.zoneinfo),
     }
@@ -193,11 +168,11 @@ def main():
     if count != 1:
         raise SystemExit(f"{target}: {count} DATA lines, expected 1")
     target.write_text(source, encoding="utf-8")
-    table = rows(selected, iau(fetch(IAU_URL, IAU_SHA256).decode("utf-8")), json.loads(args.items.read_text(encoding="utf-8")))
+    table = rows(selected, iau(fetch(IAU_URL, IAU_SHA256).decode("utf-8")))
     header = source.split("\n", 1)[0]
     (args.library / "names.js").write_text(f"{header}\nexport const NAMES = {json.dumps(table, ensure_ascii=False, separators=(',', ':'))};\n", encoding="utf-8")
     culture = json.loads(fetch(CULTURE_URL, CULTURE_SHA256))
-    lines = module(figures(culture, json.loads(MAPPING.read_text(encoding="utf-8")), points(catalogue)), figure_licence(load()))
+    lines = module(figures(culture, json.loads(MAPPING.read_text(encoding="utf-8")), placed), figure_licence(load()))
     (args.library / "constellations.js").write_text(f"{header}\n{lines}", encoding="utf-8")
     fine = land(shapes, FINE_WIDTH, FINE_HEIGHT)
     (args.library / "land.js").write_text(land_module(header, fine), encoding="utf-8")

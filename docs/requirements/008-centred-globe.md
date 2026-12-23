@@ -121,7 +121,7 @@ with the approval of this document and may veto each one at review.
    used without a new operator decision. *Proposal*: the JPEG is decoded
    by Pillow, a tool-only dependency pinned in `tools/requirements.txt`;
    the decoded grid is committed as `tools/lights.json`, as
-   `tools/wikidata-hr.json` is, so `tools/data.py` stays free of
+   `tools/stars/stars.json` is, so `tools/data.py` stays free of
    third-party packages. Rejected: another night-lights product on a
    failed check (operator: stop and ask); shipping the JPEG itself (365
    KB and a decoder in the browser); a 180 x 90 grid (blocks at 512 px).

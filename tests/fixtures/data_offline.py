@@ -5,7 +5,6 @@ import tools.data as data
 
 SOURCES = {
     data.LAND_URL: "land.geojson",
-    data.STARS_URL: "stars.json",
     data.IAU_URL: "iau.txt",
     data.CULTURE_URL: "culture.json",
 }

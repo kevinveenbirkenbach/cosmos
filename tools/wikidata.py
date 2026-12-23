@@ -1,28 +1,18 @@
-import argparse
 import json
-import pathlib
-import re
 import urllib.parse
 import urllib.request
-
-from tools.data import STARS_SHA256, STARS_URL, fetch, selection
+from concurrent.futures import ThreadPoolExecutor
 
 ENDPOINT = "https://query.wikidata.org/sparql"
-QUERY = pathlib.Path(__file__).with_name("queries") / "wikidata.rq"
 AGENT = "cosmos-data/1.0 (star catalogue build tool)"
-ITEM = re.compile(r"/entity/(Q\d+)$")
+AT_ONCE = 4
 
 
-def bindings(query, codes):
-    """
-    Args:
-        query: Path of a SPARQL file whose CODES placeholder lists catalogue codes.
-        codes: The catalogue codes to put there, for example "HR 2061".
+def entity(uri):
+    return uri.rsplit("/", 1)[1]
 
-    Returns:
-        The result rows of the Wikidata query service.
-    """
-    sparql = query.read_text(encoding="utf-8").replace("CODES", " ".join(json.dumps(code) for code in codes))
+
+def ask(sparql):
     request = urllib.request.Request(
         ENDPOINT,
         data=urllib.parse.urlencode({"query": sparql, "format": "json"}).encode(),
@@ -32,38 +22,19 @@ def bindings(query, codes):
         return json.load(response)["results"]["bindings"]
 
 
-def items(numbers):
+def bindings(query, codes, block):
     """
     Args:
-        numbers: HR numbers of the selected stars.
+        query: Path of a SPARQL file whose CODES placeholder lists catalogue codes.
+        codes: The catalogue codes to put there, for example "HR 2061".
+        block: How many codes one request asks for; the service stops a request
+            after a minute and refuses a client that sends too many.
 
     Returns:
-        The Wikidata item per HR number as a string key: among the items
-        carrying the catalogue code and the systems they are part of, the one
-        with the most Wikipedia articles, the lower id on a tie.
+        The result rows of the Wikidata query service, name to value.
     """
-    best = {}
-    for row in bindings(QUERY, [f"HR {int(hr)}" for hr in numbers]):
-        hr = row["code"]["value"].removeprefix("HR ")
-        for key, links in (("star", "starLinks"), ("system", "systemLinks")):
-            if key not in row:
-                continue
-            item = ITEM.search(row[key]["value"]).group(1)
-            rank = (-int(row[links]["value"]), int(item[1:]))
-            if hr not in best or rank < best[hr][0]:
-                best[hr] = (rank, item)
-    return {hr: best[hr][1] for hr in sorted(best, key=int)}
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Write the Wikidata item of every selected catalogue star, keyed by HR number.")
-    parser.add_argument("target", type=pathlib.Path, help="JSON file to write, tools/wikidata-hr.json")
-    args = parser.parse_args()
-    selected = selection(json.loads(fetch(STARS_URL, STARS_SHA256)))
-    found = items([hr for _, hr, _, _, _ in selected])
-    args.target.write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
-    print(f"{args.target}: {len(found)} of {len(selected)} stars have a Wikidata item")
-
-
-if __name__ == "__main__":
-    main()
+    text = query.read_text(encoding="utf-8")
+    lists = [" ".join(json.dumps(code) for code in codes[start : start + block]) for start in range(0, len(codes), block)]
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        answers = pool.map(lambda listed: ask(text.replace("CODES", listed)), lists)
+        return [{name: cell["value"] for name, cell in row.items()} for rows in answers for row in rows]
