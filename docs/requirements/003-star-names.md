@@ -10,17 +10,16 @@ a picture and a link, so that the background becomes a sky I can learn from.
 
 1. **Names**: the IAU Working Group on Star Names list (CC BY 4.0, credited
    in `NOTICE.md`) for proper names such as Sirius and Betelgeuse; every other
-   star of the catalogue keeps its Bayer or Flamsteed designation from the
-   Yale Bright Star Catalogue already used (no licence stated, corrected
-   2026-12-23), written with the
+   star keeps its Bayer or Flamsteed designation (from Wikidata since
+   requirement 017, 2026-12-23), written with the
    Greek letter and the constellation abbreviation, e.g. `α Ori`. Rejected:
    Bayer designations only, because the well-known names are the point.
 2. **Data**: `tools/data.py` writes the name, the designation, the
-   constellation, the spectral type, the B-V colour index, the parallax and
+   constellation, the spectral type, the parallax and
    the Wikidata item of each star into a separate module `names.js`, aligned
    with `DATA.stars` by index; the IAU list is fetched with a pinned sha256
-   like the star and land sources. The Wikidata items come from one SPARQL
-   query by HR number, written to `tools/wikidata-hr.json` and committed, so
+   like the land source. The stars and their Wikidata items come from SPARQL
+   queries by HR number, written to `tools/stars/stars.json` and committed, so
    the build stays reproducible without the query service. `names.js` is
    imported only once labels are `always` or explore mode starts, so a page
    that never shows a name loads not one byte more. Rejected: the facts in
@@ -118,8 +117,8 @@ flowchart TD
 
 - [x] A click within 16 px of Sirius's drawn centre opens a card titled
   `Sirius`; a click 40 px away from every star opens none.
-- [x] The card of Sirius shows its distance as about 8.7 light years, marked
-  as approximate; Betelgeuse, whose catalogue parallax is 0.005 arcseconds,
+- [x] The card of Sirius shows its distance as about 8.6 light years, marked
+  as approximate; Betelgeuse, whose catalogue parallax is 0.0066 arcseconds,
   shows no distance.
 - [x] On a page with `lang="de"` the card links to
   `https://www.wikidata.org/wiki/Special:GoToLinkedPage/dewiki/<item>`.

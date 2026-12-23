@@ -110,8 +110,8 @@ Decided 2026-11-11:
     `prefers-reduced-motion` keeps the sky still. Rejected: parallax only,
     camera AR; treating every `requestPermission` browser as iOS (Chrome
     158 on Android then never followed, deploy 2026-11-12).
-15. **Real sky**: stars come from the Yale Bright Star Catalogue, for which
-    no licence is known (corrected 2026-12-23, terms in `NOTICE.md`), placed
+15. **Real sky**: stars come from Wikidata (CC0, changed 2026-12-23 by
+    requirement 017; the Yale Bright Star Catalogue before), placed
     for the viewer's place and time like sun and moon; the Earth of the globe
     comes from public-domain Natural Earth land data. The city lights of the
     globe's night side come from NASA's Black Marble (008). Rejected: the orchestrator's seeded random stars, which a phone held

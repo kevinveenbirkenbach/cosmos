@@ -8,8 +8,8 @@
 
                 The night sky is fully booked. Some nine
                 hundred stars, counted at YALE by Dorrit
-                HOFFLEIT and Wayne WARREN and translated
-               into JSON by Bretton WADE, have agreed to
+                HOFFLEIT and Wayne WARREN and described
+               for everyone by volunteers, have agreed to
                 appear as themselves. The INTERNATIONAL
                ASTRONOMICAL UNION, armed with the list of
              Eric MAMAJEK, insists on calling each of them
@@ -66,61 +66,40 @@ synthesized in the browser; it embeds no recording.
 - **Licence URL**:
   <https://github.com/kevinveenbirkenbach/cosmos/blob/main/LICENSE>
 
-## Bright stars: Yale Bright Star Catalogue, 5th revised edition
+## Bright stars: Wikidata
 
-- **Name**: The Bright Star Catalogue, 5th Revised Ed. (Preliminary Version),
-  Hoffleit D., Warren Jr W.H., Astronomical Data Center, NSSDC/ADC (1991), CDS
-  catalogue V/50; JSON conversion `bsc5-orig.json` by Bretton Wade.
-- **People**: Dorrit Hoffleit, Wayne H. Warren Jr., JSON conversion by Bretton
-  Wade
-- **Pinned file**:
-  <https://raw.githubusercontent.com/brettonw/YaleBrightStarCatalog/abffb3b7223ae37e879b0a3ff5b49ad06aed5576/bsc5-orig.json>
-  (SHA-256 `28cb835cbd2d72ced9ef9d20d9b5d92f05f649dfd39a509b1cf82dbd3c5f2fb9`)
-- **URL**: <https://github.com/brettonw/YaleBrightStarCatalog>
-- **Licence**: MIT for the JSON conversion, none stated for the catalogue
-- **Licence URL**:
-  <https://github.com/brettonw/YaleBrightStarCatalog/blob/abffb3b7223ae37e879b0a3ff5b49ad06aed5576/LICENSE>
-- **Upstream terms**: the MIT licence covers the JSON conversion by Bretton
-  Wade. For the catalogue itself no licence is known. Its ReadMe (V/50,
-  shipped as `bsc5.readme.txt` in the same commit) names no copyright holder
-  and says: "It has been made available only for dissemination on the
-  Astronomical Data Center CD ROM." HEASARC, which distributes the catalogue
-  "solely for the purposes of scientific research", does not own the copyright
-  and states: "It is possible that Yale University Observatory and/or the
-  authors listed in the References section still retain the copyright and
-  intellectual property rights on this 5th edition."
-  (<https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html>, read on
-  2026-12-23)
-- **Extracted**: `DATA.stars`: the J2000 right ascension and declination
-  (fields `RAh` to `DEs`, in degrees, rounded to 0.01) and `Vmag` (rounded to
-  0.1) of the 902 entries with `Vmag` <= 4.50, brightest first. 890 of them
-  are Johnson V; 12 carry the original HR magnitude (`n_Vmag` = `H`). Left
-  out: the Mira R Hor (HR 868) and the recurrent nova T CrB (HR 5958), which
-  the catalogue lists at their peak brightness.
-
-```text
-MIT License
-
-Copyright (c) 2016 Bretton Wade
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+- **Name**: Wikidata
+- **People**: Wikidata contributors
+- **URL**: <https://www.wikidata.org/>
+- **Licence**: CC0 1.0
+- **Licence URL**: <https://creativecommons.org/publicdomain/zero/1.0/>
+- **Licence terms**: "All data in Wikidata has a CC0 license."
+  (<https://www.wikidata.org/wiki/Wikidata:Licensing>)
+- **Version**: queries `tools/queries/bright.rq` and `tools/queries/stars.rq`,
+  result committed as `tools/stars/stars.json`, written by
+  `python3 -m tools.stars tools/stars/stars.json`.
+- **Extracted**: every star down to V magnitude 4.5 with an `HR <n>` catalogue
+  code (property P528): J2000 right ascension (P6257) and declination (P6258),
+  V magnitude (P1215), spectral type (P215), parallax (P2214, first the one
+  Wikidata cites from F. van Leeuwen, Validation of the new Hipparcos
+  reduction, 2007), constellation (P59) and its Bayer or Flamsteed designation
+  (P528). `DATA.stars` holds the position rounded to 0.01 degrees and the
+  magnitude rounded to 0.1, brightest first; `names.js` holds the rest.
+- **Origin**: for most of these values Wikidata names SIMBAD as its source,
+  the astronomical database of the CDS, Strasbourg
+  (<https://simbad.cds.unistra.fr/>), which collects them from publications.
+  SIMBAD itself is under the Open Database License, and for the reduction of
+  2007 no licence was found; cosmos takes the values from Wikidata under CC0
+  and reads these few stars as an insubstantial part of both. That is the
+  project's own reading, explained in decision 7 of
+  `docs/requirements/layers/017-free-star-catalogue.md`.
+- **Added by hand**: `tools/stars/exceptions.json` holds what Wikidata lacks:
+  single magnitudes, each with its source (a publication, SIMBAD, the AAVSO
+  Variable Star Index, the General Catalogue of Variable Stars or the Wikidata
+  items of a close pair) and nine designations. It gives the spectral type of
+  the brighter star of twelve pairs, where Wikidata ranks that of the fainter
+  one higher, and names the novae, supernovae, variables at their peak, the
+  star cluster and the companion of Gamma Virginis cosmos leaves out.
 
 ## Star names: IAU Catalog of Star Names
 
@@ -141,9 +120,9 @@ SOFTWARE.
   (<https://exopla.net/star-names/modern-iau-star-names/>, read on
   2026-12-23).
 - **Extracted**: the first column of `names.js`: the proper name of each
-  catalogue star the list names by its HR number. The Bayer and Flamsteed
-  designations, constellations, spectral types, B-V indices and parallaxes
-  come from the Yale Bright Star Catalogue above.
+  catalogue star the list names by its HR number. The designations,
+  constellations, spectral types and parallaxes come from Wikidata, see Bright
+  stars above.
 
 ## Constellation figures: Stellarium sky culture western_SnT
 
@@ -165,12 +144,12 @@ SOFTWARE.
   abbreviation, its name as the sky culture gives it, a zodiac flag for the
   twelve constellations of the ecliptic and the figure's polylines, without
   the culture's thin and bold style marks. Each vertex is the figure's
-  Hipparcos star, resolved through the Wikidata mapping below to its Yale
-  Bright Star Catalogue entry (see above), whose J2000 right ascension and
-  declination (degrees, rounded to 0.01) and `Vmag` (rounded to 0.1) it
-  carries. **This one file is under CC BY-SA 2.0**, not MIT: whoever
-  redistributes it, for example by vendoring cosmos, keeps it under CC BY-SA
-  2.0 with this attribution.
+  Hipparcos star, resolved through the Wikidata mapping below to the star
+  cosmos draws (see Bright stars above), else to its own Wikidata item, whose
+  J2000 right ascension and declination (degrees, rounded to 0.01) and V
+  magnitude (rounded to 0.1) it carries. **This one file is under CC BY-SA
+  2.0**, not MIT: whoever redistributes it, for example by vendoring cosmos,
+  keeps it under CC BY-SA 2.0 with this attribution.
 
 ## Star articles and figure stars: Wikidata
 
@@ -181,12 +160,9 @@ SOFTWARE.
 - **Licence URL**: <https://creativecommons.org/publicdomain/zero/1.0/>
 - **Licence terms**: "All data in Wikidata has a CC0 license."
   (<https://www.wikidata.org/wiki/Wikidata:Licensing>)
-- **Star articles**: Wikidata items of the catalogue stars, found by their
-  `HR <n>` catalogue code (property P528), the item with the most Wikipedia
-  articles among each star and the system it belongs to.
-- **Star articles version**: query result committed as
-  `tools/wikidata-hr.json`, written by
-  `python3 -m tools.wikidata tools/wikidata-hr.json`.
+- **Star articles**: per star the Wikidata item with the most Wikipedia
+  articles among the star's own items and the system it belongs to; it comes
+  with the stars above.
 - **Star articles extracted**: the last column of `names.js`, the item id each
   star card links to. With the `wiki` setting on, the card loads the article
   summary and its picture from Wikipedia at click time; that text and picture
@@ -197,10 +173,10 @@ SOFTWARE.
   right ascension (P6257), declination (P6258) and apparent magnitude (P1215).
 - **Figure stars version**: query `tools/queries/hip.rq`, result committed as
   `tools/hip/hip.json`, written by `python3 -m tools.hip tools/hip/hip.json`.
-- **Figure stars extracted**: the HR number of every figure star: its own,
-  else the brightest catalogue entry among its components or its system. A
-  star with neither would take its Wikidata position and V magnitude; at the
-  pinned versions every figure star has an HR number.
+- **Figure stars extracted**: the HR number of every figure star cosmos draws:
+  its own, else the brightest one among its components or its system; for the
+  93 others the Wikidata position and V magnitude; cosmos counts them as taken
+  from SIMBAD too, see Origin under Bright stars above.
 
 ## Planet positions: JPL approximate Keplerian elements
 
@@ -357,7 +333,10 @@ SOFTWARE.
   Government Licence v3.0
   (<https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/>).
   Europe: EU-DEM, attribution to Copernicus. ArcticDEM: use, distribution and
-  change without permission. ETOPO1, 3DEP, GMTED2010 and SRTM: public domain.
+  change without permission. 3DEP, GMTED2010, ETOPO1 and SRTM: called public
+  domain there, with two limits it quotes: ETOPO1 is "not subject to copyright
+  protection within the United States", and for SRTM products distributed
+  outside of the United States "copyright protection is asserted".
 - **Changes**: Terrain Tiles merges the providers' data into one grid of
   tiles; horizon computes the skyline from those tiles. No provider endorses
   cosmos.
@@ -401,6 +380,9 @@ SOFTWARE.
 
 ## With thanks
 
+- Dorrit Hoffleit and Wayne H. Warren Jr.: The Bright Star Catalogue, whose HR
+  numbers name the bright stars; no data of the catalogue ships
+  (<https://en.wikipedia.org/wiki/Bright_Star_Catalogue>).
 - ESA: The Hipparcos and Tycho Catalogues (ESA SP-1200, 1997), whose numbers
   identify the figure stars; no data of the catalogue ships
   (<https://www.cosmos.esa.int/web/hipparcos/catalogues>).

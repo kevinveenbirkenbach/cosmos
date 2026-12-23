@@ -41,14 +41,14 @@ def vertex(hip, mapping, points):
         hip: A HIP number of a figure.
         mapping: The content of tools/hip/hip.json: "hr" maps a HIP number to
             an HR number, "position" maps the rest to [ra, dec, V magnitude].
-        points: The rounded [ra, dec, V magnitude] of the Yale catalogue per HR number.
+        points: The rounded [ra, dec, V magnitude] per HR number.
 
     Returns:
         The star's [ra, dec, V magnitude].
     """
     key = str(hip)
     if key in mapping["hr"]:
-        return points[str(mapping["hr"][key])]
+        return points[mapping["hr"][key]]
     if key in mapping["position"]:
         return mapping["position"][key]
     raise SystemExit(f"HIP {hip}: neither an HR number nor a position in {MAPPING.name}")
@@ -59,7 +59,7 @@ def figures(culture, mapping, points):
     Args:
         culture: The parsed index.json of the sky culture.
         mapping: The content of tools/hip/hip.json.
-        points: The rounded [ra, dec, V magnitude] of the Yale catalogue per HR number.
+        points: The rounded [ra, dec, V magnitude] per HR number.
 
     Returns:
         Per constellation its IAU abbreviation, Latin name, zodiac flag and
@@ -96,8 +96,9 @@ def main():
     parser.add_argument("points", type=pathlib.Path, help="rounded [ra, dec, V magnitude] per HR number")
     parser.add_argument("target", type=pathlib.Path, help="file to write")
     args = parser.parse_args()
-    inputs = [json.loads(path.read_text(encoding="utf-8")) for path in (args.culture, args.mapping, args.points)]
-    args.target.write_text(module(figures(*inputs), figure_licence(load())), encoding="utf-8")
+    culture, mapping, points = (json.loads(path.read_text(encoding="utf-8")) for path in (args.culture, args.mapping, args.points))
+    rows = figures(culture, mapping, {int(hr): point for hr, point in points.items()})
+    args.target.write_text(module(rows, figure_licence(load())), encoding="utf-8")
 
 
 if __name__ == "__main__":

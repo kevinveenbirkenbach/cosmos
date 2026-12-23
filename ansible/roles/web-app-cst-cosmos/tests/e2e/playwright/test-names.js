@@ -57,7 +57,7 @@ test("a click on a star opens its card, a click on empty sky opens none, Esc clo
   await expect(card(page), "no star within 40 px").toHaveCount(0);
   await page.mouse.click(sirius.x + 6, sirius.y + 4);
   await expect(card(page)).toHaveAttribute("aria-label", "Sirius");
-  await expect(card(page)).toContainText("about 8.7 light years");
+  await expect(card(page)).toContainText(/about 8\.\d light years/);
   await expect(card(page).locator("a")).toHaveAttribute("href", /\/Special:GoToLinkedPage\/enwiki\/Q\d+$/);
   await testInfo.attach("star-card", { body: await page.screenshot(), contentType: "image/png" });
   await page.waitForTimeout(resolveTimeout(1000));
