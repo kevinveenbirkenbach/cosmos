@@ -3,6 +3,7 @@ import {css, mix, moon, star, starlight, sun} from "./astro/astro.js";
 import {DATA} from "./upstream/data.js";
 import {DAY, dayDot, dayInk, glow, paintFigures, paintPaths, paintPlanets, skyBehind} from "./layers.js";
 import {RAD, asin, atan2, clamp, cos, finite, sin, wrap} from "./astro/math.js";
+import {sized} from "./dom.js";
 
 export const REACH = 0.94;
 export const DESK = {altitude: 0, fov: 180, anchor: 0.86};
@@ -62,6 +63,12 @@ export function place(sight, alt, az) {
   const lon = atan2(turned.x, turned.z);
   const lat = asin(-turned.y);
   return {x: sight.cx + sight.kx * lon, y: sight.cy - sight.ky * lat, lon, lat};
+}
+
+export function outlook(view, width, height) {
+  const round = (value, digits) => Number(value.toFixed(digits));
+  const line = place(lens(view, width, height), 0, view.azimuth).y / height;
+  return {azimuth: wrap(round(view.azimuth, 2)), altitude: round(view.altitude, 2), fov: round(view.fov, 2), horizon: round(line, 4)};
 }
 
 export function ridge(profile, azimuth) {
@@ -180,7 +187,7 @@ export function sceneOf({view, bare, width, height, land}) {
   };
 }
 
-export function paintSky(paint, {ms, where, look, view, turned, bare, width, height, land, layers}) {
+export function paintSky(paint, {ms, where, look, view, turned, bare, guest, width, height, land, layers, front}) {
   const scene = sceneOf({view, bare, width, height, land});
   const {profile, sight, dim, at, inside, reach} = scene;
   const light = sun(ms, where.latitude, where.longitude);
@@ -254,17 +261,17 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, width, hei
     drawMoon(paint, moonAt, 12, night);
   }
   paint.globalAlpha = 1;
-  if (!bare) {
-    paintGround(paint, sight, low, look, land);
+  if (!bare && !guest) {
+    paintGround(front, sight, low, look, land);
   }
   if (turned) {
-    paint.fillStyle = "rgb(255 255 255 / 0.6)";
-    paint.font = "600 12px system-ui, sans-serif";
-    paint.textAlign = "center";
+    front.fillStyle = "rgb(255 255 255 / 0.6)";
+    front.font = "600 12px system-ui, sans-serif";
+    front.textAlign = "center";
     COMPASS.forEach((label, index) => {
       const spot = at(ridge(profile, index * 45), index * 45);
       if (Math.abs(spot.lon) <= reach && inside(spot, 0)) {
-        paint.fillText(label, spot.x, spot.y + 16);
+        front.fillText(label, spot.x, spot.y + 16);
       }
     });
   }
@@ -315,11 +322,7 @@ function scratch(width, height) {
   if (!layerCanvas) {
     layerCanvas = "OffscreenCanvas" in globalThis ? new OffscreenCanvas(width, height) : document.createElement("canvas");
   }
-  if (layerCanvas.width !== width || layerCanvas.height !== height) {
-    layerCanvas.width = width;
-    layerCanvas.height = height;
-  }
-  return layerCanvas;
+  return sized(layerCanvas, width, height);
 }
 
 export function drawMoon(paint, at, radius, body) {

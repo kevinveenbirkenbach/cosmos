@@ -187,6 +187,15 @@ test.describe("credits roll", () => {
     expect(await litPixels(page)).toBe(0);
   });
 
+  test("in the mode colors, where the sky itself is hidden, the roll still shows its stars", async ({ page }) => {
+    await night(page);
+    await page.evaluate(() => (window.cosmos.settings = { mode: "colors" }));
+    await start(page);
+    await opened(page);
+    await expect(roll(page).locator("canvas.stars")).toBeVisible();
+    expect(await litPixels(page)).toBeGreaterThan(0);
+  });
+
   for (const [name, viewport] of Object.entries(SCREENS)) {
     test(`the crawl at ${name} size: the text of the source, slow enough to read, big first and small later, nothing on screen magnified, gone by bar 36`, async ({ page }) => {
       await page.setViewportSize(viewport);

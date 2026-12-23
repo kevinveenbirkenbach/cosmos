@@ -167,4 +167,13 @@ const childFrame = async (page) => {
   return element.asElement().contentFrame();
 };
 
-module.exports = { appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, clockedSky, settle, repaint, recordTexts, freshTexts, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame };
+const refused = async (page, pattern) => {
+  const calls = [];
+  await page.route(pattern, (route) => {
+    calls.push(route.request().url());
+    return route.abort();
+  });
+  return calls;
+};
+
+module.exports = { refused, appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, clockedSky, settle, repaint, recordTexts, freshTexts, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame };

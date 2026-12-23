@@ -11,7 +11,8 @@ a picture and a link, so that the background becomes a sky I can learn from.
 1. **Names**: the IAU Working Group on Star Names list (CC BY 4.0, credited
    in `NOTICE.md`) for proper names such as Sirius and Betelgeuse; every other
    star of the catalogue keeps its Bayer or Flamsteed designation from the
-   Yale Bright Star Catalogue already used (public domain), written with the
+   Yale Bright Star Catalogue already used (no licence stated, corrected
+   2026-12-23), written with the
    Greek letter and the constellation abbreviation, e.g. `α Ori`. Rejected:
    Bayer designations only, because the well-known names are the point.
 2. **Data**: `tools/data.py` writes the name, the designation, the

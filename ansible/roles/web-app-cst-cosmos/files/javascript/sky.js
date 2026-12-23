@@ -1,11 +1,13 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {describe, publicPlace, skyPlace, tones, zonePlace} from "./astro/astro.js";
-import {Base, SKY_CSS, clearDocument, element, emit, fadePage, icon, paintDocument, registerProps, sensorsGranted, sheet, skyChanged, surfacesCleared} from "./dom.js";
-import {MINUTE, finite, keysLabel, signed, wrap} from "./astro/math.js";
+import {Base, SKY_CSS, SLOTS, Slots, clearDocument, element, emit, fadePage, icon, paintDocument, registerProps, sheet, skyChanged, surfacesCleared} from "./dom.js";
+import {MINUTE, finite, keysLabel} from "./astro/math.js";
 import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, layerPrefs, layerPressed, mergePrefs, placeForgotten, prefsCookie, readPrefs, storedPlace, togglePaths} from "./prefs.js";
-import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js";
+import {FLAT, Landscape, VIEW_ATTRIBUTES, outlook, paintSky, skyView} from "./view.js";
 import {Explorer} from "./explore/explore.js";
+import {Phone} from "./explore/phone.js";
 import {Panel} from "./panel/panel.js";
+import {showMapLine} from "./panel/credits.js";
 import {Names, StarCard, language, nearest, paintLabels, reach} from "./explore/card.js";
 import {Overlay, paintFigureNames, paintSymbols, planetFacts} from "./layers.js";
 
@@ -24,14 +26,14 @@ export class CosmosSky extends Base {
   #returnFocus = null;
   #leaveButton = null;
   #root;
-  #canvas;
+  #slots;
   #panel = null;
   #timer = 0;
   #frame = 0;
   #paints = 0;
   #gps = null;
-  #view = null;
-  #following = false;
+  #phone = new Phone(() => this.#paintSoon());
+  #lastView = "";
   #lastStage = "";
   #lastCell = null;
   #placePending = false;
@@ -41,6 +43,15 @@ export class CosmosSky extends Base {
     super();
     this.#root = this.attachShadow({mode: "open"});
     this.#root.adoptedStyleSheets = [sheet(SKY_CSS)];
+    this.#slots = new Slots(this.#root, () => this.refresh());
+  }
+
+  get slots() {
+    return [...SLOTS];
+  }
+
+  get view() {
+    return outlook(this.#look(this.#placeNow()), window.innerWidth, window.innerHeight);
   }
 
   get paints() {
@@ -97,7 +108,7 @@ export class CosmosSky extends Base {
   }
 
   get settings() {
-    return {mode: this.mode, orientation: this.#following ? "on" : "off", horizon: this.horizon, labels: this.labels, wiki: this.wiki, skyline: this.skyline, map: this.map, ...layerPrefs(document.cookie), place: this.#placeNow().source, ...this.#published(), open: this.#isOpen(), explore: this.exploring};
+    return {mode: this.mode, orientation: this.#phone.on ? "on" : "off", horizon: this.horizon, labels: this.labels, wiki: this.wiki, skyline: this.skyline, map: this.map, ...layerPrefs(document.cookie), place: this.#placeNow().source, ...this.#published(), open: this.#isOpen(), explore: this.exploring};
   }
 
   set settings(value) {
@@ -134,7 +145,7 @@ export class CosmosSky extends Base {
     this.#frame = 0;
     document.removeEventListener("visibilitychange", this.#onVisibility);
     window.removeEventListener("resize", this.#onResize);
-    this.#follow(false);
+    this.#phone.follow(false);
     skyChanged();
     const remaining = document.querySelector("cosmos-sky");
     if (remaining instanceof CosmosSky) {
@@ -195,9 +206,7 @@ export class CosmosSky extends Base {
       return;
     }
     this.close();
-    const steer = Object.fromEntries(VIEW_ATTRIBUTES.map((name) => [name, this.getAttribute(name)]));
-    const start = skyView(steer, this.#placeNow().latitude, this.#following && this.#view);
-    this.#explorer = new Explorer(this, start, {
+    this.#explorer = new Explorer(this, this.#look(this.#placeNow()), {
       horizon: () => this.#floor(), steer: () => this.#paintSoon(), leave: () => this.leave(),
       busy: () => this.#isOpen() || Boolean(this.#card?.close()), tap: (x, y, kind) => this.#pick(x, y, kind),
     });
@@ -243,6 +252,7 @@ export class CosmosSky extends Base {
     const mode = this.#drawMode();
     this.dataset.mode = mode;
     document.documentElement.setAttribute("data-cosmos-mode", mode);
+    const wanted = this.#arrange();
     if (mode === "off") {
       clearDocument();
       this.#noteText = "Cosmos is off.";
@@ -258,16 +268,35 @@ export class CosmosSky extends Base {
     this.#noteText = describe(look, where, covered);
     this.#syncPanel();
     if (mode === "full" && !covered && document.visibilityState !== "hidden") {
-      this.#draw(ms, where, look);
+      this.#draw(ms, where, look, wanted);
     }
     this.#announceStage(look.stage);
     this.#scheduleNext();
+  }
+
+  #arrange() {
+    this.#slots.show("ground", this.#guest() && this.horizon === "on");
+    const wanted = this.#layers();
+    showMapLine(this.#root, wanted.includes("map"));
+    if (!wanted.length) {
+      this.#landscape.close();
+    }
+    return wanted;
   }
 
   #announceStage(stage) {
     if (stage !== this.#lastStage) {
       this.#lastStage = stage;
       emit("change", this.settings);
+    }
+  }
+
+  #announceView(view) {
+    const next = JSON.stringify(view);
+    if (next !== this.#lastView) {
+      this.#lastView = next;
+      this.style.setProperty("--cosmos-horizon", `${(view.horizon * 100).toFixed(2)}%`);
+      emit("view", view);
     }
   }
 
@@ -350,64 +379,39 @@ export class CosmosSky extends Base {
       ...MODES.map((name) => [name, name === this.mode]),
       ...LABELS.map((name) => [name, name === this.labels]),
       ...["horizon", "wiki", ...LANDSCAPE].map((name) => [name, this[name] === "on"]),
-      ["orientation", this.#following],
+      ["orientation", this.#phone.on],
       ...Object.entries(layerPressed(this.#layered)),
     ]);
     const hint = `${keysLabel(this.hotkey)} opens and closes this panel, ${keysLabel(this.exploreHotkey)} explores the sky.${this.wiki === "on" ? ` ${WIKI_NOTE}` : ""}`;
-    this.#panel.sync({pressed, hidden: {orientation: !this.#canFollow(), forget: !this.#gps}, landscape: this.hasAttribute("tiles"), layers: this.mode === "full", note: this.#noteText, hint});
+    this.#panel.sync({pressed, hidden: {orientation: !this.#phone.able, forget: !this.#gps}, landscape: this.hasAttribute("tiles") && !this.#guest(), layers: this.mode === "full", note: this.#noteText, hint});
+  }
+
+  #look(where) {
+    const steer = Object.fromEntries(VIEW_ATTRIBUTES.map((name) => [name, this.getAttribute(name)]));
+    return this.#explorer ? this.#explorer.view : skyView(steer, where.latitude, this.#phone.view);
+  }
+
+  #guest() {
+    return this.#slots.filled("ground") && !this.#explorer;
   }
 
   #layers() {
-    return this.hasAttribute("tiles") && this.horizon === "on" ? LANDSCAPE.filter((name) => this[name] === "on") : [];
+    return this.hasAttribute("tiles") && this.horizon === "on" && !this.#guest() ? LANDSCAPE.filter((name) => this[name] === "on") : [];
   }
 
   #floor() {
     return this.horizon === "off" || this.#layers().includes("map") ? "off" : "on";
   }
 
-  #canFollow() {
-    return "DeviceOrientationEvent" in window && matchMedia("(pointer: coarse)").matches && !this.framed;
-  }
-
-  #still() {
-    return matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
-
   #syncOrientation() {
-    const wanted = readPrefs(document.cookie).orientation;
-    const able = this.#canFollow() && !this.#still() && this.mode === "full" && wanted !== "off";
-    const allowed = able && wanted !== "on" ? sensorsGranted() : Promise.resolve(able);
-    return allowed.then((on) => this.#follow(on && this.isConnected));
+    return this.#phone.sync(readPrefs(document.cookie).orientation, this.mode === "full", () => this.isConnected);
   }
 
   async #toggleOrientation() {
-    if (!this.#following && typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-      const state = await DeviceOrientationEvent.requestPermission().catch(() => "denied");
-      if (state !== "granted") {
-        return;
-      }
-    }
-    this.settings = {orientation: this.#following ? "off" : "on"};
-  }
-
-  #follow(on) {
-    const name = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
-    window.removeEventListener(name, this.#onTurn);
-    this.#following = on;
-    this.#view = null;
-    if (on) {
-      window.addEventListener(name, this.#onTurn);
+    if (await this.#phone.permitted()) {
+      this.settings = {orientation: this.#phone.on ? "off" : "on"};
     }
   }
-
-  #onTurn = (event) => {
-    if (event.alpha === null || event.beta === null || event.gamma === null) {
-      return;
-    }
-    const next = pose(event.alpha, event.beta, event.gamma, event.webkitCompassHeading);
-    this.#view = this.#view ? {azimuth: wrap(this.#view.azimuth + signed(next.azimuth - this.#view.azimuth) * 0.25), altitude: this.#view.altitude + (next.altitude - this.#view.altitude) * 0.25} : next;
-    this.#paintSoon();
-  };
 
   #onVisibility = () => this.refresh();
 
@@ -426,9 +430,10 @@ export class CosmosSky extends Base {
     if (this.hasAttribute("data-covered")) {
       return;
     }
+    const wanted = this.#arrange();
     const where = this.#placeNow();
     const ms = this.#now();
-    this.#draw(ms, where, tones(ms, where.latitude, where.longitude, this.#colors()));
+    this.#draw(ms, where, tones(ms, where.latitude, where.longitude, this.#colors()), wanted);
   }
 
   async #askPermissionlessGps() {
@@ -457,37 +462,30 @@ export class CosmosSky extends Base {
     emit("change", this.settings);
   }
 
-  #draw(ms, where, look) {
-    const canvas = this.#canvas ??= this.#root.appendChild(element("canvas", {"aria-hidden": "true"}));
-    const paint = canvas.getContext("2d");
+  #draw(ms, where, look, wanted) {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const {paint, front} = this.#slots.paints(width, height);
     if (!paint) {
       return;
     }
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
     this.#paints += 1;
-    const steer = Object.fromEntries(VIEW_ATTRIBUTES.map((name) => [name, this.getAttribute(name)]));
-    const phone = this.#following && this.#view;
-    const explored = this.#explorer?.view;
-    const turned = Boolean(explored) || finite(steer.azimuth) || Boolean(phone);
-    const view = explored ? explored : skyView(steer, where.latitude, phone);
-    const region = this.#landscape.at(this.getAttribute("tiles"), where, this.#layers());
+    const turned = Boolean(this.#explorer || finite(this.getAttribute("azimuth")) || this.#phone.view);
+    const view = this.#look(where);
+    const region = this.#landscape.at(this.getAttribute("tiles"), where, wanted);
     const bare = this.horizon === "off";
     const layers = this.#overlay.layers(this.#layered, typeof this.#card?.index === "number" ? this.#card.index : null, ms, where, bare);
-    const drawn = paintSky(paint, {ms, where, look, view, turned, bare, width, height, land: region ? region : FLAT, layers});
+    const drawn = paintSky(paint, {ms, where, look, view, turned, bare, guest: this.#guest(), width, height, land: region ? region : FLAT, layers, front});
     ({stars: this.#points, planets: this.#planetPoints} = drawn);
     if (this.labels === "always") {
       this.#names.load();
     }
-    const taken = this.#names.list ? paintLabels(paint, this.#points, this.#names.list, {always: this.labels === "always", picked: this.labels === "never" ? null : this.#card?.index}) : [];
-    const boxes = this.labels === "always" && this.#planetPoints.length ? paintSymbols(paint, this.#planetPoints, taken) : taken;
+    const taken = this.#names.list ? paintLabels(front, this.#points, this.#names.list, {always: this.labels === "always", picked: this.labels === "never" ? null : this.#card?.index}) : [];
+    const boxes = this.labels === "always" && this.#planetPoints.length ? paintSymbols(front, this.#planetPoints, taken) : taken;
     if (drawn.figures.length) {
-      paintFigureNames(paint, drawn.figures, boxes);
+      paintFigureNames(front, drawn.figures, boxes);
     }
     this.#card?.follow([...this.#points, ...this.#planetPoints]);
+    this.#announceView(outlook(view, width, height));
   }
 }

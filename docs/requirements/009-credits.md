@@ -93,6 +93,7 @@ Work starts only when both are there.
    - `stars`, Bright stars: Yale Bright Star Catalogue, 5th revised
      edition; Dorrit Hoffleit, Wayne H. Warren Jr., JSON conversion by
      Bretton Wade; pin `STARS`; with the full MIT text of the conversion.
+     The catalogue itself states no licence (corrected 2026-12-23).
    - `names`, Star names: IAU Catalog of Star Names; IAU Working Group on
      Star Names, list kept by Eric Mamajek; CC BY 4.0; pin `IAU`.
    - `figures`, Constellation figures: Stellarium sky culture
@@ -103,8 +104,10 @@ Work starts only when both are there.
    - `wikidata`, Star articles and figure stars: Wikidata; Wikidata
      contributors; CC0 1.0. It joins today's two Wikidata sections.
    - `planets`, Planet positions: JPL approximate Keplerian elements; E.
-     Myles Standish, JPL Solar System Dynamics; a work of the United States
-     government. The JPL Horizons test reference stays one of its `notice`
+     Myles Standish, J. G. Williams, JPL Solar System Dynamics; no licence
+     stated, published by JPL with permission from the author (corrected
+     2026-12-23: the page does not call it a work of the United States
+     government). The JPL Horizons test reference stays one of its `notice`
      lines.
    - `land`, Land: Natural Earth 1:110m land; Nathaniel Vaughn Kelso, Tom
      Patterson and the Natural Earth contributors; public domain; pin
@@ -115,8 +118,8 @@ Work starts only when both are there.
    - `zones`, Time zones: IANA Time Zone Database; Paul Eggert, Arthur
      David Olson and the tz contributors; public domain.
    - `wikipedia`, Star cards: Wikipedia and Wikimedia Commons; the authors
-     of each article and picture, named on the card; CC BY-SA 4.0 for the
-     text, per picture for pictures.
+     of each article, reached by the link to it, and of each picture, named
+     on the card; CC BY-SA 4.0 for the text, per picture for pictures.
    - `horizon`, Regional horizon: horizon; the author as `credits.author`
      of the pinned copy names him, Kevin Veen-Birkenbach; MIT; pin
      `HORIZON`; layers `skyline` and `map`.
@@ -188,6 +191,12 @@ Work starts only when both are there.
    short line while the map is drawn (the agent's recommendation, declined
    by the operator); a "©" button in a corner of the sky (001 decision 11:
    no floating element in apps).
+   Amended (operator 2026-12-23): OpenStreetMap's tile usage policy and
+   attribution guidelines ask for the credit on the map, visible without a
+   click. The line "© OpenStreetMap contributors" stands in the lower right
+   corner while the map is drawn, linked to
+   <https://www.openstreetmap.org/copyright>. It lies in front of the page,
+   because the sky lies behind it. Every other credit stays in the panel.
 9. **Panel section**: the panel ends with a closed
    `<details class="credits">` whose summary reads "Credits". It holds one
    list of the entries shown now, each
@@ -417,7 +426,7 @@ public name or a file, the implementer asks instead of choosing.
    Credits section lists the map and elevation sources while their switch
    is on.", and its criterion becomes "While `map` is on, the panel's
    Credits section shows the map credit (009; a line on the sky before).".
-   `docs/requirements/007-sky-layers.md`: decision 9 gets "Amended by 009:
+   `docs/requirements/layers/007-sky-layers.md`: decision 9 gets "Amended by 009:
    the panel's Credits section names the figures whether the layer is on or
    not.", and in its criterion "the panel source line names the figures
    while the layer is on" becomes "the panel's Credits section names the
@@ -439,7 +448,8 @@ public name or a file, the implementer asks instead of choosing.
 
 - The credits roll, its triggers, any sound, any reader of `CRAWL`: that
   is 010. No change to `cosmos.mjs`.
-- A credit drawn on or over the sky, in any form.
+- A credit drawn on or over the sky, in any form (since 2026-12-23 except
+  the map's line, decision 8).
 - A new setting, cookie key, attribute, event or `window.cosmos` field.
 - HYG, the Hipparcos catalogue as data, any source the code does not use.
 - A German or any other translated `NOTICE.md` or opening text.
@@ -615,9 +625,17 @@ order; `<js>` in a command stands for
 
 ### Sky
 
-- [x] The sky's shadow root holds no element `p.credits` and no element
-  outside `.panel` whose text contains "OpenStreetMap" or "Terrain Tiles",
-  with `skyline` and `map` on and the panel closed (Playwright).
+- [x] The sky's shadow root holds no element `p.credits`, and outside
+  `.panel` the only element whose text contains "OpenStreetMap" or
+  "Terrain Tiles" is the link `.map-line`, with `skyline` and `map` on and
+  the panel closed (Playwright).
+- [x] While the map is drawn, `.map-line` reads "© OpenStreetMap
+  contributors", points to `https://www.openstreetmap.org/copyright`, ends
+  in the lower right corner of the window and takes a click although the
+  page's own content covers the sky, at 1280 x 800 and 390 x 844; it is no
+  Tab stop, because the Credits section has the same link (Playwright).
+- [x] With the map or the horizon off, in the modes `colors` and `off` and
+  on a covered sky, `.map-line` is not visible (Playwright).
 - [x] `grep -n "NAMES_CREDITS\|class Credits" <js>/explore/card.js
   <js>/sky.js` finds nothing.
 - [x] `grep -n "position: fixed; inset: auto auto" <js>/dom.js` finds
@@ -644,9 +662,10 @@ order; `<js>` in a command stands for
 - [x] `git diff --stat main -- ansible/roles/web-app-cst-cosmos/locale`
   lists `cosmos.yml` only.
 - [x] `docs/embedding.md`, `docs/requirements/005-regional-horizon.md` and
-  `docs/requirements/007-sky-layers.md` hold the sentences of work order
+  `docs/requirements/layers/007-sky-layers.md` hold the sentences of work order
   step 5 word for word (`grep -n "009"` on the two requirements,
-  `grep -n "nothing is written over the sky" docs/embedding.md`).
+  `grep -n "no other credit is written over the sky" docs/embedding.md`,
+  the wording since the amendment of decision 8).
 - [x] `README.md` names `python3 -m tools.credits` and the globs
   `tests/explore/*.test.mjs` and `tests/panel/*.test.mjs`
   (`grep -n "tools.credits\|tests/explore\|tests/panel" README.md`).

@@ -69,6 +69,10 @@ export function browser({legacyPolyfill = false, predefined = false, config = {}
       }
     }
 
+    assignedElements() {
+      return [];
+    }
+
     matches() {
       return false;
     }

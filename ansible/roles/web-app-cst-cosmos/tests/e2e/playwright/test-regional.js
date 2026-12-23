@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion, requireDotenvValue } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, FULL, sky, pin, openSky, settle, probe, libraryName, recordCspViolations, cspViolations } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, FULL, sky, pin, openSky, settle, probe, libraryName, recordCspViolations, cspViolations, refused } = require("./_cosmos");
 
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
 const TILES = `${appBaseUrl}/regional-fixture`;
@@ -75,8 +75,9 @@ const creditData = (page) =>
 const outsidePanel = (page) =>
   page.evaluate(() => {
     const named = (node) => node.matches(".credits") || /OpenStreetMap|Terrain Tiles/.test(node.textContent);
-    return [...document.querySelector("cosmos-sky").shadowRoot.querySelectorAll("*")].filter((node) => !node.closest(".panel") && named(node)).length;
+    return [...document.querySelector("cosmos-sky").shadowRoot.querySelectorAll("*")].filter((node) => !node.closest(".panel") && named(node)).map((node) => node.className);
   });
+const mapLine = (page) => sky(page).locator(".map-line");
 
 test.describe("regional horizon", () => {
   test("the copy of horizon.js is served under cosmos.js with the same headers", async ({ request }) => {
@@ -88,11 +89,7 @@ test.describe("regional horizon", () => {
   });
 
   test("with both switches off and without tiles nothing regional loads and the toggles stay hidden", async ({ page }) => {
-    const calls = [];
-    await page.route(TILE, (route) => {
-      calls.push(route.request().url());
-      return route.abort();
-    });
+    const calls = await refused(page, TILE);
     await gotoOnion(page, `${appBaseUrl}/`);
     await pin(page, { ...BERLIN, time: MOMENTS.noon });
     await page.evaluate(() => window.cosmos.open());
@@ -167,7 +164,7 @@ test.describe("regional horizon", () => {
     await expect(map.locator('a[translate="no"]')).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
   });
 
-  test("no credit stands over the sky; the panel loads the credits when the skyline button opens its section", async ({ page }, testInfo) => {
+  test("the map line is the only credit over the sky; the panel loads the credits when the skyline button opens its section", async ({ page }, testInfo) => {
     await gotoOnion(page, `${appBaseUrl}/`);
     await flatTiles(page);
     await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
@@ -181,8 +178,71 @@ test.describe("regional horizon", () => {
     await expect(credits(page).locator('li[data-credit="terrain"]')).toHaveCount(1);
     await expect(credits(page).locator('li[data-credit="map"]')).toHaveCount(1);
     await page.evaluate(() => window.cosmos.close());
-    expect(await outsidePanel(page), "no credit outside the panel, by element or by name").toBe(0);
+    expect(await outsidePanel(page), "outside the panel nothing but the map line, by element or by name").toEqual(["map-line"]);
     await testInfo.attach("credits-sky-map-desktop", { body: await page.screenshot(), contentType: "image/png" });
+  });
+
+  for (const [name, viewport] of Object.entries(VIEWPORTS)) {
+    test(`at ${name} size the map line stands in the lower right corner, in front of the page and clear of the panel, and links to OpenStreetMap`, async ({ page }, testInfo) => {
+      await page.setViewportSize(viewport);
+      await openSky(page);
+      await flatTiles(page);
+      await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
+      await expect(mapLine(page), "no line before a map is on").toHaveCount(0);
+      await page.evaluate(() => {
+        document.body.insertAdjacentHTML("beforeend", '<div id="page-content" style="position: fixed; inset: 0; z-index: 2147483647"></div>');
+        window.cosmos.settings = { map: "on" };
+      });
+      await expect(mapLine(page)).toHaveText(/^\S OpenStreetMap contributors$/);
+      await expect(mapLine(page)).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+      await expect(mapLine(page)).toHaveAttribute("target", "_blank");
+      await expect(mapLine(page)).toHaveAttribute("rel", "noopener noreferrer");
+      await mapLine(page).click({ trial: true });
+      await testInfo.attach(`map-line-${name}`, { body: await page.screenshot(), contentType: "image/png" });
+      await page.keyboard.press("Tab");
+      expect(await sky(page).evaluate((node) => node.shadowRoot.activeElement === null), "the line is no Tab stop before the page's own").toBe(true);
+      await page.evaluate(() => (window.cosmos.settings = { skyline: "on" }));
+      await openCredits(page);
+      await expect(credits(page).locator('li[data-credit="terrain"]')).toHaveCount(1);
+      const [line, panel] = await Promise.all([mapLine(page), sky(page).locator(".panel")].map((part) => part.boundingBox()));
+      expect(line.x + line.width).toBeCloseTo(viewport.width);
+      expect(line.y + line.height).toBeCloseTo(viewport.height);
+      expect(panel.y + panel.height, "the full panel ends above the line").toBeLessThanOrEqual(line.y);
+      await page.evaluate(() => window.cosmos.close());
+      await page.evaluate(() => window.cosmos.explore());
+      await mapLine(page).click({ trial: true });
+    });
+  }
+
+  test("the map line shows while the map does: not with the map or the horizon off, in colors or off mode, or on a covered sky", async ({ page }) => {
+    await openSky(page);
+    await flatTiles(page);
+    await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
+    const set = (values) => page.evaluate((next) => (window.cosmos.settings = next), values);
+    await set({ map: "on" });
+    await expect(mapLine(page)).toBeVisible();
+    for (const [away, back] of [[{ map: "off" }, { map: "on" }], [{ horizon: "off" }, { horizon: "on" }], [{ mode: "colors" }, { mode: "full" }], [{ mode: "off" }, { mode: "full" }]]) {
+      await set(away);
+      await expect(mapLine(page), JSON.stringify(away)).toBeHidden();
+      await set(back);
+      await expect(mapLine(page), JSON.stringify(back)).toBeVisible();
+    }
+    const cover = (colour) =>
+      page.evaluate((background) => {
+        document.body.style.background = background;
+        document.querySelector("cosmos-sky").refresh();
+      }, colour);
+    await cover("rgb(20 20 20)");
+    await expect(mapLine(page), "a covered sky shows no map").toBeHidden();
+    await cover("");
+    await expect(mapLine(page)).toBeVisible();
+    await page.evaluate(() => {
+      const element = document.querySelector("cosmos-sky");
+      element.remove();
+      document.body.prepend(element);
+    });
+    await expect(mapLine(page), "a sky put back shows it again").toBeVisible();
+    await expect(mapLine(page)).toHaveCount(1);
   });
 });
 

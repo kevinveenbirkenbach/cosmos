@@ -92,4 +92,4 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: infinito-nexus/quality/.github/workflows/quality.yml@735e833003e85de93fc8b56f59aca99b0c9248e5 # v1.6.0
+    uses: infinito-nexus/quality/.github/workflows/quality.yml@89811de3381392567f27a23608263db14bf11558 # v1.7.0

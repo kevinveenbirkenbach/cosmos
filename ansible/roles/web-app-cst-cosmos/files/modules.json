@@ -8,6 +8,7 @@
   {"src": "dom.js", "dest": "dom.js", "globe": true},
   {"src": "explore/card.js", "dest": "explore/card.js"},
   {"src": "explore/explore.js", "dest": "explore/explore.js"},
+  {"src": "explore/phone.js", "dest": "explore/phone.js"},
   {"src": "globe/element.js", "dest": "globe/element.js", "globe": true},
   {"src": "globe/model.js", "dest": "globe/model.js", "globe": true},
   {"src": "globe/shared.js", "dest": "globe/shared.js", "globe": true},

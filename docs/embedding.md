@@ -115,7 +115,31 @@ With the horizon `on` nothing of a layer is drawn below the horizon; with it `of
 
 ## Regional horizon
 
-`tiles` names the base URL of a tile service that answers `/elevation/{z}/{x}/{y}.png` (Terrarium elevation) and `/map/{z}/{x}/{y}.png` (raster map), normally the same-origin cache of the `web-app-cst-horizon` role of [horizon](https://github.com/kevinveenbirkenbach/horizon); a `data-cosmos` script passes it as `"tiles"`. Without `tiles` the panel offers no landscape switch and no page calls any tile server. With it, two independent switches act while the horizon is `on`, both `off` by default: `skyline` raises the ground edge to the real hills and mountains within 25 km, and `map` lays the regional map on the ground, straight down being the place and the horizon its 25 km edge, north aligned with the sky's north; with the map on, the view turns down to the nadir. Only a switch turned on loads `upstream/horizon.js` and its tiles, at most 16 per layer; the skyline is kept per place in memory while the page is open, never on the visitor's device. While a switch is on, the Credits section of the panel lists its sources; nothing is written over the sky. A page whose CSP limits `connect-src` needs the tile service's origin in it. A tile service on another origin learns the place from the tile coordinates, together with the visitor's IP address; a page that points `tiles` there needs a legal basis or a processing agreement with that service.
+`tiles` names the base URL of a tile service that answers `/elevation/{z}/{x}/{y}.png` (Terrarium elevation) and `/map/{z}/{x}/{y}.png` (raster map), normally the same-origin cache of the `web-app-cst-horizon` role of [horizon](https://github.com/kevinveenbirkenbach/horizon); a `data-cosmos` script passes it as `"tiles"`. Without `tiles` the panel offers no landscape switch and no page calls any tile server. With it, two independent switches act while the horizon is `on`, both `off` by default: `skyline` raises the ground edge to the real hills and mountains within 25 km, and `map` lays the regional map on the ground, straight down being the place and the horizon its 25 km edge, north aligned with the sky's north; with the map on, the view turns down to the nadir. Only a switch turned on loads `upstream/horizon.js` and its tiles, at most 16 per layer; the skyline is kept per place in memory while the page is open, never on the visitor's device. While a switch is on, the Credits section of the panel lists its sources. While the map is drawn (in the mode `full` on a page that shows the sky, and in explore mode), the line "© OpenStreetMap contributors" also stands in the lower right corner of the window, in front of the page, and links to <https://www.openstreetmap.org/copyright>; no other credit is written over the sky. It covers a strip of 16 pixels at the bottom of that corner, so a page keeps its own controls clear of it; a modal dialog or a popover the page opens later lies in front of it, any other dialog behind it. A page whose CSP limits `connect-src` needs the tile service's origin in it. A tile service on another origin learns the place from the tile coordinates, together with the visitor's IP address; a page that points `tiles` there needs a legal basis or a processing agreement with that service.
+
+## Layers of your own
+
+A page puts a picture of its own into the sky as a child of `<cosmos-sky>` with one of three slots, from back to front:
+
+- `air`: between the stars and the ground, for clouds or aircraft; the hills cover it.
+- `ground`: takes the place of the ground. While such a child is there, cosmos paints no horizon, no skyline and no map, loads no tile and hides the two landscape switches of its panel.
+- `near`: in front of the ground, for rain or a frame.
+
+```html
+<script type="module">
+  const sky = document.querySelector("cosmos-sky");
+  if (sky?.slots?.includes("ground")) {
+    sky.insertAdjacentHTML("beforeend", '<img slot="ground" src="harbour.webp" alt="">');
+  }
+</script>
+```
+
+- A child fills the window and lies behind the page: its size, position and margin are fixed, whatever the styles of the page say, and `transform` moves it; an image is cut to fit (`object-fit: cover`) unless the page sets another fit. Slots are `inert`: nothing in them takes a click or the focus, and a screen reader passes over them, so everything a visitor needs belongs into the page. `z-index` and blend modes of a child end at its slot.
+- A child shows only where cosmos draws the sky: not in the modes `colors` and `off`, not on a covered sky and not inside a frame, unless the visitor explores the sky there. `ground` also gives way to the own ground in the explore mode, because a still picture cannot turn with the sky, and hides while the visitor has the horizon `off`. It also covers the compass letters and star names that lie behind it. To bring the own ground back, remove the child or its `slot` attribute; hiding the child with CSS leaves an empty ground.
+- `document.querySelector("cosmos-sky").slots` is `["air", "ground", "near"]`. An older cosmos has no such property and shows no child: check it and keep your fallback.
+- `document.querySelector("cosmos-sky").view` is `{azimuth, altitude, fov, horizon}`: the direction of view in degrees, `fov` as the degrees across the width of the window, or across its height in the explore mode and on a turned phone, and `horizon` as the height of the flat horizon in the middle of the window, `0` at its top and `1` at its bottom, beyond both when the horizon is out of sight. The sky at rest has `0.86`. While cosmos draws the sky, `cosmos:view` fires on `document` with the same as `detail` when one of them changes, at most once per painted frame.
+- `--cosmos-horizon` on `<cosmos-sky>` is `horizon` as a percentage, so something inside a child can stand on the horizon without a script: `position: absolute; bottom: calc(100% - var(--cosmos-horizon, 86%))`.
+- A page that replaces its body also replaces the sky; add the children again after it.
 
 ## Credits roll
 

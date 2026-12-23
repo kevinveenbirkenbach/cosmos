@@ -8,7 +8,7 @@ import {fileURLToPath} from "node:url";
 import * as module from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/credits.js";
 import {credits} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/horizon.js";
 import {LICENCE} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/constellations.js";
-import {shown} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/credits.js";
+import {MAP_LINE, shown} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/credits.js";
 import {LANDSCAPE} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -72,6 +72,7 @@ test("the terrain notices, the map credit and the author come from the pinned ho
   assert.ok(module.CREDITS.filter(({id}) => id !== "terrain").every((entry) => !("notices" in entry)));
   assert.equal(byId.map.name, credits.map);
   assert.equal(byId.map.url, credits.mapUrl);
+  assert.deepEqual(MAP_LINE, {text: credits.map, href: credits.mapUrl}, "the line over the sky says the same");
   assert.equal(module.AUTHOR, credits.author);
   assert.equal(byId.cosmos.people, module.AUTHOR);
   assert.equal(byId.horizon.people, module.AUTHOR);

@@ -35,7 +35,7 @@ export function recorder() {
 export function draw(ms, layers, bare = false) {
   const {log, paint} = recorder();
   const look = tones(ms, BERLIN.latitude, BERLIN.longitude);
-  const drawn = paintSky(paint, {ms, where: BERLIN, look, view: VIEW, turned: false, bare, ...SIZE, land: FLAT, ...(layers ? {layers} : {})});
+  const drawn = paintSky(paint, {ms, where: BERLIN, look, view: VIEW, turned: false, bare, ...SIZE, land: FLAT, front: paint, ...(layers ? {layers} : {})});
   return {log, look, drawn};
 }
 

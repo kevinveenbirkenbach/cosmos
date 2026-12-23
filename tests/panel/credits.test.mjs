@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {browser} from "../fixtures/browser.mjs";
-import {CreditList, shown} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/credits.js";
+import {CreditList, showMapLine, shown} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/credits.js";
 
 const ALWAYS = ["cosmos", "stars", "names", "figures", "wikidata", "planets", "land", "lights", "zones", "wikipedia"];
 const LAYERED = {horizon: ["skyline", "map"], terrain: ["skyline"], map: ["map"]};
@@ -49,6 +49,48 @@ test("with tiles shown adds horizon and terrain for skyline, horizon and map for
   assert.deepEqual(at(true, false), [...ALWAYS, "horizon", "terrain"]);
   assert.deepEqual(at(false, true), [...ALWAYS, "horizon", "map"]);
   assert.deepEqual(at(true, true), [...ALWAYS, "horizon", "terrain", "map"]);
+});
+
+function skyRoot(popovers) {
+  return {
+    line: null, shown: 0,
+    querySelector() {
+      return this.line;
+    },
+    appendChild(node) {
+      node.remove = () => {
+        this.line = null;
+      };
+      if (popovers) {
+        node.togglePopover = (on) => {
+          this.shown += on ? 1 : 0;
+        };
+      }
+      this.line = node;
+      return node;
+    },
+  };
+}
+
+test("the map line comes with the map, stays one line and goes with it", () => {
+  page();
+  const root = skyRoot(true);
+  showMapLine(root, false);
+  assert.equal(root.line, null, "a sky without a map gets no line");
+  showMapLine(root, true);
+  const {line} = root;
+  showMapLine(root, true);
+  assert.equal(root.line, line, "one line, however often the sky refreshes");
+  assert.equal(root.shown, 2, "a sky put back shows its line again");
+  showMapLine(root, false);
+  assert.equal(root.line, null);
+});
+
+test("a browser without popovers still gets the map line, and the sky goes on", () => {
+  page();
+  const root = skyRoot(false);
+  showMapLine(root, true);
+  assert.equal(text(root.line), "© OpenStreetMap contributors");
 });
 
 test("the credit list is a closed Credits section that loads nothing before its first opening", async () => {

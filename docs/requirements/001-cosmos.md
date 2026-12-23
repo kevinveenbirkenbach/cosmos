@@ -72,7 +72,8 @@ Decided 2026-11-11:
     imports; import maps, which every embedding page would have to carry;
     plain imports revalidated on every load; a bundler such as esbuild or
     Vite, which needs a build step; a TypeScript or npm build.
-11. **Controls**: no floating element in apps. `Alt+Shift+C` opens and closes
+11. **Controls**: no floating element in apps, except the map's credit line
+    (009 decision 8, amended 2026-12-23). `Alt+Shift+C` opens and closes
     the settings panel, is ignored inside text fields and is overridable per
     deployment. Apps hook the panel into their own menus through the
     `<cosmos-globe>` menu icon, a `data-cosmos-open` attribute, a
@@ -109,11 +110,11 @@ Decided 2026-11-11:
     `prefers-reduced-motion` keeps the sky still. Rejected: parallax only,
     camera AR; treating every `requestPermission` browser as iOS (Chrome
     158 on Android then never followed, deploy 2026-11-12).
-15. **Real sky**: stars come from a bright-star catalogue whose licence passes
-    `kvb-check-legal`, placed for the viewer's place and time like sun and
-    moon; the Earth of the globe comes from public-domain Natural Earth land
-    data. The city lights of the globe's night side come from NASA's Black
-    Marble (008). Rejected: the orchestrator's seeded random stars, which a phone held
+15. **Real sky**: stars come from the Yale Bright Star Catalogue, for which
+    no licence is known (corrected 2026-12-23, terms in `NOTICE.md`), placed
+    for the viewer's place and time like sun and moon; the Earth of the globe
+    comes from public-domain Natural Earth land data. The city lights of the
+    globe's night side come from NASA's Black Marble (008). Rejected: the orchestrator's seeded random stars, which a phone held
     against the real sky exposes.
 16. **Rendering**: Canvas2D at device-pixel ratio 1, repainted once a minute
     and continuously only while the phone moves or the panel is open, paused

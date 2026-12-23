@@ -464,6 +464,7 @@ require("./test-explore");
 require("./test-names");
 require("./test-regional");
 require("./test-layers");
+require("./test-slots");
 require("./test-place");
 require("./test-globe");
 require("./test-globe-embed");

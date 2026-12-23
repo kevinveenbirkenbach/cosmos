@@ -36,15 +36,16 @@
 Everything below this line is meant literally.
 
 cosmos, by Kevin Veen-Birkenbach, is released under the MIT licence (see
-`LICENSE`), except
-`ansible/roles/web-app-cst-cosmos/files/javascript/upstream/constellations.js`,
-which is under CC BY-SA 2.0 (see Constellation figures below). It embeds data
-from the third-party sources below; its icons are its own. `tools/data.py`
-regenerates the `DATA` line of
+`LICENSE`). That licence does not cover the data cosmos embeds from the
+third-party sources below: each stays under the terms its section names, and
+where none are known the section says so.
+`ansible/roles/web-app-cst-cosmos/files/javascript/upstream/constellations.js`
+is under CC BY-SA 2.0 (see Constellation figures below). The icons of cosmos
+are its own. From these sources `tools/data.py` regenerates the `DATA` line of
 `ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js`, the star
 facts of `names.js`, the figures of `constellations.js`, the fine land mask of
-`land.js` and the city lights of `lights.js` next to it from them; it pins
-each download to a commit or a SHA-256.
+`land.js` and the city lights of `lights.js` next to it; it pins each download
+to a commit or a SHA-256.
 
 `tools/credits/sources.json` is the only place a credit is written by hand.
 `python3 -m tools.credits` writes this file, `upstream/credits.js` and the
@@ -76,14 +77,20 @@ synthesized in the browser; it embeds no recording.
   <https://raw.githubusercontent.com/brettonw/YaleBrightStarCatalog/abffb3b7223ae37e879b0a3ff5b49ad06aed5576/bsc5-orig.json>
   (SHA-256 `28cb835cbd2d72ced9ef9d20d9b5d92f05f649dfd39a509b1cf82dbd3c5f2fb9`)
 - **URL**: <https://github.com/brettonw/YaleBrightStarCatalog>
-- **Licence**: MIT
+- **Licence**: MIT for the JSON conversion, none stated for the catalogue
 - **Licence URL**:
   <https://github.com/brettonw/YaleBrightStarCatalog/blob/abffb3b7223ae37e879b0a3ff5b49ad06aed5576/LICENSE>
-- **Upstream terms**: the catalogue's own ReadMe (V/50, shipped as
-  `bsc5.readme.txt` in the same commit) states no copyright. HEASARC, which
-  distributes the catalogue for NASA, states: "HEASARC materials are all
-  available freely for your use."
-  (<https://heasarc.gsfc.nasa.gov/docs/heasarc/data_policy.html>)
+- **Upstream terms**: the MIT licence covers the JSON conversion by Bretton
+  Wade. For the catalogue itself no licence is known. Its ReadMe (V/50,
+  shipped as `bsc5.readme.txt` in the same commit) names no copyright holder
+  and says: "It has been made available only for dissemination on the
+  Astronomical Data Center CD ROM." HEASARC, which distributes the catalogue
+  "solely for the purposes of scientific research", does not own the copyright
+  and states: "It is possible that Yale University Observatory and/or the
+  authors listed in the References section still retain the copyright and
+  intellectual property rights on this 5th edition."
+  (<https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html>, read on
+  2026-12-23)
 - **Extracted**: `DATA.stars`: the J2000 right ascension and declination
   (fields `RAh` to `DEs`, in degrees, rounded to 0.01) and `Vmag` (rounded to
   0.1) of the 902 entries with `Vmag` <= 4.50, brightest first. 890 of them
@@ -122,9 +129,17 @@ SOFTWARE.
 - **People**: IAU Working Group on Star Names, list kept by Eric Mamajek
 - **Pinned file**: <https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt>
   (SHA-256 `84fac0c90f1b19abc491c2793469e0caa7b003ad1bc93a790ca41147010d0eb0`)
-- **URL**: <https://www.iau.org/WG280/WG280/Home.aspx>
+- **URL**: <https://exopla.net/star-names/modern-iau-star-names/>
 - **Licence**: CC BY 4.0
 - **Licence URL**: <https://creativecommons.org/licenses/by/4.0/>
+- **Licence terms**: the list states: "All IAU-produced products (Images,
+  Videos, Texts) are released under Creative Commons Attribution"; the IAU
+  names version 4.0 for its website
+  (<https://www.iau.org/IAU/Iau/Copyright.aspx>). The working group adds that
+  the names themselves "belong to the public domain and are not owned by
+  anybody (neither the IAU nor WGSN)"
+  (<https://exopla.net/star-names/modern-iau-star-names/>, read on
+  2026-12-23).
 - **Extracted**: the first column of `names.js`: the proper name of each
   catalogue star the list names by its HR number. The Bayer and Flamsteed
   designations, constellations, spectral types, B-V indices and parallaxes
@@ -190,12 +205,16 @@ SOFTWARE.
 ## Planet positions: JPL approximate Keplerian elements
 
 - **Name**: Keplerian elements for approximate positions of the major planets
-  (table 1, valid 1800 AD to 2050 AD), E. M. Standish, Solar System Dynamics
-  Group, Jet Propulsion Laboratory, California Institute of Technology.
-- **People**: E. Myles Standish, JPL Solar System Dynamics
+  (table 1, valid 1800 AD to 2050 AD), from an article by E. M. Standish and
+  J. G. Williams (1992), Solar System Dynamics Group, Jet Propulsion
+  Laboratory, California Institute of Technology.
+- **People**: E. Myles Standish, J. G. Williams, JPL Solar System Dynamics
 - **URL**: <https://ssd.jpl.nasa.gov/planets/approx_pos.html>
-- **Licence**: a work of the United States government, not subject to
-  copyright in the United States
+- **Licence**: none stated; published by JPL with permission from the author
+- **Upstream terms**: the page names no licence. It states: "This content is
+  from an article written by E.M. Standish and J.G. Williams in 1992. It has
+  been published here with permission from the author and reformatted for
+  optimal web-based presentation." (read on 2026-12-23)
 - **Used**: `astro/planets.js` computes the positions of Mercury, Venus, Mars,
   Jupiter and Saturn from these elements and their rates per century.
 - **Test reference**: the positions of the same five planets from JPL Horizons
@@ -296,7 +315,8 @@ SOFTWARE.
 ## Star cards: Wikipedia and Wikimedia Commons
 
 - **Name**: Wikipedia and Wikimedia Commons
-- **People**: the authors of each article and picture, named on the card
+- **People**: the authors of each article, reached by the link to it, and of
+  each picture, named on the card
 - **URL**: <https://www.wikipedia.org/>
 - **Licence**: CC BY-SA 4.0 for the text, per picture for pictures
 - **Licence URL**: <https://creativecommons.org/licenses/by-sa/4.0/>
@@ -324,7 +344,23 @@ SOFTWARE.
 - **People**: Mapzen, AWS Open Data and eleven providers, each named in its
   notice
 - **URL**: <https://github.com/tilezen/joerd/blob/master/docs/attribution.md>
-- **Licence**: attribution as each provider's notice requires
+- **Licence**: one per provider, named in the notice file
+- **Provider licences**, as the attribution page of Terrain Tiles names them:
+  Australia: CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>).
+  Austria: CC BY 3.0 AT (<https://creativecommons.org/licenses/by/3.0/at/>).
+  Canada: Open Government Licence – Canada
+  (<https://open.canada.ca/en/open-government-licence-canada>). Mexico: INEGI,
+  free use of information (<https://www.inegi.org.mx/inegi/terminos.html>).
+  New Zealand: CC BY 3.0 NZ
+  (<https://creativecommons.org/licenses/by/3.0/nz/>). Norway: CC BY 4.0
+  (<https://creativecommons.org/licenses/by/4.0/>). United Kingdom: Open
+  Government Licence v3.0
+  (<https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/>).
+  Europe: EU-DEM, attribution to Copernicus. ArcticDEM: use, distribution and
+  change without permission. ETOPO1, 3DEP, GMTED2010 and SRTM: public domain.
+- **Changes**: Terrain Tiles merges the providers' data into one grid of
+  tiles; horizon computes the skyline from those tiles. No provider endorses
+  cosmos.
 - **Notices**:
   - ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc.,
     imagery and funded under National Science Foundation awards 1043681,
@@ -356,11 +392,17 @@ SOFTWARE.
 - **URL**: <https://www.openstreetmap.org/copyright>
 - **Licence**: ODbL 1.0
 - **Licence URL**: <https://opendatacommons.org/licenses/odbl/1-0/>
+- **Attribution**: shown in the corner of the sky while the map is drawn,
+  linked to <https://www.openstreetmap.org/copyright>, as the Attribution
+  Guidelines of the OpenStreetMap Foundation
+  (<https://osmfoundation.org/wiki/Licence/Attribution_Guidelines>) and its
+  Tile Usage Policy (<https://operations.osmfoundation.org/policies/tiles/>)
+  ask.
 
 ## With thanks
 
 - ESA: The Hipparcos and Tycho Catalogues (ESA SP-1200, 1997), whose numbers
-  identify the figure stars
+  identify the figure stars; no data of the catalogue ships
   (<https://www.cosmos.esa.int/web/hipparcos/catalogues>).
 - Jean Meeus: Astronomical Algorithms, whose series for the sun, the moon and
   the sidereal time astro/astro.js computes

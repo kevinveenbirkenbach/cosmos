@@ -760,6 +760,8 @@ moment a criterion names. "Spy" means an init script that wraps
 - [x] At 2 s the dialog's computed background is black, the canvas `.stars`
   holds lit pixels and `p.line` is not visible; with the published place
   `null` the canvas holds none (Playwright).
+- [x] The stars of the roll also show in the mode `colors`, where the sky
+  itself is hidden (Playwright).
 - [x] `rollStars` returns only dots inside the given width and height, and
   none for a place of `null` (unit test).
 - [x] At 6 s `p.line` is visible and reads "In a galaxy not far away, in
