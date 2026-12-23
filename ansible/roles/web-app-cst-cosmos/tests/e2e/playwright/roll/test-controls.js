@@ -1,6 +1,7 @@
 const { test, expect } = require("@playwright/test");
+const { resolveTimeout } = require("../timeouts");
 const { appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, pin, recordCspViolations, cspViolations, FULL, probe, evaluated, watchProblems, hide, context } = require("../_cosmos");
-const { at, roll, start, opened, closed, modules, night, rolling, requested, spyAudio, audio, seek, playFrom, box, starStretch, tapped } = require("./_roll");
+const { at, roll, start, opened, closed, modules, night, rolling, requested, spyAudio, audio, playing, seek, playFrom, box, slip, starStretch, tapped } = require("./_roll");
 
 const sound = (page) => roll(page).locator("button.sound");
 const animations = (page) => roll(page).evaluate((dialog) => dialog.getAnimations({ subtree: true }).map(({ playState, currentTime }) => ({ playState, currentTime })));
@@ -19,6 +20,12 @@ const onePressPlays = async (page) => {
   await expect.poll(() => audio(page)).toEqual(["running"]);
   await expect(roll(page)).toHaveAttribute("data-sound", "on");
   await expect(sound(page)).toHaveAttribute("aria-pressed", "true");
+};
+const clock = (page) => page.evaluate(() => window.__audio[0].currentTime);
+const together = async (page, moment) => {
+  const from = await clock(page);
+  await expect.poll(() => clock(page), { message: `the music plays ${moment}`, timeout: resolveTimeout(10_000) }).toBeGreaterThan(from + 0.3);
+  await expect.poll(() => slip(page), { message: `music and picture stand at the same place ${moment}`, timeout: resolveTimeout(5_000) }).toBeLessThan(0.3);
 };
 const soundOnlyInsideGestures = (page) =>
   page.addInitScript(() => {
@@ -308,13 +315,95 @@ test.describe("credits roll sound", () => {
     await onePressPlays(page);
   });
 
-  test("when the browser takes the sound away, as a phone does for a call, Sound shows off and one press brings it back", async ({ page }) => {
+  test("after five taps in a browser that keeps the sound back, one press of Sound starts the fanfare in the middle of the bar the film has reached", async ({ page }) => {
+    await soundOnlyInsideGestures(page);
+    await spyAudio(page);
+    await night(page);
+    await tapped(page);
+    await playFrom(page, at(await modules(page), 12));
+    await onePressPlays(page);
+    await together(page, "after the first press");
+    const first = await page.evaluate(() => Math.min(...window.__tones.map((when, index) => when - window.__laid[index])));
+    expect(first, "no note is laid into the past").toBeGreaterThan(-0.1);
+    expect(first, "the music goes on at once, not with the next bar").toBeLessThan(0.2);
+  });
+
+  test("the music stands where the film is from the start and after every Pause", async ({ page }) => {
+    await spyAudio(page);
+    await night(page);
+    await tapped(page);
+    await expect(roll(page)).toHaveAttribute("data-sound", "on");
+    await together(page, "after the start");
+    const score = await playing(page);
+    const pause = roll(page).locator("button.pause");
+    for (const time of ["first", "second", "third"]) {
+      await pause.click();
+      await expect.poll(() => audio(page)).toEqual(["suspended"]);
+      await pause.click();
+      await expect(roll(page)).toHaveAttribute("data-sound", "on");
+      await together(page, `after the ${time} Pause`);
+      await expect.poll(() => playing(page), { message: "the fanfare plays once, not twice", timeout: resolveTimeout(5_000) }).toBeLessThanOrEqual(score);
+    }
+  });
+
+  test("whoever comes back to the tab and presses Pause twice at once still has the sound", async ({ page }) => {
     await spyAudio(page);
     await night(page);
     await tapped(page);
     await expect(sound(page)).toHaveAttribute("aria-pressed", "true");
-    await page.evaluate(() => window.__audio[0].suspend());
+    await hide(page, true);
+    await expect.poll(() => audio(page)).toEqual(["suspended"]);
+    await expect(roll(page)).toHaveAttribute("data-sound", "off");
+    await expect(sound(page), "a hidden tab is no wish for silence").toHaveAttribute("aria-pressed", "true");
+    await hide(page, false);
+    await roll(page).locator("button.pause").click({ clickCount: 2 });
+    await expect(roll(page)).toHaveAttribute("data-sound", "on");
+    await expect(sound(page)).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("when the sound does not come back with the tab, Sound shows off after a moment and one press brings it back", async ({ page }) => {
+    await spyAudio(page);
+    await night(page);
+    await tapped(page);
+    await expect(roll(page)).toHaveAttribute("data-sound", "on");
+    await page.evaluate(() => (window.__audio[0].resume = () => new Promise(() => {})));
+    await hide(page, true);
+    await expect.poll(() => audio(page)).toEqual(["suspended"]);
+    await hide(page, false);
+    await expect(sound(page), "nothing plays, so the button says so").toHaveAttribute("aria-pressed", "false");
+    await page.evaluate(() => delete window.__audio[0].resume);
     await onePressPlays(page);
+  });
+
+  test("when the browser takes the sound away, as a phone does for a call, Sound shows off and one press brings it back where the film is", async ({ page }) => {
+    await spyAudio(page);
+    await night(page);
+    await tapped(page);
+    await expect(sound(page)).toHaveAttribute("aria-pressed", "true");
+    const score = await playing(page);
+    await page.evaluate(() => window.__audio[0].suspend());
+    await expect(roll(page)).toHaveAttribute("data-sound", "off");
+    await playFrom(page, at(await modules(page), 5));
+    await onePressPlays(page);
+    await together(page, "after the call");
+    await expect.poll(() => playing(page), { message: "only the rest of the fanfare plays, and once", timeout: resolveTimeout(5_000) }).toBeLessThan(score);
+  });
+
+  test("in the still view Sound turned off and on again goes on with the same fanfare", async ({ browser }) => {
+    const still = await context(browser);
+    const page = await still.newPage();
+    await spyAudio(page);
+    await night(page);
+    await tapped(page);
+    await expect(roll(page)).toHaveAttribute("data-sound", "on");
+    const laid = await page.evaluate(() => window.__tones.length);
+    expect(laid).toBeGreaterThan(0);
+    for (const state of ["off", "on"]) {
+      await page.keyboard.press("KeyM");
+      await expect(roll(page)).toHaveAttribute("data-sound", state);
+    }
+    expect(await page.evaluate(() => window.__tones.length)).toBe(laid);
+    await still.close();
   });
 
   test("in a browser that can play no sound the button never claims any, also when it was pressed during Pause", async ({ page }) => {

@@ -210,14 +210,16 @@ then.
     Rejected: a card that asks first (declined by the operator); music
     from the first frame (the hush under the title line is picked); a low
     note under the title line (not picked). Amended by decision 29: the
-    gesture and what the Sound button shows.
+    gesture and what the Sound button shows. Amended by ci/015, decision 6:
+    the first chord is laid once the audio clock moves.
 17. **Length from the score, one clock**: 42 bars of four beats at 104
     beats a minute, 96.9 s, after a lead of 9 s. The lead, the bar ranges
     of title, crawl, pan and final chord and the duration are exported by
     `panel/fanfare.js` and computed, never written a second time. The
     roll's clock is the `currentTime` of the crawl's animation, whose
     delay covers everything before it; pausing pauses picture and sound
-    together. Amended by decision 29: the clock after the crawl.
+    together. Amended by decision 29: the clock after the crawl. Amended by
+    ci/015, decision 6: music that stands apart from the film is laid anew.
 18. **Controls**: three buttons at the top right, in this order: Sound
     (`aria-pressed`, key `M`), Pause (`aria-pressed`) and Close (Esc). The
     Sound button has the focus when the roll opens. Mute lowers the master
@@ -270,7 +272,9 @@ then.
     clock. The peak stays about 12 dB below full scale behind a compressor
     and the first chord swells in over 300 ms. Rejected: an audio buffer,
     a decoded file, an `AudioWorklet`, a fetch, because "synthesized,
-    without samples" must be provable from the source text.
+    without samples" must be provable from the source text. Amended by
+    ci/015, decision 6: a silent `ConstantSourceNode` shows that the clock
+    moves, and the notes still to come are laid again after an interruption.
 23. **Guardrails, and the accepted risk** (pick): the roll takes the
     opening's structure on purpose, as parody: a still line, a title that
     recedes on the first chord, yellow text receding over stars, a tilt
@@ -308,6 +312,8 @@ then.
       creates the one audio context where the browser has one and calls
       `changed(audible)` after everything that can start or end the sound;
       `start(offset)`, `mute(on)`, `pause()`, `resume()`, `close()`.
+      Amended by ci/015, decision 6: `held(score, offset)` gives the notes
+      that sound at `offset`, with the rest of their length.
     - `panel/pan.js`: `PAN` (rise 0.6, side 0.6, cap 512), the pure
       `panFrames(width, height)` with the keyframes of the starfield and
       of the Earth, and the class `Pan`: `new Pan({time, author, notice,
@@ -322,7 +328,8 @@ then.
       `rollStars(stars, ms, place, width, height)`.
     - `panel/roll.js`: `roll(sky)`, which builds the dialog with the
       children `canvas.stars`, `p.line`, `div.title`,
-      `div.stage > article.plane`, the pan's `.earth` and `div.controls`
+      `div.stage > div.space > article.plane` (`div.space` since ci/015,
+      decision 6), the pan's `.earth` and `div.controls`
       with `button.sound`, `button.pause` and `button.close`, and carries
       `data-sound` (`on` or `off`).
     - `cosmos.mjs`: `globalThis.cosmos.credits`, which imports
@@ -876,7 +883,9 @@ moment a criterion names. "Spy" means an init script that wraps
   (Playwright spy).
 - [x] At any moment `data-sound` is `on` exactly when the context runs and
   the Sound button is pressed (Playwright spy, checked after a click start
-  and after a start by the hash on load).
+  and after a start by the hash on load). Amended by
+  [015](ci/015-firefox-and-webkit.md), decision 6: "runs" means that the clock
+  of the context moves, which shows about a tenth of a second after its start.
 - [x] `events(SCORE, 0)` returns every note of the score once and no note
   before 0, and `Fanfare.start` schedules them `LEAD_MS` after the roll's
   start (unit test on `events`; Playwright spy on the first oscillator's

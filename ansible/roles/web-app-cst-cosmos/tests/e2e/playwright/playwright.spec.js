@@ -133,6 +133,19 @@ test("Alt+Shift+C toggles the panel, Esc closes it, and text fields keep the key
   expect(await panelOpen(page)).toBe(false);
 });
 
+test("the panel lies above everything of the page, and a click beside it closes it", async ({ page }) => {
+  await settledSky(page);
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML("beforeend", '<div style="position: fixed; inset: 0; z-index: 2147483647"></div>');
+    window.cosmos.open();
+  });
+  const { x, y, width, height } = await sky(page).locator(".panel").boundingBox();
+  const inside = ([left, top]) => document.elementFromPoint(left, top)?.shadowRoot?.elementFromPoint(left, top)?.closest(".panel") instanceof HTMLElement;
+  expect(await page.evaluate(inside, [x + width / 2, y + height / 2])).toBe(true);
+  await page.mouse.click(x > 40 ? x - 20 : x + width + 20, y + height / 2);
+  await expect.poll(() => panelOpen(page)).toBe(false);
+});
+
 test("hotkey=ctrl+alt+k replaces Alt+Shift+C", async ({ page }) => {
   await gotoOnion(page, `${appBaseUrl}/`);
   await pin(page, { hotkey: "ctrl+alt+k" });
@@ -470,6 +483,7 @@ require("./test-globe");
 require("./test-globe-embed");
 require("./roll/test-roll");
 require("./roll/test-controls");
+require("./roll/test-crawl");
 
 test("guest: public-landing → auth chain → never authenticated", async ({ page }) => {
   await runGuestFlow(page);

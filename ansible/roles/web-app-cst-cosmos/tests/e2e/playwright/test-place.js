@@ -43,8 +43,8 @@ test.describe("public coordinates", () => {
     await expect.poll(() => published(page)).toEqual({ place: "gps", latitude: 48.14, longitude: 11.58 });
   });
 
-  test("with the timezone Etc/UTC and no data-cosmos default both coordinates are null", async ({ browser }) => {
-    const context = await browser.newContext({ ignoreHTTPSErrors: true, timezoneId: "Etc/UTC" });
+  test("with the timezone UTC and no data-cosmos default both coordinates are null", async ({ browser }) => {
+    const context = await browser.newContext({ ignoreHTTPSErrors: true, timezoneId: "UTC" });
     const page = await context.newPage();
     await probe(page, "/cosmos-probe/place-unknown.html", {});
     await expect.poll(() => published(page)).toEqual({ place: "none", latitude: null, longitude: null });
@@ -55,8 +55,8 @@ test.describe("public coordinates", () => {
     attribute: { timezoneId: "Europe/Berlin", gps: false, config: {} },
     gps: { timezoneId: "Europe/Berlin", gps: true, config: {} },
     timezone: { timezoneId: "Europe/Berlin", gps: false, config: {} },
-    default: { timezoneId: "Etc/UTC", gps: false, config: { latitude: "50.1", longitude: "8.7" } },
-    none: { timezoneId: "Etc/UTC", gps: false, config: {} },
+    default: { timezoneId: "UTC", gps: false, config: { latitude: "50.1", longitude: "8.7" } },
+    none: { timezoneId: "UTC", gps: false, config: {} },
   })) {
     test(`settings.place keeps returning the label ${label} for its source`, async ({ browser }) => {
       const context = await browser.newContext({ ignoreHTTPSErrors: true, timezoneId });

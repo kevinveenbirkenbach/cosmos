@@ -54,10 +54,10 @@ const freshTexts = async (page) => {
   });
   return page.evaluate(() => window.__cosmosTexts);
 };
-const servePage = async (page, path, body, headers = {}) => {
+const servePage = async (page, path, body, headers = {}, navigation) => {
   const url = `${appBaseUrl}${path}`;
   await page.route(url, (route) => route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", headers, body }));
-  return gotoOnion(page, url);
+  return gotoOnion(page, url, navigation);
 };
 const attr = (value) => JSON.stringify(value).replace(/[&'<]/g, (char) => `&#${char.charCodeAt(0)};`);
 const stubGps = (page, coords) =>
@@ -87,7 +87,7 @@ const html = (scripts, body, { style = "", config = null, bare = false } = {}) =
     .flat()
     .map((src) => `<script type="module" src="${src}"${config && src === FULL ? ` data-cosmos='${attr(config)}'` : ""}></script>`)
     .join("")}</head><body>${body}</body></html>`;
-const probe = (page, scripts, body, options = {}) => servePage(page, probePath(), html(scripts, body, options), options.headers || {});
+const probe = (page, scripts, body, options = {}) => servePage(page, probePath(), html(scripts, body, options), options.headers || {}, options.navigation);
 const paints = (page, id) =>
   page.evaluate((name) => {
     const globe = document.getElementById(name);

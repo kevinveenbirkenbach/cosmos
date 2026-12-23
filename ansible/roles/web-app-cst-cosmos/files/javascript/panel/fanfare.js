@@ -81,6 +81,12 @@ export function events(score, offset) {
     .sort((first, second) => first.start - second.start);
 }
 
+export function held(score, offset) {
+  return events(score, 0)
+    .filter(({voice, start, length}) => voice !== "timpani" && start < offset && start + length > offset + RELEASE_S)
+    .map((note) => ({...note, length: note.start + note.length - offset}));
+}
+
 const MASTER = 0.25;
 const MUTE_S = 0.02;
 const SWELL_S = 0.3;
@@ -91,6 +97,9 @@ const ECHO = {delay: 0.19, feedback: 0.18};
 const LEVEL = {melody: 0.16, chords: 0.05, bass: 0.12, timpani: 0.35};
 const QUIET = 0.55;
 const TIMPANI = {rise: 1.5, fall: 0.12, ring: 0.9};
+const BEACON_S = 0.1;
+const SLIP_S = 0.1;
+const PATIENCE_MS = 2000;
 
 function loudness(start) {
   const bar = Math.floor(start * 1000 / barMs(SCORE)) + 1;
@@ -100,6 +109,12 @@ function loudness(start) {
 export class Fanfare {
   #context = null;
   #master = null;
+  #take = null;
+  #tones = [];
+  #origin = 0;
+  #moving = false;
+  #awaited = null;
+  #patience = null;
   #muted = false;
   #changed;
 
@@ -123,18 +138,24 @@ export class Fanfare {
     feedback.connect(echo);
     feedback.connect(compressor);
     compressor.connect(context.destination);
-    context.addEventListener("statechange", () => this.#report());
+    context.addEventListener("statechange", () => this.#turned());
     this.resume();
   }
 
   start(offset) {
-    if (!this.#context) {
+    const now = this.#context?.currentTime;
+    if (!this.#context || (this.#take && Math.abs(now - this.#origin - offset) < SLIP_S)) {
       return;
     }
-    const now = this.#context.currentTime;
-    for (const note of events(SCORE, offset)) {
-      const at = now + note.start - offset;
-      const swell = note.start === 0 ? SWELL_S : ATTACK_S;
+    if (this.#take) {
+      this.#drop(this.#take, this.#tones.splice(0));
+    }
+    this.#origin = now - offset;
+    this.#take = this.#context.createGain();
+    this.#take.connect(this.#master);
+    for (const note of [...held(SCORE, offset), ...events(SCORE, offset)]) {
+      const at = now + Math.max(0, note.start - offset);
+      const swell = note.start === 0 && offset <= 0 ? SWELL_S : ATTACK_S;
       const level = LEVEL[note.voice] * loudness(note.start);
       if (note.voice === "timpani") {
         this.#drum(note.frequency, at, level);
@@ -158,15 +179,66 @@ export class Fanfare {
 
   resume() {
     const report = () => this.#report();
-    return this.#context ? this.#context.resume().then(report, report) : report();
+    clearTimeout(this.#patience);
+    this.#patience = setTimeout(() => this.#moving || report(), PATIENCE_MS);
+    return this.#context ? this.#context.resume().then(() => this.#listen(), report) : report();
   }
 
   close() {
+    clearTimeout(this.#patience);
+    this.#awaited = null;
     return this.#context?.state === "closed" ? null : this.#context?.close();
   }
 
   #report() {
-    this.#changed(this.#context?.state === "running" && !this.#muted);
+    this.#changed(this.#moving && this.#context.state === "running" && !this.#muted);
+  }
+
+  #turned() {
+    if (this.#context.state === "running") {
+      this.#listen();
+      return;
+    }
+    this.#awaited = null;
+    this.#moving = false;
+    this.#report();
+  }
+
+  #listen() {
+    const context = this.#context;
+    if (context.state === "running") {
+      const beacon = this.#beacon(() => {
+        if (this.#awaited === beacon) {
+          this.#moving = context.state === "running";
+          this.#report();
+        }
+      });
+      this.#awaited = beacon;
+    }
+  }
+
+  #beacon(seen) {
+    const beacon = this.#context.createConstantSource();
+    beacon.offset.value = 0;
+    beacon.connect(this.#context.destination);
+    beacon.addEventListener("ended", seen);
+    beacon.start();
+    beacon.stop(this.#context.currentTime + BEACON_S);
+    return beacon;
+  }
+
+  #drop(take, tones) {
+    take.gain.setTargetAtTime(0, this.#context.currentTime, MUTE_S);
+    this.#beacon(() => {
+      tones.forEach((tone) => tone.stop());
+      take.disconnect();
+    });
+  }
+
+  #sound(tone, at, end) {
+    tone.start(at);
+    tone.stop(end + 0.02);
+    this.#tones.push(tone);
   }
 
   #brass(frequencies, at, length, swell, level) {
@@ -183,7 +255,7 @@ export class Fanfare {
     gain.gain.setValueAtTime(level, Math.max(at + swell, end - RELEASE_S));
     gain.gain.linearRampToValueAtTime(0, end);
     filter.connect(gain);
-    gain.connect(this.#master);
+    gain.connect(this.#take);
     for (const hz of frequencies) {
       for (const cents of [-DETUNE_CENTS, DETUNE_CENTS]) {
         const tone = context.createOscillator();
@@ -191,8 +263,7 @@ export class Fanfare {
         tone.frequency.value = hz;
         tone.detune.value = cents;
         tone.connect(filter);
-        tone.start(at);
-        tone.stop(end + 0.02);
+        this.#sound(tone, at, end);
       }
     }
   }
@@ -207,8 +278,7 @@ export class Fanfare {
     gain.gain.setValueAtTime(level, at);
     gain.gain.exponentialRampToValueAtTime(0.001, at + TIMPANI.ring);
     tone.connect(gain);
-    gain.connect(this.#master);
-    tone.start(at);
-    tone.stop(at + TIMPANI.ring + 0.02);
+    gain.connect(this.#take);
+    this.#sound(tone, at, at + TIMPANI.ring);
   }
 }

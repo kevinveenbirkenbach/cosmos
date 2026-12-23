@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {SCORE, THEME, LEAD_MS, PHASES, DURATION_MS, barMs, events} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/fanfare.js";
+import {Fanfare, SCORE, THEME, LEAD_MS, PHASES, DURATION_MS, barMs, events, held} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/fanfare.js";
 
 const VOICES = ["melody", "chords", "bass", "timpani"];
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -90,4 +90,44 @@ test("events from an offset return only the notes that start at or after it", ()
   assert.ok(later.length > 0 && later.length < events(SCORE, 0).length);
   assert.ok(later.every(({start}) => start >= 30));
   assert.equal(later.length, events(SCORE, 0).filter(({start}) => start >= 30).length);
+});
+
+test("wherever the fanfare is taken up again, every chord goes on, no drum is struck late and no note comes twice", () => {
+  const all = events(SCORE, 0);
+  const end = SCORE.bars * barMs(SCORE) / 1000;
+  for (let offset = 0.05; offset < end - 0.5; offset += 0.37) {
+    const now = held(SCORE, offset);
+    const later = events(SCORE, offset);
+    assert.ok(now.length > 0 || later[0].start - offset < 0.2, `${offset}`);
+    const sounding = all.filter(({voice, start, length}) => voice !== "timpani" && start < offset && start + length > offset + 0.2);
+    for (const note of sounding) {
+      assert.ok(now.some(({voice, frequency, start}) => voice === note.voice && frequency === note.frequency && start === note.start), `${note.voice} at ${offset}`);
+    }
+    for (const note of now) {
+      const whole = all.find(({voice, frequency, start}) => voice === note.voice && frequency === note.frequency && start === note.start);
+      assert.ok(note.voice !== "timpani" && note.start < offset, `${offset}`);
+      assert.ok(Math.abs(offset + note.length - whole.start - whole.length) < 1e-9, `${offset}`);
+      assert.ok(!later.some(({voice, frequency, start}) => voice === note.voice && frequency === note.frequency && start === note.start), `${offset}`);
+    }
+  }
+  assert.deepEqual(held(SCORE, 0), []);
+});
+
+test("the wait for a silent browser starts anew with every resume and ends with the roll", ({mock}) => {
+  mock.timers.enable({apis: ["setTimeout"]});
+  const heard = [];
+  const fanfare = new Fanfare((audible) => heard.push(audible));
+  fanfare.resume();
+  mock.timers.tick(1900);
+  fanfare.resume();
+  const before = heard.length;
+  mock.timers.tick(1900);
+  assert.equal(heard.length, before, "the first wait is over");
+  mock.timers.tick(100);
+  assert.deepEqual(heard.slice(before), [false], "the second wait counts in full");
+  fanfare.resume();
+  const last = heard.length;
+  fanfare.close();
+  mock.timers.tick(2000);
+  assert.equal(heard.length, last, "nobody listens after the end");
 });

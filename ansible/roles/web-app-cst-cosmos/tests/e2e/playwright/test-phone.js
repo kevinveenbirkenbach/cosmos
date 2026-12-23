@@ -10,11 +10,14 @@ const motionAsks = (page) => page.evaluate(() => window.__motionAsks);
 const turnPhone = (page) =>
   page.evaluate(() => {
     const type = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
-    window.dispatchEvent(new DeviceOrientationEvent(type, { alpha: 0, beta: 120, gamma: 0, absolute: true }));
+    const built = document.createEvent("DeviceOrientationEvent");
+    built.initDeviceOrientationEvent?.(type, false, false, 0, 120, 0, true);
+    window.dispatchEvent(built.type === type ? built : new DeviceOrientationEvent(type, { alpha: 0, beta: 120, gamma: 0, absolute: true }));
   });
+const sensorsAllowed = (browser) => (browser.browserType().name() === "chromium" ? { permissions: SENSORS } : {});
 const phoneContext = (browser, options) => browser.newContext({ ...devices["Pixel 7"], ignoreHTTPSErrors: true, ...options });
 const sensorPhone = async (browser, options) => {
-  const context = await phoneContext(browser, { ...options, permissions: SENSORS });
+  const context = await phoneContext(browser, { ...options, ...sensorsAllowed(browser) });
   const page = await context.newPage();
   await gotoOnion(page, `${appBaseUrl}/`);
   return { context, page };

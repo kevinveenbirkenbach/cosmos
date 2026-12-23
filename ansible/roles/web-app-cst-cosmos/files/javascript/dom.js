@@ -145,7 +145,7 @@ slot.layer { isolation: isolate; }
 ::slotted(*) { position: absolute !important; inset: 0 !important; margin: 0 !important; box-sizing: border-box !important; inline-size: 100% !important; block-size: 100% !important;
   min-inline-size: 0 !important; min-block-size: 0 !important; max-inline-size: none !important; max-block-size: none !important; object-fit: cover; }
 .layer[hidden], :host(:is([data-mode="colors"], [data-mode="off"], [data-covered])) :is(.layer, .map-line) { display: none; }
-.map-line { pointer-events: auto; position: fixed; inset: auto 0 0 auto; margin: 0; padding: 0 0.5em; border: 0; font: 12px/16px system-ui, sans-serif;
+.map-line { pointer-events: auto; position: fixed; inset: auto env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) auto; margin: 0; padding: 0 0.5em; border: 0; font: 12px/16px system-ui, sans-serif;
   color: var(--cosmos-text, CanvasText); background: color-mix(in srgb, var(--cosmos-sky-top, Canvas) 20%, var(--base, Canvas)); }
 .map-line:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 :host([data-explore]) { z-index: 2147483647; pointer-events: auto; cursor: grab; touch-action: none; }
@@ -158,7 +158,7 @@ slot.layer { isolation: isolate; }
   padding: 0.9rem; border: 1px solid color-mix(in srgb, var(--cosmos-text, CanvasText) 22%, transparent); border-radius: 1rem;
   color: var(--cosmos-text, CanvasText); background: color-mix(in srgb, var(--cosmos-sky-top, Canvas) 20%, var(--base, Canvas));
   backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 18px 48px rgb(0 0 0 / 35%); font: 14px/1.4 system-ui, sans-serif;
-  max-block-size: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+  max-block-size: calc(100dvh - 1rem - max(1rem, 16px + env(safe-area-inset-bottom, 0px))); overflow-y: auto; overscroll-behavior: contain; }
 .panel::backdrop { background: transparent; }
 header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
 header cosmos-globe { --cosmos-globe-size: 28px; touch-action: manipulation; }

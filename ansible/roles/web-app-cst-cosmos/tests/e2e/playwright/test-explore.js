@@ -180,6 +180,91 @@ test("a horizontal drag as long as the viewport height turns the azimuth by the 
   });
 });
 
+const lookingAround = async (page) => {
+  await page.setViewportSize({ width: 900, height: 900 });
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await pin(page, { ...BERLIN, time: MOMENTS.night });
+  await page.evaluate(() => window.cosmos.explore());
+  await expect.poll(async () => (await starsNow(page)).size).toBeGreaterThan(20);
+};
+const starsNow = async (page) => new Map(await page.evaluate(() => document.querySelector("cosmos-sky").stars.map(({ index, x, y }) => [index, { x, y }])));
+const press = async (page, key, times) => {
+  for (let step = 0; step < times; step += 1) {
+    await page.keyboard.press(key);
+  }
+};
+const thereAndBack = async (page, gesture, undo) => {
+  const start = await starsNow(page);
+  await repaint(page, gesture);
+  const moved = await starsNow(page);
+  await repaint(page, undo);
+  const back = await starsNow(page);
+  expect([...back.keys()]).toEqual([...start.keys()]);
+  for (const [index, { x, y }] of back) {
+    expect(x).toBeCloseTo(start.get(index).x, 0);
+    expect(y).toBeCloseTo(start.get(index).y, 0);
+  }
+  return [...moved].filter(([index]) => start.has(index)).map(([index, now]) => ({ was: start.get(index), now }));
+};
+const nearer = (pairs) => {
+  const reach = ({ x, y }) => Math.hypot(x - 450, y - 450);
+  const sum = (key) => pairs.reduce((total, pair) => total + reach(pair[key]), 0);
+  return sum("now") / sum("was");
+};
+const pointerPinch = (page, before, after) =>
+  page.evaluate(
+    ([from, to]) => {
+      const target = document.querySelector("cosmos-sky");
+      target.setPointerCapture = () => {};
+      const send = (type, pointerId, clientX) => target.dispatchEvent(new PointerEvent(type, { pointerId, clientX, clientY: 450, pointerType: "touch", bubbles: true, composed: true, cancelable: true }));
+      send("pointerdown", 101, 300);
+      send("pointerdown", 102, 300 + from);
+      send("pointermove", 102, 300 + to);
+      send("pointerup", 101, 300);
+      send("pointerup", 102, 300 + to);
+    },
+    [before, after]
+  );
+const fingers = async (page, before, after) => {
+  const session = await page.context().newCDPSession(page);
+  const touch = (type, spreads) => session.send("Input.dispatchTouchEvent", { type, touchPoints: spreads.map((x, id) => ({ x: 300 + x, y: 450, id })) });
+  await touch("touchStart", [0, before]);
+  await touch("touchMove", [0, after]);
+  await touch("touchEnd", []);
+};
+
+test("the wheel and the keys + and - zoom the sky by the same step, and a vertical drag turns it as far as the arrow keys", async ({ page }) => {
+  await lookingAround(page);
+  await page.mouse.move(450, 450);
+  expect(nearer(await thereAndBack(page, () => page.mouse.wheel(0, -100), () => press(page, "-", 1))), "the wheel up brings the stars nearer").toBeGreaterThan(1.05);
+  expect(nearer(await thereAndBack(page, () => press(page, "-", 1), () => page.mouse.wheel(0, -100))), "minus takes them away").toBeLessThan(0.95);
+  expect(nearer(await thereAndBack(page, () => press(page, "+", 1), () => page.mouse.wheel(0, 100))), "plus brings them nearer").toBeGreaterThan(1.05);
+  const drag = async () => {
+    await page.mouse.down();
+    await page.mouse.move(450, 550, { steps: 5 });
+    await page.mouse.up();
+  };
+  const sunk = await thereAndBack(page, drag, () => press(page, "ArrowDown", 2));
+  expect(sunk.filter(({ was, now }) => now.y > was.y).length, "the stars follow the pointer down").toBe(sunk.length);
+});
+
+test("two fingers moving apart zoom the sky, and the browser leaves the gesture to it", async ({ page }) => {
+  await lookingAround(page);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector("cosmos-sky")).touchAction)).toBe("none");
+  expect(nearer(await thereAndBack(page, () => pointerPinch(page, 300, 345), () => press(page, "-", 1)))).toBeGreaterThan(1.05);
+  expect(nearer(await thereAndBack(page, () => pointerPinch(page, 345, 300), () => press(page, "+", 1)))).toBeLessThan(0.95);
+});
+
+test("two real fingers on a touch screen zoom the sky and never the page", async ({ browser, browserName }) => {
+  test.skip(browserName !== "chromium", "Playwright sends more than one finger only through the DevTools protocol of Chromium; its own touchscreen can only tap");
+  const own = await browser.newContext({ ignoreHTTPSErrors: true, hasTouch: true });
+  const page = await own.newPage();
+  await lookingAround(page);
+  expect(nearer(await thereAndBack(page, () => fingers(page, 300, 345), () => press(page, "-", 1)))).toBeGreaterThan(1.05);
+  expect(await page.evaluate(() => window.visualViewport.scale)).toBe(1);
+  await own.close();
+});
+
 test("a sky placed inside a wrapper stays visible while the wrapper's other content fades", async ({ page }) => {
   await gotoOnion(page, `${appBaseUrl}/`);
   await page.evaluate(() => {

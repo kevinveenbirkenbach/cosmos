@@ -31,15 +31,18 @@ and nothing unchecked reaches Core, Skills or Security.
    `*`, and arms auto-merge with `--match-head-commit`. Before that it
    checks that the latest `operator-approved` event in the issue events is
    that user adding it, and that the live pull request is still open, on
-   `main`, labelled and at the labelled commit. A repeated run approves
-   nothing, because a push or a close leaves the label in place. Every job
-   runs the scripts in `.github/automerge/` from a checkout of `main`, never
-   of the pull request. Runs of the same label event never overlap on a pull
-   request; a removal has its own queue, so no later event replaces it, and
-   the approving run looks at the label again at its end and withdraws its
-   approval when the label is gone. Removing the label disarms auto-merge
-   and posts a failing `merge-approved` on every commit of the pull request;
-   a changed base branch does the same. Since 2026-12-23 so does the run
+   `main`, labelled and at the labelled commit. Since 2026-12-23 GitHub must
+   also call the signature of that commit verified and name that user as its
+   committer, so a label merges only what the code owner signed. A repeated
+   run approves nothing, because a push or a close leaves the label in
+   place. Every job runs the scripts in `.github/automerge/` from a checkout
+   of `main`, never of the pull request. Runs of the same label event never
+   overlap on a pull request; a removal has its own queue, so no later event
+   replaces it, and the approving run looks at the label again at its end
+   and withdraws its approval when the label is gone. Removing the label
+   disarms auto-merge and posts a failing `merge-approved` on every commit
+   of the pull request; a changed base branch does the same. Since
+   2026-12-23 so does the run
    that a push to a labelled pull request starts, which also reaches the old
    head when a force push took it out of the pull request, and the run that
    closing one without a merge starts. After such a run, a new head, a
@@ -48,17 +51,17 @@ and nothing unchecked reaches Core, Skills or Security.
    when in doubt: one that starts late, or hits a commit another pull
    request shares, costs a second label. All of them run whatever branch the
    pull request points at, and only the approval itself needs `main`. Left
-   open: a push landing just before the label is approved with it, so the
-   check run's title names the approved commit; a push by Dependabot to a
-   labelled pull request ends in a red `label` job, because its runs cannot
-   read the App key. `e2e` is a required check and the protection applies to
-   admins too. Rejected: merging every pull request from this repository
-   once green, because push access then equals merge access and a pull
-   request can edit the workflow behind its own required checks; a label
-   gate whose later push only disarms auto-merge, because the disarm job
-   races the pull request's own checks; no auto-merge at all and a bot
-   author with a required review, both safer but slower or needing a new App
-   identity.
+   open: a push of the code owner's landing just before the label is
+   approved with it, so the check run's title names the approved commit; a
+   push by Dependabot to a labelled pull request ends in a red `label` job,
+   because its runs cannot read the App key. `e2e` is a required check and
+   the protection applies to admins too. Rejected: merging every pull
+   request from this repository once green, because push access then equals
+   merge access and a pull request can edit the workflow behind its own
+   required checks; a label gate whose later push only disarms auto-merge,
+   because the disarm job races the pull request's own checks; no
+   auto-merge at all and a bot author with a required review, both safer
+   but slower or needing a new App identity.
 3. **Operator steps**: the operator creates the environment `updater` with
    `BOT_APP_CLIENT_ID` and `BOT_APP_PRIVATE_KEY`, enables auto-merge in the
    repository settings and protects `main` with the required checks
@@ -67,6 +70,7 @@ and nothing unchecked reaches Core, Skills or Security.
    The environment `updater` deploys from `main` only, so a workflow on
    any other branch cannot read the App key and approve its own commit.
    Agents never touch secrets or settings.
+   Amended by 015, decision 3: `e2e` is the gate over one part per browser.
    Since 2026-12-11 (operator pick 6a3bbe25): Dependabot runs cannot read
    environment secrets, so the operator also stores both names, for the
    same App, as Dependabot secrets
@@ -77,10 +81,14 @@ and nothing unchecked reaches Core, Skills or Security.
    empty `client-id` (cosmos run 50656197780, horizon run 50943375357) and
    it never ran green, while every Dependabot pull request merged through
    the `label` job. Dependabot pull requests now merge like every other
-   one, through a code owner's `operator-approved` label.
+   one, through a code owner's `operator-approved` label. Since 2026-12-23
+   the code owner first signs a commit on top, such as the merge of `main`
+   into it, because GitHub signs Dependabot's commits and those of its own
+   "Update branch" button itself.
 4. **Pins**: every third-party action is pinned to a full SHA with its
    version as a comment; Dependabot's existing grouped weekly update keeps
-   them fresh and merges through auto-merge once a code owner labels it.
+   them fresh and merges through auto-merge once a code owner signs a
+   commit on top and labels it.
    Operator note 2026-12-12 (pick c4957197): Dependabot waits a 7-day
    cooldown before proposing a release. Bumps of
    `actions/create-github-app-token` and the Quality pin
@@ -131,6 +139,9 @@ flowchart TD
   minutes after a code owner adds the label `operator-approved` (PR 53:
   21 seconds), and shows a failing `merge-approved` and no auto-merge when
   anyone else adds it (unit tests of the scripts).
+- [x] The label counts only on a head commit whose signature GitHub verified
+  and whose committer is the code owner who set it, not on one signed by an
+  agent, by GitHub or by another code owner (unit tests of the scripts).
 - [x] After a push to such a pull request, its new head commit has no
   successful `merge-approved` and the pull request stays unmerged with all
   other checks green (PR 40, commit `34b7240`, until the label was set

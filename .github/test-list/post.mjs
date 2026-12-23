@@ -32,13 +32,16 @@ const required = (env, key) => {
   return env[key];
 };
 
-export const post = async (env, request) => {
-  const conclusion = required(env, "CONCLUSION");
-  const files = required(env, "LIST_FILES").split("\n").filter((entry) => entry !== "");
-  if (conclusion === "cancelled" || !files.every((file) => existsSync(file))) {
-    return null;
+const named = (entry) => {
+  const cut = entry.indexOf("=");
+  if (cut < 1 || cut === entry.length - 1) {
+    throw new Error(`LIST_FILES holds "${entry}"; test-list.yml writes every line as <check run>=<file>`);
   }
-  const lines = files.flatMap((file) => clean(readFileSync(file, "utf8")).split("\n")).filter((entry) => entry !== "");
+  return {name: entry.slice(0, cut), file: entry.slice(cut + 1)};
+};
+
+const send = async (env, request, {name, file}) => {
+  const lines = clean(readFileSync(file, "utf8")).split("\n").filter((entry) => entry !== "");
   const heading = title(lines);
   const response = await request(`https://api.github.com/repos/${required(env, "GITHUB_REPOSITORY")}/check-runs`, {
     method: "POST",
@@ -48,7 +51,7 @@ export const post = async (env, request) => {
       "content-type": "application/json",
     },
     body: JSON.stringify({
-      name: "test-list",
+      name,
       head_sha: required(env, "HEAD_SHA"),
       status: "completed",
       conclusion: "neutral",
@@ -58,9 +61,22 @@ export const post = async (env, request) => {
   if (!response.ok) {
     throw new Error(`check run request failed: ${response.status} ${await response.text()}`);
   }
-  return response.status;
+};
+
+export const post = async (env, request) => {
+  const conclusion = required(env, "CONCLUSION");
+  const lists = required(env, "LIST_FILES").split("\n").filter((entry) => entry !== "").map(named);
+  if (conclusion === "cancelled") {
+    return {posted: [], missing: []};
+  }
+  const posted = lists.filter(({file}) => existsSync(file));
+  for (const list of posted) {
+    await send(env, request, list);
+  }
+  return {posted, missing: lists.filter((list) => !posted.includes(list))};
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await post(process.env, fetch);
+  const {missing} = await post(process.env, fetch);
+  missing.forEach(({name, file}) => console.log(`::warning::${name} is not posted, because ${file} does not exist; its part of CI ended without a list`));
 }

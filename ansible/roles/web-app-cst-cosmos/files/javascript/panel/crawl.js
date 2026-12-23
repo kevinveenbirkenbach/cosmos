@@ -22,7 +22,8 @@ dialog.roll::backdrop { background: #000; }
 .roll div.title { position: absolute; inset: 0; margin: auto; inline-size: max-content; block-size: max-content; opacity: 0; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
 .roll div.title cosmos-globe { --cosmos-globe-size: min(30vmin, 240px); }
 .roll div.title span { font-weight: 800; letter-spacing: 0.3em; font-size: min(14vw, 9rem); line-height: 1; }
-.roll div.stage { position: absolute; inset: 0; overflow: hidden; perspective: max(20rem, 40dvh); mask-image: linear-gradient(to bottom, transparent, #000 35%); }
+.roll div.stage { position: absolute; inset: 0; overflow: hidden; mask-image: linear-gradient(to bottom, transparent, #000 35%); }
+.roll div.space { position: absolute; inset: 0; perspective: max(20rem, 40dvh); transform-style: preserve-3d; }
 .roll article.plane { position: absolute; inset-block-start: 100%; inset-inline-start: 0; inset-inline-end: 0; margin-inline: auto; inline-size: max(36rem, 72dvh); max-inline-size: 86vw; transform-origin: 50% 0; rotate: x ${ROLL.tilt}deg; text-align: justify; hyphens: auto; font-weight: 700; font-size: clamp(1.3rem, 7vw, max(3.2rem, 6.4dvh)); line-height: 1.3; }
 .roll article.plane h2 { margin: 0 0 1em; text-align: center; font-size: 1em; font-weight: 700; }
 .roll article.plane h2 span { display: block; }
@@ -38,7 +39,7 @@ dialog.roll::backdrop { background: #000; }
 .roll div.controls button[aria-pressed="true"] { color: ${ROLL.ink}; }
 .roll button[aria-pressed="true"] path.off, .roll button[aria-pressed="false"] path.on { display: none; }
 .roll div.controls svg { inline-size: 100%; block-size: 100%; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.roll button.close { border-end-end-radius: 0; border-start-end-radius: 0; }
+.roll div.controls button.close { border-start-end-radius: 0; }
 @media (orientation: portrait) { .roll article.plane { max-inline-size: 94vw; rotate: x ${ROLL.portraitTilt}deg; } }
 .roll.still { overflow-y: auto; }
 .roll.still div.column { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3rem; padding: 4rem 1rem; }
@@ -46,7 +47,7 @@ dialog.roll::backdrop { background: #000; }
 .roll.still div.controls { position: fixed; background: #000; }
 .roll.still p.line, .roll.still div.title, .roll.still article.plane, .roll.still .earth { position: relative; inset: auto; margin: 0 auto; transform: none; rotate: none; }
 .roll.still article.plane { text-align: start; }
-.roll.still div.stage { position: static; overflow: visible; perspective: none; mask-image: none; }
+.roll.still div.stage, .roll.still div.space { position: static; overflow: visible; perspective: none; transform-style: flat; mask-image: none; }
 .roll.still .earth { margin-block-start: 8rem; }
 .roll.still div.title { opacity: 1; }
 `;
