@@ -46,7 +46,10 @@ test("on a phone whose motion sensors are allowed the sky follows the device ori
   const before = await paintsOf(page);
   await turnPhone(page);
   await expect.poll(() => paintsOf(page)).toBeGreaterThan(before);
+  expect(await page.evaluate(() => document.querySelector("cosmos-sky").view), "the sky says where the phone points").toMatchObject({ azimuth: 0, altitude: 30, fov: 60 });
   await page.screenshot({ path: testInfo.outputPath("cosmos-phone-north-up.png") });
+  await page.evaluate(() => (window.cosmos.settings = { orientation: "off" }));
+  await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").style.getPropertyValue("--cosmos-horizon")), { message: "without the phone the sky turns back at once" }).toBe("86.00%");
   await context.close();
 });
 

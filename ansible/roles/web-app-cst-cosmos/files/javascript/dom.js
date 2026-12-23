@@ -140,8 +140,11 @@ export function surfacesCleared() {
 
 export const SKY_CSS = `
 :host { position: fixed; inset: 0; z-index: -1; display: block; pointer-events: none; contain: strict; }
-canvas { display: block; width: 100%; height: 100%; }
-:host(:is([data-mode="colors"], [data-mode="off"], [data-covered])) :is(canvas, .map-line) { display: none; }
+.layer { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+slot.layer { isolation: isolate; }
+::slotted(*) { position: absolute !important; inset: 0 !important; margin: 0 !important; box-sizing: border-box !important; inline-size: 100% !important; block-size: 100% !important;
+  min-inline-size: 0 !important; min-block-size: 0 !important; max-inline-size: none !important; max-block-size: none !important; object-fit: cover; }
+.layer[hidden], :host(:is([data-mode="colors"], [data-mode="off"], [data-covered])) :is(.layer, .map-line) { display: none; }
 .map-line { pointer-events: auto; position: fixed; inset: auto 0 0 auto; margin: 0; padding: 0 0.5em; border: 0; font: 12px/16px system-ui, sans-serif;
   color: var(--cosmos-text, CanvasText); background: color-mix(in srgb, var(--cosmos-sky-top, Canvas) 20%, var(--base, Canvas)); }
 .map-line:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
@@ -214,4 +217,57 @@ export function watchSky(listener) {
 
 export function skyChanged() {
   skyWatchers.forEach((listener) => listener());
+}
+
+export function sized(canvas, width, height) {
+  if (canvas.width !== width || canvas.height !== height) {
+    Object.assign(canvas, {width, height});
+  }
+  return canvas;
+}
+
+export const SLOTS = ["air", "ground", "near"];
+
+export class Slots {
+  #root;
+  #nodes;
+  #sky = null;
+  #front = null;
+
+  constructor(root, changed) {
+    this.#root = root;
+    this.#nodes = Object.fromEntries(SLOTS.map((name) => [name, element("slot", {name, class: "layer", inert: ""})]));
+    root.append(...Object.values(this.#nodes));
+    root.addEventListener("slotchange", changed);
+  }
+
+  filled(name) {
+    return this.#nodes[name].assignedElements().length > 0;
+  }
+
+  show(name, on) {
+    this.#nodes[name].hidden = !on;
+  }
+
+  paints(width, height) {
+    if (!this.#sky) {
+      this.#sky = this.#canvasUnder("air");
+    }
+    const paint = sized(this.#sky, width, height).getContext("2d");
+    if (!this.filled("air")) {
+      this.#front?.remove();
+      this.#front = null;
+      return {paint, front: paint};
+    }
+    if (!this.#front) {
+      this.#front = this.#canvasUnder("ground");
+    }
+    const front = sized(this.#front, width, height).getContext("2d");
+    front?.clearRect(0, 0, width, height);
+    return {paint, front: front ? front : paint};
+  }
+
+  #canvasUnder(name) {
+    return this.#root.insertBefore(element("canvas", {class: "layer", "aria-hidden": "true"}), this.#nodes[name]);
+  }
 }

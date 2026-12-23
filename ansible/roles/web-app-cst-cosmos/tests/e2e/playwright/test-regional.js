@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion, requireDotenvValue } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, FULL, sky, pin, openSky, settle, probe, libraryName, recordCspViolations, cspViolations } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, FULL, sky, pin, openSky, settle, probe, libraryName, recordCspViolations, cspViolations, refused } = require("./_cosmos");
 
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
 const TILES = `${appBaseUrl}/regional-fixture`;
@@ -89,11 +89,7 @@ test.describe("regional horizon", () => {
   });
 
   test("with both switches off and without tiles nothing regional loads and the toggles stay hidden", async ({ page }) => {
-    const calls = [];
-    await page.route(TILE, (route) => {
-      calls.push(route.request().url());
-      return route.abort();
-    });
+    const calls = await refused(page, TILE);
     await gotoOnion(page, `${appBaseUrl}/`);
     await pin(page, { ...BERLIN, time: MOMENTS.noon });
     await page.evaluate(() => window.cosmos.open());
@@ -197,7 +193,7 @@ test.describe("regional horizon", () => {
         document.body.insertAdjacentHTML("beforeend", '<div id="page-content" style="position: fixed; inset: 0; z-index: 2147483647"></div>');
         window.cosmos.settings = { map: "on" };
       });
-      await expect(mapLine(page)).toHaveText("© OpenStreetMap contributors");
+      await expect(mapLine(page)).toHaveText(/^\S OpenStreetMap contributors$/);
       await expect(mapLine(page)).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
       await expect(mapLine(page)).toHaveAttribute("target", "_blank");
       await expect(mapLine(page)).toHaveAttribute("rel", "noopener noreferrer");

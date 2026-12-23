@@ -426,7 +426,7 @@ public name or a file, the implementer asks instead of choosing.
    Credits section lists the map and elevation sources while their switch
    is on.", and its criterion becomes "While `map` is on, the panel's
    Credits section shows the map credit (009; a line on the sky before).".
-   `docs/requirements/007-sky-layers.md`: decision 9 gets "Amended by 009:
+   `docs/requirements/layers/007-sky-layers.md`: decision 9 gets "Amended by 009:
    the panel's Credits section names the figures whether the layer is on or
    not.", and in its criterion "the panel source line names the figures
    while the layer is on" becomes "the panel's Credits section names the
@@ -662,7 +662,7 @@ order; `<js>` in a command stands for
 - [x] `git diff --stat main -- ansible/roles/web-app-cst-cosmos/locale`
   lists `cosmos.yml` only.
 - [x] `docs/embedding.md`, `docs/requirements/005-regional-horizon.md` and
-  `docs/requirements/007-sky-layers.md` hold the sentences of work order
+  `docs/requirements/layers/007-sky-layers.md` hold the sentences of work order
   step 5 word for word (`grep -n "009"` on the two requirements,
   `grep -n "no other credit is written over the sky" docs/embedding.md`,
   the wording since the amendment of decision 8).
