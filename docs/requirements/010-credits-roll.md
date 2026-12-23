@@ -35,7 +35,8 @@ drafts of this requirement, of 009 and of horizon 002 that morning (feedback
 - First chord: the cosmos globe with the word COSMOS recedes into the
   stars, then the crawl; the hush under the title line stays.
 - Length: about 1:45, three paragraphs, no cast list.
-- Wording: "translated into JSON by Bretton WADE".
+- Wording: "described for everyone by volunteers" (017; "translated
+  into JSON by Bretton WADE" until the stars came from Wikidata).
 - Sound at once on the trigger; everywhere, and a page can veto.
 - Legal: the residual risk of the likeness is accepted by the operator;
   the guardrails of decision 23 stay.
@@ -619,8 +620,8 @@ Episode MIT
 THE BORROWED SKY
 
 The night sky is fully booked. Some nine hundred stars, counted at
-YALE by Dorrit HOFFLEIT and Wayne WARREN and translated into JSON by
-Bretton WADE, have agreed to appear as themselves. The INTERNATIONAL
+YALE by Dorrit HOFFLEIT and Wayne WARREN and described for everyone by
+volunteers, have agreed to appear as themselves. The INTERNATIONAL
 ASTRONOMICAL UNION, armed with the list of Eric MAMAJEK, insists on
 calling each of them by its proper name.
 

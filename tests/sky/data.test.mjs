@@ -9,10 +9,13 @@ import {fileURLToPath} from "node:url";
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const HEADER = "// generated header";
 const DATA_LINE = /^export const DATA = .*;$/m;
-const star = (hr, name, ra, dec, vmag, type, bv, parallax) => ({
-  HR: String(hr), Name: name, Vmag: vmag, SpType: type, "B-V": bv, Parallax: parallax,
-  RAh: ra[0], RAm: ra[1], RAs: ra[2], "DE-": dec[0], DEd: dec[1], DEm: dec[2], DEs: dec[3],
-});
+const STARS = {
+  2061: [88.79294, 7.40706, 0.42, "M1-2Ia-Iab", 0.00655, "α Ori", "Ori", "Q12124"],
+  3981: [152.15, -0.36667, 4.5, "A0", null, "HR 3981", "Sex", "Q3981"],
+  3982: [152.09296, 11.96721, 1.35, "B8IVn", 0.0411, "α Leo", "Leo", "Q8921"],
+  4057: [154.99313, 19.84149, 1.98, "K1III", 0.026, "γ¹ Leo", "Leo", "Q14203"],
+  4357: [168.52709, 20.52372, 2.56, "A4V", 0.0558, "δ Leo", "Leo", "Q13096"],
+};
 
 function seed(directory) {
   const sources = join(directory, "sources");
@@ -21,13 +24,7 @@ function seed(directory) {
   [sources, library, zoneinfo].forEach((path) => mkdirSync(path));
   const files = {
     "land.geojson": {type: "FeatureCollection", features: [{type: "Feature", geometry: {type: "Polygon", coordinates: [[[-60, -30], [60, -30], [60, 40], [-60, 40], [-60, -30]]]}}]},
-    "stars.json": [
-      star(2061, "58Alp Ori", ["05", "55", "10.3"], ["+", "07", "24", "25"], "0.42", "M1-2Ia-Iab", "+1.85", "+.005"),
-      star(3981, "", ["10", "08", "36.0"], ["-", "00", "22", "00"], "4.5", "A0", "+0.00", "+.010"),
-      star(3982, "32Alp Leo", ["10", "08", "22.3"], ["+", "11", "58", "02"], "1.35", "B8IVn", "-0.11", "+.042"),
-      star(4057, "41Gam Leo", ["10", "19", "58.4"], ["+", "19", "50", "30"], "2.61", "K1III", "+1.13", "+.026"),
-      star(4357, "68Del Leo", ["11", "14", "06.5"], ["+", "20", "31", "25"], "2.56", "A4V", "+0.13", "+.054"),
-    ],
+    "stars.json": STARS,
     "culture.json": {id: "western_SnT", constellations: [{common_name: {english: "Leo"}, iau: "Leo", id: "CON western_SnT Leo", lines: [[49669, 50583], [50583, 54872]]}]},
   };
   Object.entries(files).forEach(([name, content]) => writeFileSync(join(sources, name), JSON.stringify(content)));
@@ -40,7 +37,7 @@ function seed(directory) {
 }
 
 function run({sources, library, zoneinfo}) {
-  const result = spawnSync("python3", [join(ROOT, "tests/fixtures/data_offline.py"), sources, "--zoneinfo", zoneinfo, library, join(ROOT, "tools/wikidata-hr.json")], {
+  const result = spawnSync("python3", [join(ROOT, "tests/fixtures/data_offline.py"), sources, "--zoneinfo", zoneinfo, library, join(sources, "stars.json")], {
     cwd: ROOT,
     encoding: "utf8",
     env: {...process.env, PYTHONPATH: ROOT, PYTHONDONTWRITEBYTECODE: "1"},
@@ -66,20 +63,17 @@ test("two runs of tools.data leave the DATA line and every generated module byte
   }
 });
 
-test("the HR 2061 row carries Betelgeuse, Ori, an M spectral type and its Wikidata item", () => {
+test("a star keeps its facts, gets its IAU name and is drawn brightest first, with rounded place and magnitude", () => {
   const directory = mkdtempSync(join(tmpdir(), "cosmos-data-"));
   try {
     const paths = seed(directory);
     run(paths);
     const NAMES = JSON.parse(readFileSync(join(paths.library, "names.js"), "utf8").match(/^export const NAMES = (.*);$/m)[1]);
-    const rows = NAMES.filter(([, designation]) => designation === "α Ori");
-    assert.equal(rows.length, 1);
-    const [name, , constellation, type, , , item] = rows[0];
-    assert.equal(name, "Betelgeuse");
-    assert.equal(constellation, "Ori");
-    assert.match(type, /^M/);
-    assert.match(item, /^Q\d+$/);
-    assert.equal(item, JSON.parse(readFileSync(join(ROOT, "tools/wikidata-hr.json"), "utf8"))["2061"]);
+    assert.deepEqual(NAMES[0], ["Betelgeuse", "α Ori", "Ori", "M1-2Ia-Iab", 0.0066, "Q12124"]);
+    assert.deepEqual(NAMES.at(-1), ["", "HR 3981", "Sex", "A0", null, "Q3981"]);
+    const {stars} = JSON.parse(readFileSync(join(paths.library, "data.js"), "utf8").match(DATA_LINE)[0].slice("export const DATA = ".length, -1));
+    assert.deepEqual(stars[0], [88.79, 7.41, 0.4]);
+    assert.deepEqual(stars.map(([, , mag]) => mag), [0.4, 1.4, 2, 2.6, 4.5]);
   } finally {
     rmSync(directory, {recursive: true, force: true});
   }

@@ -69,7 +69,7 @@ test("exactly twelve constellations are flagged as zodiac, each with a figure st
   }
 });
 
-test("named bright stars lie on their own figure within 0.01° of their Yale catalogue position", () => {
+test("named bright stars lie on their own figure within 0.01° of their catalogue position", () => {
   for (const name of ["Betelgeuse", "Rigel", "Regulus", "Spica", "Antares"]) {
     const index = NAMES.findIndex(([proper]) => proper === name);
     const [ra, dec, mag] = DATA.stars[index];

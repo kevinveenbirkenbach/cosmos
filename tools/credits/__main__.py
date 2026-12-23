@@ -110,8 +110,6 @@ def section(entry, pinned, notices):
         lines.append("- **Notices**:")
         for notice in notices:
             lines += wrap(notice, "  - ", "    ")
-    if "text" in entry:
-        lines += ["", "```text", *entry["text"], "```"]
     return lines
 
 

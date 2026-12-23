@@ -19,6 +19,11 @@ export function reach(kind) {
   return kind in RADIUS ? RADIUS[kind] : RADIUS.mouse;
 }
 
+export function spectralColour(type) {
+  const found = /[OBAFGKM]/.exec(type);
+  return found ? SPECTRAL[found[0]] : "transparent";
+}
+
 export function nearest(points, x, y, radius) {
   let best = null;
   let gap = radius;
@@ -180,11 +185,11 @@ export class StarCard {
 
   open(point, names, {lang, wiki}) {
     this.#remove();
-    const [name, designation, con, type, , parallax, item] = names[point.index];
+    const [name, designation, con, type, parallax, item] = names[point.index];
     const title = name ? name : designation;
     const distance = lightYears(parallax);
     const swatch = element("span", {class: "swatch", "aria-hidden": "true"});
-    swatch.style.background = SPECTRAL[type.charAt(0)] ? SPECTRAL[type.charAt(0)] : "transparent";
+    swatch.style.background = spectralColour(type);
     const close = element("button", {type: "button", class: "close", title: "Close the star card", "aria-label": "Close the star card"}, icon("close"));
     close.addEventListener("click", () => this.close());
     const extra = element("div", {class: "summary"});

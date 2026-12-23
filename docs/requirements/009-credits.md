@@ -27,8 +27,7 @@ drafts of this requirement, of 010 and of horizon 002 that morning (feedback
 - `NOTICE.md` opens with the humorous text of the credits roll, English
   only: the title line "In a galaxy not far away, in our own time, on our
   home planet Earth...", the heading "Episode MIT / THE BORROWED SKY" and
-  three paragraphs, with the neutral wording "translated into JSON by
-  Bretton WADE".
+  three paragraphs.
 - Split: horizon 002, then this requirement, then 010; a swarm of agents
   implements them in lanes.
 
@@ -75,25 +74,22 @@ Work starts only when both are there.
    tree of 008 these are `STARS`, `LAND`, `IAU`, `CULTURE`, `LIGHTS` and
    `HORIZON`. An entry names its pin; the generator prints URL and SHA-256.
    Where a text or a URL of the source needs the commit of a pinned GitHub
-   download, as the licence URL of the catalogue conversion and the tree
-   URL of the sky culture do, it writes `{<NAME>.commit}`, which the
-   generator fills from the pin's URL. Rejected: importing the tools,
-   because `tools/lights/` needs Pillow, which CI does not install;
-   commit hashes written out in the source, because a new pin would then
-   need two edits.
+   download, as the tree URL of the sky culture does, it writes
+   `{<NAME>.commit}`, which the generator fills from the pin's URL. Rejected:
+   importing the tools, because `tools/lights/` needs Pillow, which CI does
+   not install; commit hashes written out in the source, because a new pin
+   would then need two edits.
 4. **Entries** (*proposal* for ids, roles and order; the content is today's
    `NOTICE.md`, moved sentence by sentence): the source holds these
    thirteen entries in this order, which is also the order of `NOTICE.md`
    and of the panel. Each has `id`, `role`, `name`, `people`, `url`,
    `licence`, `layers`, and where they apply `citation`, `licenceUrl`,
-   `pin`, `files`, `notice` (bullet lines for `NOTICE.md` only), `text` (a
-   licence text for `NOTICE.md` only) and `inline`.
+   `pin`, `files`, `notice` (bullet lines for `NOTICE.md` only) and
+   `inline`.
    - `cosmos`, Library: cosmos; Kevin Veen-Birkenbach; MIT. The author's
      own entry comes first (denial feedback).
-   - `stars`, Bright stars: Yale Bright Star Catalogue, 5th revised
-     edition; Dorrit Hoffleit, Wayne H. Warren Jr., JSON conversion by
-     Bretton Wade; pin `STARS`; with the full MIT text of the conversion.
-     The catalogue itself states no licence (corrected 2026-12-23).
+   - `stars`, Bright stars: Wikidata; Wikidata contributors; CC0 1.0
+     (requirement 017, 2026-12-23; the Yale Bright Star Catalogue before).
    - `names`, Star names: IAU Catalog of Star Names; IAU Working Group on
      Star Names, list kept by Eric Mamajek; CC BY 4.0; pin `IAU`.
    - `figures`, Constellation figures: Stellarium sky culture
@@ -171,8 +167,8 @@ Work starts only when both are there.
    then one section per entry, `## <role>: <name>`, with the bullets Name
    (the `citation`, else the name), People, Pinned file (URL and SHA-256
    of the pin; for `HORIZON` repository, ref, commit and SHA-256 of the
-   lock), URL, Licence, Licence URL, the `notice` lines, for `terrain` the
-   notices as a nested list, and the `text` in a fenced block; last the
+   lock), URL, Licence, Licence URL, the `notice` lines, and for `terrain` the
+   notices as a nested list; last the
    section `## With thanks`. Lines outside the block wrap at 78 columns
    without breaking a URL. The file is English. Rejected: the first
    draft's six-line intro, replaced by the operator's feedback; a German
@@ -475,8 +471,8 @@ Episode MIT
 THE BORROWED SKY
 
 The night sky is fully booked. Some nine hundred stars, counted at
-YALE by Dorrit HOFFLEIT and Wayne WARREN and translated into JSON by
-Bretton WADE, have agreed to appear as themselves. The INTERNATIONAL
+YALE by Dorrit HOFFLEIT and Wayne WARREN and described for everyone by
+volunteers, have agreed to appear as themselves. The INTERNATIONAL
 ASTRONOMICAL UNION, armed with the list of Eric MAMAJEK, insists on
 calling each of them by its proper name.
 
@@ -509,8 +505,7 @@ order; `<js>` in a command stands for
 - [x] The regrouping commit changes no assertion: `git show --stat` of it
   lists only renames, the follow-up files of work order step 1 and the
   import path of the panel in `tests/prefs.test.mjs`.
-- [x] `python3 -m tools.hip --help` and `python3 -m tools.wikidata --help`
-  exit 0 after the move of their query files.
+- [x] `python3 -m tools.hip --help` exits 0 after the move of its query file.
 
 ### Source and generator
 
@@ -559,8 +554,6 @@ order; `<js>` in a command stands for
   (`grep -oE "https?://[^>) ]+"` on both, compared with `comm`).
 - [x] Every SHA-256 of the `NOTICE.md` on `main` still stands in the new
   file (`grep -oE "[0-9a-f]{64}"` on both, compared with `comm`).
-- [x] The MIT text of the catalogue conversion stands in a fenced block
-  (`grep -n "Copyright (c) 2016 Bretton Wade" NOTICE.md`).
 - [x] The section of `terrain` lists eleven notices as a nested list, equal
   to `credits.elevationNotices` of `upstream/horizon.js` (unit test that
   compares `CREDITS` with the horizon module).

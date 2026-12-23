@@ -1,0 +1,18 @@
+SELECT ?code ?star ?links ?ra ?dec ?type ?hipparcos ?systemParallax ?parallax ?unit ?con ?name ?catalogue ?system ?systemLinks ?systemName ?systemCatalogue WHERE {
+  VALUES ?code { CODES }
+  ?star wdt:P528 ?code ; wikibase:sitelinks ?links .
+  { ?star wdt:P6257 ?ra ; wdt:P6258 ?dec }
+  UNION { ?star wdt:P215 ?type }
+  UNION {
+    ?star wdt:P361? ?measured . ?measured p:P2214 ?distance . ?distance prov:wasDerivedFrom/pr:P248 wd:Q28315126 ; psv:P2214 ?value .
+    ?value wikibase:quantityAmount ?hipparcos ; wikibase:quantityUnit ?unit
+  }
+  UNION { ?star wdt:P361/p:P2214 ?distance . ?distance a wikibase:BestRank ; psv:P2214 ?value . ?value wikibase:quantityAmount ?systemParallax ; wikibase:quantityUnit ?unit }
+  UNION { ?star p:P2214 ?distance . ?distance a wikibase:BestRank ; psv:P2214 ?value . ?value wikibase:quantityAmount ?parallax ; wikibase:quantityUnit ?unit }
+  UNION { ?star wdt:P59/wdt:P1813 ?con }
+  UNION { ?star p:P528 ?own . ?own ps:P528 ?name ; pq:P972 ?catalogue . VALUES ?catalogue { wd:Q105616 wd:Q111116 } }
+  UNION {
+    ?star wdt:P361 ?system . ?system wikibase:sitelinks ?systemLinks . FILTER EXISTS { ?system wdt:P528 [] }
+    OPTIONAL { ?system p:P528 ?its . ?its ps:P528 ?systemName ; pq:P972 ?systemCatalogue . VALUES ?systemCatalogue { wd:Q105616 wd:Q111116 } }
+  }
+}

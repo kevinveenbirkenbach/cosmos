@@ -1,6 +1,6 @@
 - rule: legal.foreign-origin
   paths: ["NOTICE.md"]
-  reason: NOTICE.md is the third-party notice file and holds no code; it names every bundled component with its licence (the MIT horizon module, the MIT catalogue conversion of Bretton Wade quoted in full, Natural Earth, IANA tz and the rest) as their licences require
+  reason: NOTICE.md is the third-party notice file and holds no code; it names every bundled component with its licence (the MIT horizon module, Natural Earth, IANA tz and the rest) as their licences require
 - rule: legal.foreign-origin
   paths: ["ansible/roles/web-app-cst-cosmos/files/javascript/explore/card.js"]
   reason: TEXT_LICENCE names CC BY-SA 4.0 to credit the Wikipedia summary the star card shows, a licence of third-party text, attributed as that licence requires, not code licensed into this MIT project
