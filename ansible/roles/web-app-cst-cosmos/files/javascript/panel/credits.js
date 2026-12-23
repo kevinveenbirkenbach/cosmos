@@ -19,7 +19,7 @@ export function showMapLine(root, on) {
     line?.remove();
     return;
   }
-  (line ? line : root.appendChild(link(MAP_LINE.href, MAP_LINE.text, {class: "map-line", popover: "manual", tabindex: "-1", translate: "no"}))).togglePopover?.(true);
+  (line ? line : root.appendChild(link(MAP_LINE.href, MAP_LINE.text, {class: "map-line", popover: "manual", tabindex: "-1", translate: "no", dir: "ltr"}))).togglePopover?.(true);
 }
 
 function credit({id, role, name, people, url, licence, licenceUrl, notices}) {

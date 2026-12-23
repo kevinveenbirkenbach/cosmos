@@ -608,7 +608,7 @@ with a new operator decision.
 - [x] With `precision="no-gps"`, a stubbed GPS position of 0, -150 and
   the timezone `Europe/Berlin`, that centre pixel at the same `time` is
   day land; with `precision="0.1"` it is night sea (Playwright).
-- [x] With the timezone `Etc/UTC`, no `data-cosmos` default and no
+- [x] With the timezone `UTC`, no `data-cosmos` default and no
   coordinates, the canvas `toDataURL()` of a globe equals that of a
   `center="sun"` globe of the same size and `time` (Playwright).
 - [x] On a page with only `js/globe.js`, a globe with `latitude="0"`
@@ -869,6 +869,6 @@ with a new operator decision.
   against the standalone page and attaches twelve screenshots for the
   operator checkpoints, named `globe-<size>-<moment>-<centre>`: sizes
   32, 128 and 512 px, the moments `noon` and `night` of `MOMENTS`, with
-  a place (Berlin) and without one (timezone `Etc/UTC`, the sun view),
+  a place (Berlin) and without one (timezone `UTC`, the sun view),
   under `prefers-reduced-motion: reduce`; plus one screenshot of the
   menu button of checkpoint D.

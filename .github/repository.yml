@@ -1,0 +1,22 @@
+extends: [automerge-ci]
+
+branches:
+  - name: main
+    protection:
+      required_status_checks:
+        strict: true
+        checks:
+          - {context: test, app_id: 15368}
+          - {context: quality / check, app_id: 15368}
+          - {context: CodeQL, app_id: 57789}
+          - {context: e2e, app_id: 15368}
+          - {context: merge-approved, app_id: 6133624}
+
+environments:
+  - name: updater
+    deployment_branch_policy:
+      protected_branches: false
+      custom_branch_policies: true
+
+apps:
+  - name: kevinveenbirkenbach-merger

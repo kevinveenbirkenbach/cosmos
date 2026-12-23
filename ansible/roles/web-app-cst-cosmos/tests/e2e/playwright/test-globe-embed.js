@@ -238,6 +238,19 @@ test.describe("globe embedding", () => {
       expect(library.filter((name) => !globeFiles.has(name))).toEqual([]);
     });
 
+    test("globe.js alone works under a policy that allows nothing but scripts of the own origin", async ({ page }) => {
+      const problems = watchProblems(page);
+      await recordCspViolations(page);
+      const lights = lit(page);
+      await probe(page, ONLY, `<cosmos-globe id="g" size="128" time="${NOON}"></cosmos-globe>`, { bare: true, headers: { "Content-Security-Policy": "default-src 'none'; script-src 'self'" } });
+      await lights;
+      await painted(page, "g");
+      expect(await box(page, "#g")).toMatchObject({ width: 128, height: 128 });
+      expect(await page.evaluate(() => getComputedStyle(document.getElementById("g"), "::after").borderTopStyle), "its own styles apply").toBe("solid");
+      expect((await cspViolations(page)).filter((violation) => !violation.endsWith("/favicon.ico")), "nothing but the browser's own icon request is refused").toEqual([]);
+      expect(problems).toEqual([]);
+    });
+
     test("globe.js and cosmos.js load in either order", async ({ page }) => {
       for (const order of [[ONLY, FULL], [FULL, ONLY]]) {
         const problems = watchProblems(page);
