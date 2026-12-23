@@ -18,8 +18,9 @@ test could have found first.
 All eight were written as proposals and confirmed as written. The review of
 the same day added to decision 2 the stop after eight minutes, to decision 4
 where the package comes from, and to decision 6 the chord that goes on and the
-Sound button of a hidden tab. These additions are confirmed with the commit
-that adds them.
+Sound button of a hidden tab. The first run on GitHub raised the limit of
+decision 2 from twenty minutes to forty and added the boxes of the words to
+decision 7. These additions are confirmed with the commit that adds them.
 
 1. **Three browsers**: every end-to-end test runs in Chromium,
    Firefox and WebKit of the Playwright version that `tests/e2e/package.json`
@@ -29,10 +30,10 @@ that adds them.
    decision 6 sat where nobody expected them.
 2. **Side by side**: `ci.yml` runs one part per browser,
    `e2e (chromium)`, `e2e (firefox)` and `e2e (webkit)`. Each installs only
-   its own browser, ends after at most twenty minutes and runs to its end when
+   its own browser, ends after at most forty minutes and runs to its end when
    another part is red. Playwright stops by itself after eight, so that a
    part that hangs still leaves its report and its list: the installation
-   before it took between three and seven minutes on 2026-12-23.
+   before it took between half a minute and nineteen minutes on 2026-12-23.
 3. **One gate**: the job `e2e` stays, needs the three parts and
    is green only when all of them are. So the required check `e2e` of 004
    keeps its name and its meaning, and no setting has to change. Rejected:
@@ -76,7 +77,9 @@ that adds them.
      holding the film until the sound runs, because a browser that never starts
      the sound would hold it for ever.
 7. **Pictures of the real screen**: the tests of the crawl read
-   pixels, because the layout was right while Firefox painted nothing. In
+   pixels, because the layout was right while Firefox painted nothing. They
+   compare them with the boxes of the words, not of the paragraphs: Firefox
+   counts the stretched space behind a word that is alone in its line. In
    WebKit they read a frame of Playwright's screencast, since its screenshot
    flattens every 3D transform; in the other two they read the screenshot, so
    the Core deploy needs no newer Playwright.
@@ -122,7 +125,7 @@ flowchart TD
 ### Continuous integration
 
 - [ ] A pull request shows the checks `e2e (chromium)`, `e2e (firefox)`,
-  `e2e (webkit)` and `e2e`, and each of the three parts ends within twenty
+  `e2e (webkit)` and `e2e`, and each of the three parts ends within forty
   minutes.
 - [ ] Each part installs one browser and uploads its own artifacts
   `playwright-<browser>` and `test-list-e2e-<browser>`.

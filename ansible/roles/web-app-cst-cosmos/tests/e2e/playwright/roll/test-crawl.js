@@ -33,15 +33,22 @@ const lines = (page) =>
   roll(page).locator("article.plane").evaluate((plane, legible) => {
     const walker = document.createTreeWalker(plane, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
-    const found = new Map();
+    const found = [];
     while (walker.nextNode()) {
-      range.selectNodeContents(walker.currentNode);
-      for (const { left, right, top, bottom } of range.getClientRects()) {
-        const known = found.get(Math.round(bottom));
-        found.set(Math.round(bottom), known ? { left: Math.min(left, known.left), right: Math.max(right, known.right), top: Math.min(top, known.top), bottom } : { left, right, top, bottom });
+      for (const { index, 0: word } of walker.currentNode.data.matchAll(/\S+/g)) {
+        range.setStart(walker.currentNode, index);
+        range.setEnd(walker.currentNode, index + word.length);
+        for (const { left, right, top, bottom } of range.getClientRects()) {
+          const line = found.at(-1);
+          if (line && Math.abs(line.bottom - bottom) < 1) {
+            Object.assign(line, { left: Math.min(left, line.left), right: Math.max(right, line.right) });
+          } else {
+            found.push({ left, right, top, bottom });
+          }
+        }
       }
     }
-    return [...found.values()].filter(({ top, bottom }) => bottom - top >= legible && top >= 0 && bottom <= innerHeight);
+    return found.filter(({ top, bottom }) => bottom - top >= legible && top >= 0 && bottom <= innerHeight);
   }, LEGIBLE);
 const inked = async (page, bands) =>
   page.evaluate(
