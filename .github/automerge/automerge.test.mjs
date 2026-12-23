@@ -17,6 +17,7 @@ const broken = (match, pages) => ({match, pages, exit: 1});
 const approvedPull = () => ({
   owners: "* @octo-owner",
   sender: "octo-owner",
+  attempt: "1",
   base: "main",
   events: [[labelEvent("labeled", "octo-owner")]],
   live: {state: "open", head: {sha: HEAD}, base: {ref: "main"}, labels: [{name: LABEL}]},
@@ -35,7 +36,8 @@ const answers = ({failures, events, commits, live, view}) => [
   {match: "pr merge", pages: [], exit: 0},
 ];
 
-const payload = ({sender, base}) => ({
+const payload = ({sender, base, before}) => ({
+  before,
   pull_request: {number: 7, html_url: PULL_URL, head: {sha: HEAD}, base: {ref: base}},
   sender: {login: sender},
   repository: {default_branch: "main"},
@@ -77,6 +79,7 @@ const run = (script, scenario) => {
       GH_TOKEN: "token",
       GITHUB_EVENT_PATH: file("event.json", JSON.stringify(payload(scenario))),
       GITHUB_REPOSITORY: "owner/repo",
+      GITHUB_RUN_ATTEMPT: scenario.attempt,
       TITLE: "title",
       GH_ANSWERS: file("answers.json", JSON.stringify(answers(scenario))),
       GH_CALLS: log,
@@ -142,6 +145,10 @@ test("a pull request that moved on after the label is refused", () => {
   assert.ok(!accepts({base: "feature/below", live: {...live, ...moved.retargeted}}), "labelled on another branch");
 });
 
+test("a repeated run approves nothing, whatever the label says", () => {
+  assert.ok(!accepts({attempt: "2"}));
+});
+
 test("a question GitHub leaves unanswered, or answers halfway, refuses the label", () => {
   const {events, live} = approvedPull();
   const questions = {"/issues/7/events": events, "/pulls/7 ": [live]};
@@ -176,9 +183,10 @@ test("the second look leaves a standing label and a merged pull request alone", 
   assert.deepEqual(run("recheck.sh", {...approvedPull(), events: takenOff, view}), untouched);
 });
 
-test("the second look withdraws the approval of a label that is gone, not a code owner's, or unknown", () => {
+test("the second look withdraws the approval of a repeated run or of a label that is gone, not a code owner's, or unknown", () => {
   const looks = {
     gone: {events: takenOff},
+    repeated: {attempt: "2"},
     "somebody else's": {sender: "somebody", events: [[labelEvent("labeled", "somebody")]]},
     unknown: {failures: [broken("/issues/7/events", []), broken("--json state", [])]},
   };
@@ -199,6 +207,11 @@ test("a withdrawal reaches every commit of the pull request", () => {
 test("a withdrawal reaches the commit of the event and the one pushed since", () => {
   const {verdicts} = run("revoke.sh", {...approvedPull(), commits: [[{sha: FIRST}, {sha: LATER}]]});
   assert.deepEqual(verdicts, failed(HEAD, FIRST, LATER));
+});
+
+test("a withdrawal after a push reaches the old head, also when it left the pull request", () => {
+  const {verdicts} = run("revoke.sh", {...approvedPull(), before: LATER, commits: [[{sha: FIRST}, {sha: HEAD}]]});
+  assert.deepEqual(verdicts, failed(HEAD, LATER, FIRST));
 });
 
 test("a withdrawal disarms only what is armed, or what GitHub does not tell", () => {
