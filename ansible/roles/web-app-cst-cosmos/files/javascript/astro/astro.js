@@ -48,11 +48,26 @@ export function equatorial(lambda, beta, eps) {
   };
 }
 
+export function precess(ra, dec, t) {
+  const zeta = (t * (2306.2181 + t * (0.30188 + t * 0.017998))) / 3600;
+  const z = (t * (2306.2181 + t * (1.09468 + t * 0.018203))) / 3600;
+  const theta = (t * (2004.3109 - t * (0.42665 + t * 0.041833))) / 3600;
+  const along = cos(dec) * cos(ra + zeta);
+  return {
+    ra: wrap(z + atan2(cos(dec) * sin(ra + zeta), cos(theta) * along - sin(theta) * sin(dec))),
+    dec: asin(sin(theta) * along + cos(theta) * sin(dec)),
+  };
+}
+
 export function horizontal(ha, dec, lat) {
   return {
     alt: asin(sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(ha)),
     az: wrap(atan2(sin(ha), cos(ha) * sin(lat) - tan(dec) * cos(lat)) + 180),
   };
+}
+
+export function lowered(alt, distance) {
+  return alt - asin(EARTH / distance) * cos(alt);
 }
 
 export function sun(ms, lat, lon) {
@@ -91,7 +106,7 @@ export function moon(ms, lat, lon) {
   const parallactic = atan2(sin(ha), tan(lat) * cos(place.dec) - sin(place.dec) * cos(ha));
   return {
     ...place, lambda, beta, distance, phase, limb,
-    alt: seen.alt - parallax * cos(seen.alt),
+    alt: lowered(seen.alt, distance),
     az: seen.az,
     lit: (1 + cos(phase)) / 2,
     tilt: wrap(limb - parallactic),
@@ -101,7 +116,8 @@ export function moon(ms, lat, lon) {
 
 export function star(entry, ms, lat, lon) {
   const [ra, dec, mag] = entry;
-  return {...horizontal(sidereal(ms) + lon - ra, dec, lat), mag};
+  const now = precess(ra, dec, centuries(ms));
+  return {...horizontal(sidereal(ms) + lon - now.ra, now.dec, lat), mag};
 }
 
 export function subsolar(ms) {

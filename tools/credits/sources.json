@@ -112,7 +112,9 @@
       "notice": [
         "**Upstream terms**: the page names no licence. It states: \"This content is from an article written by E.M. Standish and J.G. Williams in 1992. It has been published here with permission from the author and reformatted for optimal web-based presentation.\" (read on 2026-12-23)",
         "**Used**: `astro/planets.js` computes the positions of Mercury, Venus, Mars, Jupiter and Saturn from these elements and their rates per century.",
-        "**Test reference**: the positions of the same five planets from JPL Horizons (<https://ssd.jpl.nasa.gov/api/horizons.api>) for 2026-12-12 00:00 UTC, committed as `tests/fixtures/horizons-2026-12-12.json`. The unit tests compare the computed positions with them; nothing of Horizons ships in the library."
+        "**Test reference**: the positions of the same five planets from JPL Horizons (<https://ssd.jpl.nasa.gov/api/horizons.api>) for 2026-12-12 00:00 UTC, committed as `tests/fixtures/horizons-2026-12-12.json`. The unit tests compare the computed positions with them; nothing of Horizons ships in the library.",
+        "**Brightness**: the curves for Mercury and for Venus close to the sun are the polynomials of A. Mallama and J. L. Hilton, Computing apparent planetary magnitudes for The Astronomical Almanac, Astronomy and Computing 25 (2018), <https://arxiv.org/abs/1808.01973>.",
+        "**Test values**: `tests/fixtures/truth/` holds where the sun, the moon, the five planets and ten bright stars stand from 1900 to 2050, computed with Skyfield 1.55 (MIT, Brandon Rhodes, <https://rhodesmill.org/skyfield/>) from the JPL ephemeris DE421 (W. M. Folkner, J. G. Williams, D. H. Boggs, 2009, <https://ipnpr.jpl.nasa.gov/progress_report/42-178/178C.pdf>; no licence stated), taken from skyfield-data 7.0.0 (Bruno Bord, whose code is MIT). The stars were computed from their places in PyEphem 4.2.1 (MIT, Brandon Rhodes, <https://rhodesmill.org/pyephem/>), which come from the Hipparcos catalogue of ESA. Only the computed numbers are in the repository, not the data they come from, and none of them ships in the library."
       ]
     },
     {
@@ -243,7 +245,7 @@
       "id": "meeus",
       "name": "Astronomical Algorithms",
       "people": "Jean Meeus",
-      "for": "whose series for the sun, the moon and the sidereal time astro/astro.js computes",
+      "for": "whose series for the sun, the moon, the sidereal time and the precession astro/astro.js computes",
       "url": "https://en.wikipedia.org/wiki/Jean_Meeus"
     }
   ]

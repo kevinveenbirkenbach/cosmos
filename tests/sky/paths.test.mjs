@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {DATA} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
-import {centuries, obliquity, sun} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
+import {centuries, obliquity, star, sun} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
 import {HOUR, STAR_PATHS, dayPath, longPath, skyPaths} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/paths.js";
 import {LINE, paintPaths, segments} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
 import {DESK, FLAT, sceneOf, unplace} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/view.js";
@@ -61,7 +61,10 @@ test("every star of magnitude 2.0 or brighter and the picked star get a daily ci
   assert.deepEqual(circles.map(({index}) => index), expected);
   assert.ok(expected.length > 20);
   for (const circle of circles) {
-    const dec = DATA.stars[circle.index][1];
+    const {alt, az} = star(DATA.stars[circle.index], NOON, BERLIN.latitude, BERLIN.longitude);
+    const now = circle.points.find(({ms}) => ms === NOON);
+    assert.deepEqual([now.alt, now.az], [alt, az], `the circle of star ${circle.index} runs through the star`);
+    const dec = declination(alt, az, BERLIN.latitude);
     circle.points.forEach((point) => assert.ok(Math.abs(declination(point.alt, point.az, BERLIN.latitude) - dec) <= 0.01, `star ${circle.index}`));
   }
   assert.deepEqual(skyPaths({paths: ["stars"], span: "day", picked: null}, NOON, BERLIN, true).map(({index}) => index), expected.filter((index) => index !== picked));
