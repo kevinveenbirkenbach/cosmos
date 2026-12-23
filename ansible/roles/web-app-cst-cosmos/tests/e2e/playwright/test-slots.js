@@ -114,6 +114,23 @@ test.describe("layers of the page in the sky", () => {
     expect(await pixel(page, GROUND), "the own ground is back").toEqual(own);
   });
 
+  test("a ground of the page calls off the tiles on their way and the map line, also while the sky is not drawn", async ({ page }) => {
+    await open(page, { tiles: TILES });
+    await page.evaluate(() => {
+      window.__cosmosTiles = [];
+      window.fetch = (_url, { signal }) => new Promise(() => window.__cosmosTiles.push(signal));
+      window.cosmos.settings = { skyline: "on", map: "on" };
+    });
+    const mapLine = sky(page).locator(".map-line");
+    const running = () => page.evaluate(() => window.__cosmosTiles.filter((signal) => !signal.aborted).length);
+    await expect.poll(running).toBeGreaterThan(0);
+    await expect(mapLine).toHaveCount(1);
+    await page.evaluate(() => (window.cosmos.settings = { mode: "colors" }));
+    await put(page, "ground", "background: rgb(0 128 0)");
+    await expect.poll(running).toBe(0);
+    await expect(mapLine).toHaveCount(0);
+  });
+
   test("in the explore mode air and near stay, and the own ground turns with the sky in place of the still picture", async ({ page }) => {
     await open(page);
     await put(page, "air", "background: rgb(255 0 0)");
@@ -160,6 +177,17 @@ test.describe("layers of the page in the sky", () => {
     const frame = await childFrame(page);
     await put(frame, "near", "background: rgb(0 0 255)");
     expect(await shown(frame, "near"), "in a frame").toBe(false);
+  });
+
+  test("the second canvas goes with the child in the air, also while the sky is not drawn", async ({ page }) => {
+    await open(page);
+    for (const mode of ["full", "colors"]) {
+      await put(page, "air", "background: rgb(255 0 0)");
+      await expect.poll(() => canvases(page), mode).toBe(2);
+      await page.evaluate((value) => (window.cosmos.settings = { mode: value }), mode);
+      await page.evaluate(() => document.getElementById("guest-air").remove());
+      await expect.poll(() => canvases(page), mode).toBe(1);
+    }
   });
 
   test("a layer takes no click, no focus and no place above the close button of the explore mode", async ({ page }) => {

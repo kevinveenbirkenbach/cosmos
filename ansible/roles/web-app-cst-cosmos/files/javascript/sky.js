@@ -252,8 +252,7 @@ export class CosmosSky extends Base {
     const mode = this.#drawMode();
     this.dataset.mode = mode;
     document.documentElement.setAttribute("data-cosmos-mode", mode);
-    this.#slots.show("ground", this.#guest() && this.horizon === "on");
-    showMapLine(this.#root, this.#layers().includes("map"));
+    const wanted = this.#arrange();
     if (mode === "off") {
       clearDocument();
       this.#noteText = "Cosmos is off.";
@@ -269,10 +268,20 @@ export class CosmosSky extends Base {
     this.#noteText = describe(look, where, covered);
     this.#syncPanel();
     if (mode === "full" && !covered && document.visibilityState !== "hidden") {
-      this.#draw(ms, where, look);
+      this.#draw(ms, where, look, wanted);
     }
     this.#announceStage(look.stage);
     this.#scheduleNext();
+  }
+
+  #arrange() {
+    this.#slots.show("ground", this.#guest() && this.horizon === "on");
+    const wanted = this.#layers();
+    showMapLine(this.#root, wanted.includes("map"));
+    if (!wanted.length) {
+      this.#landscape.close();
+    }
+    return wanted;
   }
 
   #announceStage(stage) {
@@ -421,9 +430,10 @@ export class CosmosSky extends Base {
     if (this.hasAttribute("data-covered")) {
       return;
     }
+    const wanted = this.#arrange();
     const where = this.#placeNow();
     const ms = this.#now();
-    this.#draw(ms, where, tones(ms, where.latitude, where.longitude, this.#colors()));
+    this.#draw(ms, where, tones(ms, where.latitude, where.longitude, this.#colors()), wanted);
   }
 
   async #askPermissionlessGps() {
@@ -452,7 +462,7 @@ export class CosmosSky extends Base {
     emit("change", this.settings);
   }
 
-  #draw(ms, where, look) {
+  #draw(ms, where, look, wanted) {
     const width = window.innerWidth;
     const height = window.innerHeight;
     const {paint, front} = this.#slots.paints(width, height);
@@ -462,7 +472,7 @@ export class CosmosSky extends Base {
     this.#paints += 1;
     const turned = Boolean(this.#explorer || finite(this.getAttribute("azimuth")) || this.#phone.view);
     const view = this.#look(where);
-    const region = this.#landscape.at(this.getAttribute("tiles"), where, this.#layers());
+    const region = this.#landscape.at(this.getAttribute("tiles"), where, wanted);
     const bare = this.horizon === "off";
     const layers = this.#overlay.layers(this.#layered, typeof this.#card?.index === "number" ? this.#card.index : null, ms, where, bare);
     const drawn = paintSky(paint, {ms, where, look, view, turned, bare, guest: this.#guest(), width, height, land: region ? region : FLAT, layers, front});

@@ -16,6 +16,3 @@
 - rule: legal.foreign-origin
   paths: ["docs/requirements/008-centred-globe.md"]
   reason: the requirement quotes NASA's media guidelines to record the licence gate the operator decided on 2026-12-16 (cards a1a29490, 968d54e7); it licenses nothing into this MIT project
-- rule: legal.foreign-copyright
-  paths: ["docs/requirements/009-credits.md"]
-  reason: requirement 009 specifies the credits cosmos must show and quotes the notices it shows verbatim ("© OpenStreetMap contributors", "Copyright (c) 2016 Bretton Wade") as acceptance criteria; it copies no third-party work and licenses nothing into this MIT project

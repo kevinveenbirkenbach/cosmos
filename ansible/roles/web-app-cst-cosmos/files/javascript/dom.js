@@ -238,7 +238,12 @@ export class Slots {
     this.#root = root;
     this.#nodes = Object.fromEntries(SLOTS.map((name) => [name, element("slot", {name, class: "layer", inert: ""})]));
     root.append(...Object.values(this.#nodes));
-    root.addEventListener("slotchange", changed);
+    root.addEventListener("slotchange", () => {
+      if (!this.filled("air")) {
+        this.#dropFront();
+      }
+      changed();
+    });
   }
 
   filled(name) {
@@ -255,8 +260,7 @@ export class Slots {
     }
     const paint = sized(this.#sky, width, height).getContext("2d");
     if (!this.filled("air")) {
-      this.#front?.remove();
-      this.#front = null;
+      this.#dropFront();
       return {paint, front: paint};
     }
     if (!this.#front) {
@@ -265,6 +269,11 @@ export class Slots {
     const front = sized(this.#front, width, height).getContext("2d");
     front?.clearRect(0, 0, width, height);
     return {paint, front: front ? front : paint};
+  }
+
+  #dropFront() {
+    this.#front?.remove();
+    this.#front = null;
   }
 
   #canvasUnder(name) {
