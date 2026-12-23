@@ -11,6 +11,8 @@ const BLUE = [0, 0, 255];
 const STARS = [900, 60];
 const GROUND = [900, 760];
 const LEFT_GROUND = [200, 760];
+// Exception: the globe in the header of the page still turns while the first pictures are taken.
+const BELOW_HEADER = { x: 0, y: 120, width: 1280, height: 680 };
 
 const put = async (page, slot, style) => {
   await page.evaluate(
@@ -80,10 +82,10 @@ test.describe("layers of the page in the sky", () => {
 
   test("a see-through layer in the air leaves the picture as it is", async ({ page }) => {
     await open(page, { azimuth: "200", altitude: "10", fov: "120", time: MOMENTS.dusk });
-    const before = await page.screenshot();
+    const before = await page.screenshot({ clip: BELOW_HEADER });
     await put(page, "air", "");
     expect(await canvases(page)).toBe(2);
-    expect(await decoded(page, [before, await page.screenshot()], "difference"), "largest difference of a colour").toBeLessThanOrEqual(2);
+    expect(await decoded(page, [before, await page.screenshot({ clip: BELOW_HEADER })], "difference"), "largest difference of a colour").toBeLessThanOrEqual(2);
   });
 
   test("a ground of the page replaces the own one, stops the tiles and hides their switches until it goes", async ({ page }) => {

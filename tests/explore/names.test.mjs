@@ -17,6 +17,7 @@ test("IAU names come with Greek-letter Bayer designations, unnamed stars keep th
   assert.ok(named.some(([, designation]) => /^[α-ω]/.test(designation)));
   assert.ok(named.every(([, designation, con]) => (con ? designation.endsWith(` ${con}`) : /^HR \d+$/.test(designation))), "a designation ends with its constellation, or is the HR number");
   assert.ok(NAMES.every(([, , , , , item]) => /^Q\d+$/.test(item)), "every star has a Wikidata item");
+  assert.ok(named.every(([name]) => !/\s{2}/.test(name)), "a name holds no column gap of the list it comes from");
   const unnamed = NAMES.filter(([name]) => !name);
   assert.ok(unnamed.length > 0);
   assert.ok(unnamed.some(([, label]) => /^[α-ω][¹²³⁴⁵⁶⁷⁸⁹]* [A-Z][A-Za-z]{2}$/.test(label)));
