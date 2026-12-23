@@ -6,6 +6,7 @@ import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, laye
 import {FLAT, Landscape, VIEW_ATTRIBUTES, paintSky, pose, skyView} from "./view.js";
 import {Explorer} from "./explore/explore.js";
 import {Panel} from "./panel/panel.js";
+import {showMapLine} from "./panel/credits.js";
 import {Names, StarCard, language, nearest, paintLabels, reach} from "./explore/card.js";
 import {Overlay, paintFigureNames, paintSymbols, planetFacts} from "./layers.js";
 
@@ -243,6 +244,7 @@ export class CosmosSky extends Base {
     const mode = this.#drawMode();
     this.dataset.mode = mode;
     document.documentElement.setAttribute("data-cosmos-mode", mode);
+    showMapLine(this.#root, this.#layers().includes("map"));
     if (mode === "off") {
       clearDocument();
       this.#noteText = "Cosmos is off.";

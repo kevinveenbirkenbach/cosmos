@@ -41,6 +41,8 @@ the sky sits on the landscape I actually stand in.
    Amended by 009 (operator 2026-12-16): no credit stands over the sky; the
    panel's Credits section lists the map and elevation sources while their
    switch is on.
+   Amended again (operator 2026-12-23, 009 decision 8): while the map is
+   drawn, the line "© OpenStreetMap contributors" stands in the corner of the sky.
 
 ## Approach
 

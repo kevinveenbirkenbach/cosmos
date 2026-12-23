@@ -141,7 +141,10 @@ export function surfacesCleared() {
 export const SKY_CSS = `
 :host { position: fixed; inset: 0; z-index: -1; display: block; pointer-events: none; contain: strict; }
 canvas { display: block; width: 100%; height: 100%; }
-:host([data-mode="colors"]) canvas, :host([data-mode="off"]) canvas, :host([data-covered]) canvas { display: none; }
+:host(:is([data-mode="colors"], [data-mode="off"], [data-covered])) :is(canvas, .map-line) { display: none; }
+.map-line { pointer-events: auto; position: fixed; inset: auto 0 0 auto; margin: 0; padding: 0 0.5em; border: 0; font: 12px/16px system-ui, sans-serif;
+  color: var(--cosmos-text, CanvasText); background: color-mix(in srgb, var(--cosmos-sky-top, Canvas) 20%, var(--base, Canvas)); }
+.map-line:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 :host([data-explore]) { z-index: 2147483647; pointer-events: auto; cursor: grab; touch-action: none; }
 :host([data-explore]:active) { cursor: grabbing; }
 .leave { display: none; position: fixed; inset: 1rem 1rem auto auto; pointer-events: auto; color: var(--cosmos-text, CanvasText); }

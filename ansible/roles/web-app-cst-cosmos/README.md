@@ -32,5 +32,5 @@ make i18n-translate root=<cosmos checkout>/ansible/roles/web-app-cst-cosmos doma
 
 ## Further resources
 
-- [Cosmos repository](https://github.com/kevinveenbirkenbach/cosmos), licensed under the [MIT License](https://github.com/kevinveenbirkenbach/cosmos/blob/main/LICENSE), except the constellation figures in `files/javascript/upstream/constellations.js`, whose share-alike licence and attribution the third-party data list below names; a deployment that ships this role carries that file's share-alike duty
+- [Cosmos repository](https://github.com/kevinveenbirkenbach/cosmos), licensed under the [MIT License](https://github.com/kevinveenbirkenbach/cosmos/blob/main/LICENSE). That licence does not cover the data of others it embeds; the third-party data list below names the terms of each source. The constellation figures in `files/javascript/upstream/constellations.js` are share-alike: a deployment that ships this role carries that file's share-alike duty
 - [Third-party data](https://github.com/kevinveenbirkenbach/cosmos/blob/main/NOTICE.md)

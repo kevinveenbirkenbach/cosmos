@@ -2,6 +2,7 @@
 import {element} from "../dom.js";
 
 const SEPARATOR = " · ";
+export const MAP_LINE = {text: "© OpenStreetMap contributors", href: "https://www.openstreetmap.org/copyright"};
 
 export function shown(credits, {landscape, skyline, map}) {
   const on = ["always", ...(landscape && skyline ? ["skyline"] : []), ...(landscape && map ? ["map"] : [])];
@@ -10,6 +11,15 @@ export function shown(credits, {landscape, skyline, map}) {
 
 function link(href, text, attributes) {
   return element("a", {href, target: "_blank", rel: "noopener noreferrer", ...attributes}, text);
+}
+
+export function showMapLine(root, on) {
+  const line = root.querySelector(".map-line");
+  if (!on) {
+    line?.remove();
+    return;
+  }
+  (line ? line : root.appendChild(link(MAP_LINE.href, MAP_LINE.text, {class: "map-line", popover: "manual", tabindex: "-1", translate: "no"}))).togglePopover?.(true);
 }
 
 function credit({id, role, name, people, url, licence, licenceUrl, notices}) {

@@ -38,8 +38,9 @@ this document.
    Venus, Mars, Jupiter and Saturn as dots sized and dimmed by their
    magnitude, like stars, with their symbol beside them when labels are
    `always`. Positions come from the JPL approximate Keplerian elements
-   (Standish, JPL Solar System Dynamics, valid 1800 to 2050), a work of
-   the US government. Rejected: planets always visible (changes the
+   (Standish and Williams, JPL Solar System Dynamics, valid 1800 to 2050),
+   published there with permission from the author (corrected 2026-12-23).
+   Rejected: planets always visible (changes the
    default look); Uranus and Neptune (invisible to the eye).
 5. **Paths, day and long, switchable** (pick ffb9037024ba1f9c "Beides,
    umschaltbar"): a path is either the *day* path, the way across the sky
