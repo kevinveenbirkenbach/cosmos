@@ -214,6 +214,52 @@ test.describe("regional horizon", () => {
     });
   }
 
+  test("on a right-to-left page with a small root font the map line keeps its order and stays clear of the full panel", async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await openSky(page);
+    await flatTiles(page);
+    await page.evaluate(() => {
+      document.documentElement.dir = "rtl";
+      document.documentElement.style.fontSize = "62.5%";
+    });
+    await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
+    await page.evaluate(() => (window.cosmos.settings = { map: "on", skyline: "on" }));
+    await openCredits(page);
+    await expect(credits(page).locator('li[data-credit="terrain"]')).toHaveCount(1);
+    const [first, last] = await mapLine(page).evaluate(({ firstChild: text }) =>
+      [0, text.length - 1].map((index) => {
+        const letter = document.createRange();
+        letter.setStart(text, index);
+        letter.setEnd(text, index + 1);
+        return letter.getBoundingClientRect().x;
+      }),
+    );
+    expect(first, "the sign stands in front of the name").toBeLessThan(last);
+    const [line, panel] = await Promise.all([mapLine(page), sky(page).locator(".panel")].map((part) => part.boundingBox()));
+    expect(panel.y + panel.height, "the panel is as high as it gets").toBeGreaterThan(line.y - 2);
+    expect(panel.y + panel.height).toBeLessThanOrEqual(line.y);
+  });
+
+  test("a map that another window switched on or off brings or takes its line with the next picture", async ({ page }) => {
+    await openSky(page);
+    await flatTiles(page);
+    await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
+    const elsewhere = (map) =>
+      page.evaluate(
+        async ([path, value]) => {
+          const { prefsCookie, readPrefs } = await import(path);
+          document.cookie = prefsCookie({ ...readPrefs(document.cookie), map: value }, null, location.protocol === "https:");
+        },
+        [libraryPath, map],
+      );
+    await elsewhere("on");
+    await page.setViewportSize({ width: 1000, height: 700 });
+    await expect(mapLine(page)).toBeVisible();
+    await elsewhere("off");
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await expect(mapLine(page)).toHaveCount(0);
+  });
+
   test("the map line shows while the map does: not with the map or the horizon off, in colors or off mode, or on a covered sky", async ({ page }) => {
     await openSky(page);
     await flatTiles(page);

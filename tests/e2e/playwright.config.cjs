@@ -6,6 +6,7 @@ module.exports = defineConfig({
   testDir: "build/tests",
   testMatch: "playwright.spec.js",
   outputDir: "build/test-results",
+  globalTimeout: 8 * 60_000,
   reporter: [
     ["list"],
     ["github"],
@@ -13,5 +14,6 @@ module.exports = defineConfig({
     ["../../.github/test-list/playwright.cjs", { outputFile: "build/test-list.txt" }],
   ],
   use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure" },
+  projects: ["chromium", "firefox", "webkit"].map((browserName) => ({ name: browserName, use: { browserName } })),
   webServer: { command: "node serve.mjs", url: baseURL, reuseExistingServer: false },
 });

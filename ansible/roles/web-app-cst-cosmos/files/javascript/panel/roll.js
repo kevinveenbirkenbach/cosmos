@@ -37,8 +37,8 @@ function paintStars(canvas, ms, where) {
   paint.globalAlpha = 1;
 }
 
-function crawlFrames(stage, plane) {
-  const perspective = parseFloat(getComputedStyle(stage).perspective);
+function crawlFrames(space, plane) {
+  const perspective = parseFloat(getComputedStyle(space).perspective);
   const tilt = parseFloat(getComputedStyle(plane).rotate.replace(/^x\s+/, "")) * Math.PI / 180;
   const above = (0.5 - CRAWL_END_TOP) * innerHeight;
   const beyond = perspective * (innerHeight / 2 + above) / (Math.cos(tilt) * perspective - above * Math.sin(tilt));
@@ -62,7 +62,8 @@ function build(still, time) {
   const line = element("p", {class: "line", lang: "en"}, CRAWL.line);
   const title = element("div", {class: "title", lang: "en"}, element("cosmos-globe", {action: "none", ...(time ? {time} : {})}), element("span", {}, TEXT.title));
   const plane = crawlText();
-  const stage = element("div", {class: "stage"}, plane);
+  const space = element("div", {class: "space"}, plane);
+  const stage = element("div", {class: "stage"}, space);
   const pan = new Pan({time, author: AUTHOR, notice: NOTICE_URL, labels: TEXT});
   const button = (name, state, glyph) => element("button", {type: "button", class: name, title: TEXT[name], "aria-label": TEXT[name], ...state}, glyph);
   const sound = button("sound", {"aria-pressed": "false", autofocus: ""}, drawn("sound"));
@@ -71,7 +72,7 @@ function build(still, time) {
   const scene = [line, title, stage, pan.node];
   const dialog = element("dialog", {class: still ? "roll still" : "roll", dir: "ltr", "aria-label": TEXT.roll, "data-sound": "off"},
     canvas, ...(still ? [element("div", {class: "column"}, ...scene)] : scene), element("div", {class: "controls"}, sound, pause, close));
-  return {dialog, canvas, line, title, stage, plane, pan, sound, pause, close};
+  return {dialog, canvas, line, title, space, plane, pan, sound, pause, close};
 }
 
 function film(parts) {
@@ -102,10 +103,10 @@ function music({dialog, sound, pause}, animations) {
   let started = false;
   const fanfare = new Fanfare((audible) => {
     dialog.dataset.sound = audible ? "on" : "off";
-    if (!isOn(pause)) {
+    if (!isOn(pause) && document.visibilityState !== "hidden") {
       turn(sound, audible);
     }
-    if (audible && !started) {
+    if (audible && (animations.length || !started)) {
       started = true;
       const elapsed = Math.max(...animations.map(({currentTime}) => currentTime));
       fanfare.start(animations.length ? (elapsed - LEAD_MS) / 1000 : 0);
@@ -189,7 +190,7 @@ export function roll(sky) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const styles = sheet(`${ROLL_CSS}\n.roll .earth { inline-size: min(${PAN.side * 100}vmin, ${PAN.cap}px); }`);
   const parts = build(still, time);
-  const {dialog, canvas, stage, plane, pan, close} = parts;
+  const {dialog, canvas, space, plane, pan, close} = parts;
   const life = new AbortController();
   close.addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => {
@@ -207,7 +208,7 @@ export function roll(sky) {
   const shown = still ? {animations: [], crawl: null} : film(parts);
   const fit = () => {
     paintStars(canvas, ms, where);
-    shown.crawl?.effect.setKeyframes(crawlFrames(stage, plane));
+    shown.crawl?.effect.setKeyframes(crawlFrames(space, plane));
     pan.fit();
   };
   fit();

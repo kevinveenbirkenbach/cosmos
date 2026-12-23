@@ -131,8 +131,9 @@ flowchart TD
   `longitude` `13.4` and `place` `attribute`.
 - [x] With a stubbed GPS position of 48.1374, 11.5755 and no `precision`,
   the settings carry `48.1`, `11.6` and `place` `gps`.
-- [x] With the time zone `Etc/UTC` and no `data-cosmos` default, both
-  coordinates are `null` and `place` is `none`.
+- [x] With the time zone `UTC`, or `Etc/UTC` as some systems name it, and
+  no `data-cosmos` default, both coordinates are `null` and `place` is
+  `none`.
 - [x] `settings.place` still returns the source label, and the existing
   Playwright checks of it pass unchanged.
 

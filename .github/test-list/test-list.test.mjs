@@ -18,6 +18,8 @@ async function* recorded() {
   yield {type: "test:pass", data: {name: "group", file, details: {type: "suite"}}};
 }
 
+const spec = ([title, browser]) => ({title, location: {file: join(process.cwd(), "build", "spec.js")}, parent: {project: () => ({name: browser})}});
+
 const listFile = (text) => {
   const path = join(mkdtempSync(join(tmpdir(), "test-list-")), "test-list.txt");
   writeFileSync(path, text);
@@ -26,7 +28,7 @@ const listFile = (text) => {
 
 const env = (paths, conclusion) => ({
   CONCLUSION: conclusion,
-  LIST_FILES: paths.join("\n"),
+  LIST_FILES: paths.map((path, index) => `list ${index + 1}=${path}`).join("\n"),
   GITHUB_REPOSITORY: "owner/repo",
   GITHUB_TOKEN: "token",
   HEAD_SHA: "abc",
@@ -44,11 +46,10 @@ test("the reporter writes one line per test with its result and skips suites", a
   ]);
 });
 
-test("the Playwright reporter writes one line per test with its final result", () => {
+test("the Playwright reporter writes one line per test with its browser and its final result", () => {
   const outputFile = join(mkdtempSync(join(tmpdir(), "test-list-")), "test-list.txt");
   const list = new PlaywrightList({outputFile});
-  const spec = (title) => ({title, location: {file: join(process.cwd(), "build", "spec.js")}});
-  const [first, second, third, fourth] = ["first", "second", "third", "fourth"].map(spec);
+  const [first, second, third, fourth] = [["first", "chromium"], ["second", "firefox"], ["third", "webkit"], ["fourth", "webkit"]].map(spec);
   list.onTestEnd(first, {status: "passed"});
   list.onTestEnd(second, {status: "failed"});
   list.onTestEnd(second, {status: "passed"});
@@ -56,11 +57,16 @@ test("the Playwright reporter writes one line per test with its final result", (
   list.onTestEnd(fourth, {status: "timedOut"});
   list.onEnd();
   assert.equal(readFileSync(outputFile, "utf8"), [
-    "pass build/spec.js > first\n",
-    "pass build/spec.js > second\n",
-    "skip build/spec.js > third\n",
-    "fail build/spec.js > fourth\n",
+    "pass [chromium] build/spec.js > first\n",
+    "pass [firefox] build/spec.js > second\n",
+    "skip [webkit] build/spec.js > third\n",
+    "fail [webkit] build/spec.js > fourth\n",
   ].join(""));
+});
+
+test("the Playwright reporter refuses a project without a name", () => {
+  const list = new PlaywrightList({outputFile: "unused"});
+  assert.throws(() => list.onTestEnd(spec(["first", ""]), {status: "passed"}));
 });
 
 test("clipping keeps the text within the limit and names the dropped lines", () => {
@@ -92,20 +98,53 @@ test("the title counts the full list when the text is clipped", async () => {
   assert.equal(calls[0].body.conclusion, "neutral");
 });
 
-test("the lists of several files are posted in their order", async () => {
+test("every list is posted as a check run of its own name, in the order given", async () => {
   const calls = [];
   const request = async (url, options) => {
     calls.push(JSON.parse(options.body));
     return {ok: true, status: 201};
   };
-  await post(env([listFile("pass unit > one\n"), listFile("skip e2e > two\n")], "success"), request);
-  assert.equal(calls[0].output.text, "pass unit > one\nskip e2e > two");
-  assert.equal(calls[0].output.title, "1 passed, 0 failed, 1 skipped");
+  await post(env([listFile("pass unit > one\nfail unit > two\n"), listFile("skip [webkit] e2e > three\n")], "success"), request);
+  assert.deepEqual(calls.map(({name, output}) => [name, output.text, output.title]), [
+    ["list 1", "pass unit > one\nfail unit > two", "1 passed, 1 failed, 0 skipped"],
+    ["list 2", "skip [webkit] e2e > three", "0 passed, 0 failed, 1 skipped"],
+  ]);
 });
 
-test("a cancelled run and a run missing an artifact post nothing", async () => {
-  const request = async () => assert.fail("no check run request expected");
-  const present = listFile("pass a > one\n");
-  assert.equal(await post(env([present], "cancelled"), request), null);
-  assert.equal(await post(env([present, join(tmpdir(), "absent-test-list.txt")], "failure"), request), null);
+test("a list without a name for its check run, or a name without a list, is refused before anything is sent", async () => {
+  const calls = [];
+  const request = async (url) => {
+    calls.push(url);
+    return {ok: true, status: 201};
+  };
+  const file = listFile("pass a > one\n");
+  for (const entry of [file, `=${file}`, "list ="]) {
+    await assert.rejects(post({...env([], "success"), LIST_FILES: `list 1=${file}\n${entry}`}, request), entry);
+  }
+  assert.deepEqual(calls, []);
+});
+
+test("a cancelled run posts nothing, whether its lists exist or not", async () => {
+  const calls = [];
+  const request = async (url) => {
+    calls.push(url);
+    return {ok: true, status: 201};
+  };
+  const absent = join(tmpdir(), "absent-test-list.txt");
+  assert.deepEqual(await post(env([listFile("pass a > one\n"), absent], "cancelled"), request), {posted: [], missing: []});
+  assert.deepEqual(calls, []);
+});
+
+test("a run missing a list posts the others and names the missing one", async () => {
+  const calls = [];
+  const request = async (url, options) => {
+    calls.push(JSON.parse(options.body).name);
+    return {ok: true, status: 201};
+  };
+  const absent = join(tmpdir(), "absent-test-list.txt");
+  const {missing} = await post(env([listFile("pass a > one\n"), absent, listFile("pass c > three\n")], "failure"), request);
+  assert.deepEqual(calls, ["list 1", "list 3"]);
+  assert.deepEqual(missing, [{name: "list 2", file: absent}]);
+  assert.deepEqual((await post(env([absent], "failure"), request)).missing, [{name: "list 1", file: absent}]);
+  assert.equal(calls.length, 2);
 });

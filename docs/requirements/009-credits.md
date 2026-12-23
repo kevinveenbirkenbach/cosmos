@@ -389,12 +389,13 @@ public name or a file, the implementer asks instead of choosing.
    `view.js`; `credits` from the figures in `layers.js`; `, .credits` from
    the selector in `explore/explore.js`. In `SKY_CSS` of `dom.js` the
    rules for `.source` and for the fixed `.credits` go, the rules of the
-   section come, and `.panel` gets
-   `max-block-size: calc(100dvh - 2rem)`, `overflow-y: auto` and
-   `overscroll-behavior: contain`. Must not: add a line to `sky.js`, add a
-   setting, a cookie key, an attribute or an event, load
-   `upstream/credits.js` before the section opens, or touch a file of lane
-   S or lane I.
+   section come, and `.panel` gets `overflow-y: auto`,
+   `overscroll-behavior: contain` and a `max-block-size` of the screen
+   height less 1rem above and, below, the larger of 1rem and the map line
+   (16px) with the safe area under it. Must not: add a
+   line to `sky.js`, add a setting, a cookie key, an attribute or an event,
+   load `upstream/credits.js` before the section opens, or touch a file of
+   lane S or lane I.
 4. **Lane I: integration**. Files: `modules.json` (the items
    `upstream/credits.js` and `panel/credits.js`, neither marked
    `"globe": true`), `locale/cosmos.yml` (decision 11),

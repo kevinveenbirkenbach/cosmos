@@ -37,7 +37,7 @@ test.describe("globe", () => {
     });
 
     test("an unknown place shows the sun-following view", async ({ browser }) => {
-      const own = await context(browser, { timezoneId: "Etc/UTC" });
+      const own = await context(browser, { timezoneId: "UTC" });
       const page = await own.newPage();
       await probe(page, FULL, `<cosmos-globe id="a" size="64" time="${NOON}"></cosmos-globe><cosmos-globe id="b" size="64" time="${NOON}" center="sun"></cosmos-globe>`, { config: {} });
       await painted(page, "a");
@@ -213,11 +213,12 @@ test.describe("globe", () => {
         `<p id="line" style="font-size: 20px">x <cosmos-globe id="t" size="text"></cosmos-globe></p><div style="inline-size: 300px"><cosmos-globe id="f" size="fill"></cosmos-globe></div><div style="--cosmos-globe-size: 64px"><cosmos-globe id="v" size="200"></cosmos-globe></div>`
       );
       await Promise.all(["t", "f", "v"].map((id) => painted(page, id)));
-      expect(await box(page, "#t")).toMatchObject({ width: 20, height: 20 });
+      const square = (side) => ({ width: expect.closeTo(side, 3), height: expect.closeTo(side, 3) });
+      expect(await box(page, "#t")).toMatchObject(square(20));
       await page.evaluate(() => (document.getElementById("line").style.fontSize = "40px"));
-      await expect.poll(() => box(page, "#t")).toMatchObject({ width: 40, height: 40 });
-      expect(await box(page, "#f")).toMatchObject({ width: 300, height: 300 });
-      expect(await box(page, "#v")).toMatchObject({ width: 64, height: 64 });
+      await expect.poll(() => box(page, "#t")).toMatchObject(square(40));
+      expect(await box(page, "#f")).toMatchObject(square(300));
+      expect(await box(page, "#v")).toMatchObject(square(64));
       expect(await styledGlobes(page)).toBe(0);
     });
 
@@ -298,7 +299,7 @@ test.describe("globe", () => {
         await held;
         await route.continue();
       });
-      await probe(page, ONLY, `<cosmos-globe id="g" size="64" latitude="35.5" longitude="139.5" time="2026-12-21T15:00:00Z"></cosmos-globe>`);
+      await probe(page, ONLY, `<cosmos-globe id="g" size="64" latitude="35.5" longitude="139.5" time="2026-12-21T15:00:00Z"></cosmos-globe>`, { navigation: { waitUntil: "domcontentloaded" } });
       await expect.poll(() => asked).toBe(true);
       await painted(page, "g");
       const before = await paints(page, "g");
@@ -308,7 +309,7 @@ test.describe("globe", () => {
   });
 
   test("screenshots of the globe at 32, 128 and 512 px by day and night, with a place and without, and in a menu", async ({ browser }, testInfo) => {
-    const own = await context(browser, { timezoneId: "Etc/UTC" });
+    const own = await context(browser, { timezoneId: "UTC" });
     const page = await own.newPage();
     for (const size of [32, 128, 512]) {
       for (const moment of ["noon", "night"]) {

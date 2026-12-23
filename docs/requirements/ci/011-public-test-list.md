@@ -21,7 +21,9 @@ anonymous request with 403.
    or the pushed commit of `main`, not the merge commit a pull request run
    checks out (operator pick a85e2ceb). A cancelled CI run or one missing
    either artifact ends `test-list.yml` with success and no check run, since
-   a newer push replaced it. Only this workflow holds
+   a newer push replaced it. Amended by 015, decision 8: there are four
+   artifacts, one of the unit tests and one per browser, and a missing one no
+   longer holds back the others. Only this workflow holds
    `checks: write`; no job that runs code of a pull request gets it.
    GitHub runs a `workflow_run` workflow only from the default branch, so
    the pull request that adds `test-list.yml` cannot show the check run;
@@ -34,7 +36,8 @@ anonymous request with 403.
    a reporter module for `node --test` and a reporter for Playwright, both
    writing the same line format, `<result> <file> > <test name>` with the
    result `pass`, `fail` or `skip`. The default console reporters stay, so
-   the job logs keep their output.
+   the job logs keep their output. Amended by 015, decision 8: an end-to-end
+   line reads `<result> [<browser>] <file> > <test name>`.
 4. **Untrusted artifact**: `test-list.yml` never checks out or runs code of
    the tested commit; it runs its own script from `main`, treats the
    artifact as text, drops control characters other than the line feed,
@@ -47,6 +50,9 @@ anonymous request with 403.
 6. **Scope**: the `test` and `e2e` jobs each upload their list; the check
    run holds both, unit tests first. horizon gets the same workflow in its
    requirement 003, which follows the same rules for its single `test` job.
+   Amended by 015, decision 8: the end-to-end tests of each browser have a
+   check run of their own, `test-list (<browser>)`; `test-list` holds the unit
+   tests.
 
 ## Approach
 
@@ -102,7 +108,8 @@ flowchart TD
   https://api.github.com/repos/kevinveenbirkenbach/cosmos/commits/<head>/check-runs`
   without a token lists a check run `test-list` with conclusion `neutral`.
 - [x] Its `output.text` holds one line for every test of the `test` and
-  `e2e` jobs of that run, unit tests first: the line count equals the
+  `e2e` jobs of that run, unit tests first (amended by 015, decision 8: the
+  lines of each browser stand in a check run of their own): the line count equals the
   test counts `node --test` and `npx playwright test --list` report in a
   local checkout of `refs/pull/<n>/merge`, the commit that run tested, and
   the title counts the same lines.
@@ -125,7 +132,8 @@ flowchart TD
   the title counts the full list when the text is clipped; [x] a test
   feeds the Playwright reporter recorded results and checks the same line
   format; [x] a test checks that a cancelled run and a run missing an
-  artifact end the posting script with success and no check run request.
+  artifact end the posting script with success and no check run request
+  (amended by 015, decision 8: a run missing a list posts the others).
 - Integration: n/a: the reporters and the posting script are plain modules
   without a service between them; the proof on GitHub covers the joint.
 - E2E: [x] the anonymous API, line count and required-check criteria
