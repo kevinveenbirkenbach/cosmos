@@ -57,17 +57,18 @@ const inked = async (page, bands) =>
       const paint = new OffscreenCanvas(image.width, image.height).getContext("2d");
       paint.drawImage(image, 0, 0);
       const { data } = paint.getImageData(0, 0, image.width, image.height);
-      const scale = image.width / innerWidth;
+      const across = image.width / innerWidth;
+      const down = image.height / innerHeight;
       return areas.map(({ top, bottom }) => {
         const found = { peak: 0, left: Infinity, right: -Infinity, top: Infinity };
-        for (let index = Math.round(top * scale) * image.width; index < Math.round(bottom * scale) * image.width; index += 1) {
+        for (let index = Math.round(top * down) * image.width; index < Math.round(bottom * down) * image.width; index += 1) {
           const red = data[4 * index];
           found.peak = Math.max(found.peak, red);
           if (red > 60) {
-            const x = (index % image.width) / scale;
+            const x = (index % image.width) / across;
             found.left = Math.min(found.left, x);
             found.right = Math.max(found.right, x);
-            found.top = Math.min(found.top, Math.floor(index / image.width) / scale);
+            found.top = Math.min(found.top, Math.floor(index / image.width) / down);
           }
         }
         return found;

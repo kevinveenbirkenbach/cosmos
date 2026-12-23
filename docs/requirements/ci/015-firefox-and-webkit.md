@@ -81,8 +81,10 @@ decision 7. These additions are confirmed with the commit that adds them.
    compare them with the boxes of the words, not of the paragraphs: Firefox
    counts the stretched space behind a word that is alone in its line. In
    WebKit they read a frame of Playwright's screencast, since its screenshot
-   flattens every 3D transform; in the other two they read the screenshot, so
-   the Core deploy needs no newer Playwright.
+   flattens every 3D transform. While a trace is recorded such a frame is at
+   most 800 by 450 pixels, rounded down, so width and height each have their
+   own scale. In the other two they read the screenshot, so the Core deploy
+   needs no newer Playwright.
 8. **One list per browser** (amends 011, decisions 2, 3 and 6): an
    end-to-end line reads `<result> [<browser>] <file> > <test name>`. The unit
    tests stay in the check run `test-list`; each browser gets its own,
