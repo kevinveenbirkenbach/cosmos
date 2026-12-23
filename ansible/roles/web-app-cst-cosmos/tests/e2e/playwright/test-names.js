@@ -4,7 +4,6 @@ const { resolveTimeout } = require("./timeouts");
 const { appBaseUrl, BERLIN, MOMENTS, sky, pin } = require("./_cosmos");
 
 const PICTURE_HOSTS = ["upload.wikimedia.org", "thumb.wikimedia.org"];
-const WIKI_HOSTS = ["www.wikidata.org", "en.wikipedia.org", ...PICTURE_HOSTS];
 const THUMBNAIL = "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Canis_Major_constellation_map.svg/330px-Canis_Major_constellation_map.svg.png";
 const card = (page) => sky(page).locator(".card");
 const drawn = (page, name) => page.evaluate((wanted) => document.querySelector("cosmos-sky").stars.find((point) => point.name === wanted), name);
@@ -92,41 +91,41 @@ test("the card opens and closes by keyboard and links the article in the page la
 test.describe("live summary", () => {
   test.use({ bypassCSP: true });
 
-  test("wiki on fetches the summary from Wikidata and Wikipedia only, without the place", async ({ page }) => {
-    const calls = [];
-    const issued = [];
-    page.on("request", (request) => issued.push({ url: request.url(), body: request.postData() ?? "" }));
-    await page.route(/^https:\/\/(www\.wikidata\.org|[a-z]+\.wikipedia\.org|upload\.wikimedia\.org|thumb\.wikimedia\.org)\/.*/, (route) => {
-      const url = route.request().url();
-      calls.push(url);
-      const host = new URL(url).hostname;
-      if (host === "www.wikidata.org") {
-        const item = new URL(url).searchParams.get("ids");
-        return route.fulfill({ json: { entities: { [item]: { sitelinks: { enwiki: { title: "Sirius" } } } } } });
+  for (const lang of ["en", "de"]) {
+    test(`wiki on in a page of the language ${lang} asks only Wikidata and that Wikipedia for the summary, without the place`, async ({ page }) => {
+      const issued = [];
+      page.on("request", (request) => issued.push({ url: request.url(), body: request.postData() ?? "" }));
+      await page.route(/^https:\/\/(www\.wikidata\.org|[a-z]+\.wikipedia\.org|upload\.wikimedia\.org|thumb\.wikimedia\.org)\/.*/, (route) => {
+        const url = route.request().url();
+        const host = new URL(url).hostname;
+        if (host === "www.wikidata.org") {
+          const item = new URL(url).searchParams.get("ids");
+          return route.fulfill({ json: { entities: { [item]: { sitelinks: { [`${lang}wiki`]: { title: "Sirius" } } } } } });
+        }
+        if (PICTURE_HOSTS.includes(host)) {
+          return route.fulfill({ status: 404, body: "" });
+        }
+        if (url.includes("prop=imageinfo")) {
+          return route.fulfill({ json: { query: { pages: { "-1": { imageinfo: [{ extmetadata: { Artist: { value: "<a href=\"https://example.org/wiki/User:Ann\">Ann</a>" }, LicenseShortName: { value: "CC BY 3.0" } } }] } } } } });
+        }
+        return route.fulfill({ json: { extract: "Sirius is the brightest star <b>in</b> the night sky.", thumbnail: { source: `${THUMBNAIL}?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail` } } });
+      });
+      await nightSky(page, { labels: "click", wiki: "on" });
+      await page.evaluate((value) => (document.documentElement.lang = value), lang);
+      const sirius = await exploreTo(page, "Sirius");
+      issued.length = 0;
+      await page.mouse.click(sirius.x + 3, sirius.y + 2);
+      await expect(card(page).locator(".summary p:not(.credit)")).toHaveText("Sirius is the brightest star <b>in</b> the night sky.");
+      await expect(card(page).locator(".summary img")).toHaveAttribute("referrerpolicy", "no-referrer");
+      await expect(card(page).locator(".summary img"), "the tracking query is dropped").toHaveAttribute("src", THUMBNAIL);
+      await expect(card(page).locator(".summary .credit a").last()).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Canis_Major_constellation_map.svg");
+      await expect(card(page).locator(".summary .credit a").last()).toHaveText("Picture: Ann, CC BY 3.0");
+      await page.waitForTimeout(resolveTimeout(500));
+      const hosts = new Set(issued.map(({ url }) => new URL(url).hostname));
+      expect([...hosts].sort(), "no request leaves for another host").toEqual([`${lang}.wikipedia.org`, "thumb.wikimedia.org", "www.wikidata.org"]);
+      for (const { url, body } of issued) {
+        expect(`${url} ${body}`, "no request carries the place").not.toMatch(/52\.5|13\.4|latitude|longitude/i);
       }
-      if (PICTURE_HOSTS.includes(host)) {
-        return route.fulfill({ status: 404, body: "" });
-      }
-      if (url.includes("prop=imageinfo")) {
-        return route.fulfill({ json: { query: { pages: { "-1": { imageinfo: [{ extmetadata: { Artist: { value: "<a href=\"https://example.org/wiki/User:Ann\">Ann</a>" }, LicenseShortName: { value: "CC BY 3.0" } } }] } } } } });
-      }
-      return route.fulfill({ json: { extract: "Sirius is the brightest star <b>in</b> the night sky.", thumbnail: { source: `${THUMBNAIL}?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail` } } });
     });
-    await nightSky(page, { labels: "click", wiki: "on" });
-    const sirius = await exploreTo(page, "Sirius");
-    issued.length = 0;
-    await page.mouse.click(sirius.x + 3, sirius.y + 2);
-    await expect(card(page).locator(".summary p:not(.credit)")).toHaveText("Sirius is the brightest star <b>in</b> the night sky.");
-    await expect(card(page).locator(".summary img")).toHaveAttribute("referrerpolicy", "no-referrer");
-    await expect(card(page).locator(".summary img"), "the tracking query is dropped").toHaveAttribute("src", THUMBNAIL);
-    await expect(card(page).locator(".summary .credit a").last()).toHaveAttribute("href", "https://commons.wikimedia.org/wiki/File:Canis_Major_constellation_map.svg");
-    await expect(card(page).locator(".summary .credit a").last()).toHaveText("Picture: Ann, CC BY 3.0");
-    await expect.poll(() => issued.length).toBeGreaterThanOrEqual(2);
-    await page.waitForTimeout(resolveTimeout(500));
-    expect(issued.map(({ url }) => new URL(url).hostname).filter((host) => !WIKI_HOSTS.includes(host)), "no request leaves for another host").toEqual([]);
-    expect(calls.length).toBeGreaterThanOrEqual(2);
-    for (const { url, body } of issued) {
-      expect(`${url} ${body}`, "no request carries the place").not.toMatch(/52\.5|13\.4|latitude|longitude/i);
-    }
-  });
+  }
 });

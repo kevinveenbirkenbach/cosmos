@@ -1,7 +1,7 @@
 const { test, expect, devices } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
 const { gotoOnion } = require("./personas");
-const { appBaseUrl, secureBase, BERLIN, MOMENTS, sky, paintsOf, pin, openSky, settledSky, clockedSky, repaint } = require("./_cosmos");
+const { appBaseUrl, secureBase, BERLIN, MOMENTS, sky, paintsOf, pin, openSky, settledSky, clockedSky, repaint, recordTexts, freshTexts } = require("./_cosmos");
 
 const SECURE_ONLY = "browsers expose motion sensors only to secure contexts; onion vhosts serve plain HTTP";
 const SENSORS = ["accelerometer", "gyroscope", "magnetometer"];
@@ -146,29 +146,56 @@ test("with the panel closed and no orientation the sky repaints at most twice a 
   expect(repaints, "never more than twice a minute").toBeLessThanOrEqual(2 * minutes);
 });
 
-test("with azimuth set the sky shows the compass labels of the side it faces", async ({ page }) => {
-  await page.addInitScript(() => {
-    window.__labels = [];
-    const fillText = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
-      window.__labels.push(String(text));
-      return fillText.call(this, text, ...rest);
-    };
-  });
+test("with azimuth set the sky shows the compass labels of the side it faces, as wide apart as fov says", async ({ page }) => {
+  await recordTexts(page);
   await openSky(page);
   await pin(page, { ...BERLIN, time: MOMENTS.night });
   const compass = async (attributes) => {
-    const before = await paintsOf(page);
-    await page.evaluate(() => (window.__labels.length = 0));
     await pin(page, attributes);
-    await expect.poll(() => paintsOf(page)).toBeGreaterThan(before);
-    return page.evaluate(() => [...new Set(window.__labels.filter((text) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"].includes(text)))].sort());
+    const labels = (await freshTexts(page)).filter(({ text }) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"].includes(text));
+    return Object.fromEntries(labels.map(({ text, x }) => [text, x]));
   };
-  expect(await compass({ latitude: "52.5" }), "a sky nobody turned shows no compass").toEqual([]);
+  expect(await compass({}), "a sky nobody turned shows no compass").toEqual({});
   const south = await compass({ azimuth: "180" });
-  expect(south, "facing south shows the south").toContain("S");
-  expect(south, "facing south hides the north").not.toContain("N");
+  expect(south, "facing south shows the south").toHaveProperty("S");
+  expect(south, "facing south hides the north").not.toHaveProperty("N");
   const north = await compass({ azimuth: "0" });
-  expect(north, "facing north shows the north").toContain("N");
-  expect(north, "facing north hides the south").not.toContain("S");
+  expect(north, "facing north shows the north").toHaveProperty("N");
+  expect(north, "facing north hides the south").not.toHaveProperty("S");
+  const { SE, SW } = await compass({ azimuth: "180", fov: "120" });
+  expect((SW - SE) / page.viewportSize().width, "the 90 degrees between them take three quarters of a 120 degree view").toBeCloseTo(0.75, 2);
+});
+
+test("azimuth and altitude aim the sky at a star, and half the fov doubles every distance from it", async ({ page }) => {
+  await openSky(page);
+  const moment = { ...BERLIN, time: MOMENTS.night };
+  const [low, high] = await page.evaluate(async ({ latitude, longitude, time }) => {
+    const { DATA, star } = await import("/js/cosmos.js");
+    const bright = DATA.stars
+      .map((entry, index) => ({ index, ...star(entry, Date.parse(time), Number(latitude), Number(longitude)) }))
+      .filter(({ alt, mag }) => alt > 10 && mag < 1.5)
+      .sort((first, second) => first.alt - second.alt);
+    return [bright.at(0), bright.at(-1)];
+  }, moment);
+  expect(high.alt - low.alt, "the two stars stand far apart in height").toBeGreaterThan(20);
+  const aim = async ({ az, alt }, fov) => {
+    await repaint(page, () => pin(page, { ...moment, azimuth: String(az), altitude: String(alt), fov: String(fov) }));
+    return page.evaluate(async (steer) => {
+      const { lens, skyView } = await import("/js/cosmos.js");
+      const { cx, cy } = lens(skyView(steer, 0, null), innerWidth, innerHeight);
+      return Object.fromEntries(document.querySelector("cosmos-sky").stars.map(({ index, x, y }) => [index, { x: x - cx, y: y - cy }]));
+    }, { azimuth: az, altitude: alt, fov });
+  };
+  for (const target of [low, high]) {
+    const { x, y } = (await aim(target, 60))[target.index];
+    expect(x, `the star ${target.alt} degrees high, across`).toBeCloseTo(0, 1);
+    expect(y, `the star ${target.alt} degrees high, up and down`).toBeCloseTo(0, 1);
+  }
+  const wide = await aim(low, 120);
+  const near = Object.entries(await aim(low, 60));
+  expect(near.length).toBeGreaterThan(10);
+  for (const [index, { x, y }] of near) {
+    expect(x, `star ${index} across`).toBeCloseTo(2 * wide[index].x, 1);
+    expect(y, `star ${index} up and down`).toBeCloseTo(2 * wide[index].y, 1);
+  }
 });

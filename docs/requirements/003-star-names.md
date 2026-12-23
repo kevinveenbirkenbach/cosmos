@@ -97,9 +97,10 @@ flowchart TD
 ### Data
 
 - [x] `tools/data.py` run twice writes a byte-identical `DATA` line.
-- [ ] The star of HR 2061 carries the name `Betelgeuse`, constellation
+- [x] The star of HR 2061 carries the name `Betelgeuse`, constellation
   `Ori`, a spectral type starting with `M` and the Wikidata item that the
-  English article `Betelgeuse` links to.
+  English article `Betelgeuse` links to (Q12124, compared with the article
+  on 2026-12-23).
 - [x] A catalogue star without an IAU name carries its Bayer or Flamsteed
   designation in Greek-letter form.
 - [x] `NOTICE.md` names the IAU WGSN list, its URL and CC BY 4.0, and
@@ -122,7 +123,7 @@ flowchart TD
 - [x] On a page with `lang="de"` the card links to
   `https://www.wikidata.org/wiki/Special:GoToLinkedPage/dewiki/<item>`.
 - [x] With `wiki=off`, opening a card issues no network request.
-- [ ] With `wiki=on`, opening a card issues requests only to
+- [x] With `wiki=on`, opening a card issues requests only to
   `www.wikidata.org`, the page language's `wikipedia.org`,
   `upload.wikimedia.org` and `thumb.wikimedia.org`, and no request carries a
   latitude or longitude.

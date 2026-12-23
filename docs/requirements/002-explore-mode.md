@@ -77,7 +77,7 @@ flowchart TD
   opacity 0 within 300 ms.
 - [x] While exploring, a click at the position of a page button does not
   fire that button's click handler.
-- [ ] `Esc`, the close button and `cosmos.leave()` each restore the state
+- [x] `Esc`, the close button and `cosmos.leave()` each restore the state
   before entry, including focus on the element that had it.
 - [x] The panel `Explore` button, `#cosmos-explore` and the default
   `alt+shift+x` each enter explore; `explore-hotkey="ctrl+alt+e"` replaces the
@@ -104,16 +104,19 @@ flowchart TD
 
 ### Compatibility
 
-- [ ] A page with none of the new attributes renders a screenshot identical
-  to 0.5.1 at the same pinned time and place.
+- [x] A page with none of the new attributes renders a screenshot identical
+  to 0.5.1 at the same pinned time and place (compared once on 2026-12-23:
+  the library of the tags v0.6.0 and v0.10.0 against v0.5.1 in Chromium,
+  one `<cosmos-sky>` in Berlin with `time` at noon, dusk and night, at
+  1280 x 800 and 390 x 844; no pixel differs).
 
 ### Tests
 
-- Unit: `tests/explore.test.mjs` covers the drag-to-angle mapping, the
+- Unit: `tests/explore/explore.test.mjs` covers the drag-to-angle mapping, the
   field-of-view clamp, the hotkey parse of `explore-hotkey` and the cookie
   round trip of `horizon`.
 - Integration: n/a: the library has no server side; the role only serves
   the file.
-- E2E: the role's `playwright.spec.js` enters explore through each entry
-  point, proves the blocked page click, leaves through each exit, turns to
-  altitude -90 with horizon off and compares the no-attribute screenshot.
+- E2E: the role's `test-explore.js` enters explore through each entry
+  point, proves the blocked page click, leaves through each exit and turns
+  to altitude -90 with horizon off.

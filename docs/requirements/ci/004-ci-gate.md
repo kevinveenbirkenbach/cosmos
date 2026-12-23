@@ -41,7 +41,9 @@ and nothing unchecked reaches Core, Skills or Security.
    without that check, so it never merges until a code owner adds the
    label again (remove it first). Removing the label disarms auto-merge
    and posts a failing `merge-approved` on every commit of the pull
-   request. Left open: a push landing just before the label is approved
+   request; a changed base branch does the same. Since 2026-12-23 both
+   run whatever branch the pull request points at, and only the approval
+   itself needs `main`. Left open: a push landing just before the label is approved
    with it, so the check run's title names the approved commit; a labelled
    commit pushed away from the pull request and back after the label was
    removed keeps its approval. `e2e` is a required check and the
@@ -115,18 +117,20 @@ flowchart TD
 
 ### Auto-merge
 
-- [ ] `.github/workflows/automerge.yml` triggers on `pull_request_target`
-  and its job condition excludes drafts and forks.
+- [x] `.github/workflows/automerge.yml` triggers on `pull_request_target`,
+  its job condition excludes forks and its approving steps skip drafts.
 - [x] The workflow grants `contents: read` at the top level and nothing more.
-- [ ] A non-draft pull request against `main` shows the check run
+- [x] A non-draft pull request against `main` shows a successful check run
   `merge-approved` on its head commit and auto-merge enabled within five
-  minutes after a code owner adds the label `operator-approved`, and shows
-  neither when anyone else adds it.
-- [ ] After a push to such a pull request, its new head commit has no
+  minutes after a code owner adds the label `operator-approved` (PR 53:
+  21 seconds), and shows a failing `merge-approved` and no auto-merge when
+  anyone else adds it (unit tests of the scripts).
+- [x] After a push to such a pull request, its new head commit has no
   `merge-approved` check run and the pull request stays unmerged with all
-  other checks green.
-- [ ] `.github/dependabot.yml` sets `cooldown.default-days: 7`.
-- [ ] `automerge.yml` has no `dependabot` job, and its
+  other checks green (PR 40, commit `34b7240`, until the label was set
+  again).
+- [x] `.github/dependabot.yml` sets `cooldown.default-days: 7`.
+- [x] `automerge.yml` has no `dependabot` job, and its
   `pull_request_target` trigger lists only `edited`, `labeled` and
   `unlabeled`.
 
@@ -142,7 +146,8 @@ flowchart TD
 
 ### Tests
 
-- Unit: n/a: the change is workflow configuration; the `test` job runs the
-  existing unit tests.
+- Unit: `.github/automerge/automerge.test.mjs` runs the four scripts of
+  `.github/automerge/` against a stand-in for `gh`; the `test` job runs it
+  with the other unit tests.
 - Integration: actionlint and Quality's workflow lint pass on both files.
 - E2E: one pull request merges itself after its checks turn green.

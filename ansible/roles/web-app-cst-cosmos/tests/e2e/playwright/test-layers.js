@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, sky, pin, settle, gotoOnion } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, sky, pin, settle, recordTexts, freshTexts, gotoOnion } = require("./_cosmos");
 
 const JUPITER_HIGH = "2026-12-22T03:00:00Z";
 const BODIES = ["sun", "moon", "stars", "mercury", "venus", "mars", "jupiter", "saturn"];
@@ -33,27 +33,17 @@ const fingerprint = async (page) => {
 const settingsTo = (page, values) => page.evaluate((next) => (window.cosmos.settings = next), values);
 const cosmosCookie = async (page) => (await page.context().cookies()).filter((entry) => entry.name === "cosmos").map((entry) => entry.value).join("");
 const focusedLabel = (page) => page.evaluate(() => document.querySelector("cosmos-sky").shadowRoot.activeElement?.getAttribute("aria-label") ?? null);
+const reach = async (page, label) => {
+  for (let step = 0; step < 40 && (await focusedLabel(page)) !== label; step += 1) {
+    await page.keyboard.press("Tab");
+  }
+  expect(await focusedLabel(page)).toBe(label);
+};
 const drawnBody = (page, name) => page.evaluate((wanted) => document.querySelector("cosmos-sky").bodies.find((point) => point.planet === wanted) || null, name);
 const pinned = async (page, time) => {
   await gotoOnion(page, `${appBaseUrl}/`);
   await expect(sky(page)).toHaveAttribute("data-mode", "full");
   await pin(page, { ...BERLIN, time });
-};
-const recordTexts = (page) =>
-  page.addInitScript(() => {
-    window.__cosmosTexts = [];
-    const fillText = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
-      window.__cosmosTexts.push({ text: String(text), x, y });
-      return fillText.call(this, text, x, y, ...rest);
-    };
-  });
-const freshTexts = async (page) => {
-  await page.evaluate(() => {
-    window.__cosmosTexts = [];
-    window.cosmos.refresh();
-  });
-  return page.evaluate(() => window.__cosmosTexts);
 };
 const writesOrion = async (page) => (await freshTexts(page)).some(({ text }) => text === "Orion");
 
@@ -99,12 +89,6 @@ test.describe("sky layers", () => {
     await gotoOnion(page, `${appBaseUrl}/`);
     await page.keyboard.press("Alt+Shift+KeyC");
     await expect.poll(() => focusedLabel(page)).toBe("Show the full sky");
-    const reach = async (label) => {
-      for (let step = 0; step < 40 && (await focusedLabel(page)) !== label; step += 1) {
-        await page.keyboard.press("Tab");
-      }
-      expect(await focusedLabel(page)).toBe(label);
-    };
     const order = await page.evaluate(
       (labels) =>
         Array.from(document.querySelector("cosmos-sky").shadowRoot.querySelectorAll(".panel button"))
@@ -115,7 +99,7 @@ test.describe("sky layers", () => {
     expect([...order].sort(), "every new button is in the panel").toEqual(Object.values(LABELS).sort());
     for (const label of order) {
       const name = Object.keys(LABELS).find((key) => LABELS[key] === label);
-      await reach(label);
+      await reach(page, label);
       await page.keyboard.press("Enter");
       await expect(toggle(page, name), `Enter switches ${name} on`).toHaveAttribute("aria-pressed", "true");
       await page.keyboard.press("Space");
@@ -126,6 +110,21 @@ test.describe("sky layers", () => {
       await expect(node).toHaveAttribute("title", await node.getAttribute("aria-label"));
       await expect(node).toHaveAttribute("aria-pressed", /^(true|false|mixed)$/);
     }
+  });
+
+  test("the Planets toggle reads mixed while some planet paths are on, and the next press switches all five on", async ({ page }) => {
+    const planets = toggle(page, "planetPaths");
+    const paths = () => page.evaluate(() => [...window.cosmos.settings.paths].sort());
+    await pinned(page, MOMENTS.night);
+    await settingsTo(page, { paths: ["sun", "mars"] });
+    await page.evaluate(() => window.cosmos.open());
+    await expect(planets).toHaveAttribute("aria-pressed", "mixed");
+    await planets.click();
+    await expect(planets).toHaveAttribute("aria-pressed", "true");
+    expect(await paths(), "all five planets, and the sun stays").toEqual(["jupiter", "mars", "mercury", "saturn", "sun", "venus"]);
+    await planets.click();
+    await expect(planets).toHaveAttribute("aria-pressed", "false");
+    expect(await paths(), "no planet, and the sun stays").toEqual(["sun"]);
   });
 
   test("the Sky and Paths rows show in the full mode only", async ({ page }) => {
@@ -180,6 +179,11 @@ test.describe("sky layers", () => {
     }
     const track = card.locator('button[aria-label="Draw the path of Jupiter"]');
     await expect(track).toHaveAttribute("aria-pressed", "false");
+    await reach(page, "Draw the path of Jupiter");
+    await page.keyboard.press("Enter");
+    await expect(track, "Enter switches it on").toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Space");
+    await expect(track, "Space switches it off").toHaveAttribute("aria-pressed", "false");
     await track.click();
     await expect(track).toHaveAttribute("aria-pressed", "true");
     expect(await page.evaluate(() => document.querySelector("cosmos-sky").settings.paths)).toEqual(["jupiter"]);

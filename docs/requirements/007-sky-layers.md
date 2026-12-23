@@ -195,7 +195,7 @@ flowchart TD
   of the path).
 - [x] With `paths=stars`, every star of magnitude 2.0 or brighter has a
   path whose points keep the star's declination within 0.01°.
-- [ ] The Planets toggle reads `aria-pressed="true"` with all five planet
+- [x] The Planets toggle reads `aria-pressed="true"` with all five planet
   paths on, `"mixed"` with some, `"false"` with none; pressing it from
   `mixed` switches all five on.
 - [x] With the horizon on no path point below the horizon is drawn; with
@@ -220,7 +220,7 @@ flowchart TD
 - [x] With `constellations=on`, `Orion` is written near Orion's figure
   and the 12 zodiac figures use the highlight colour; with `off`, no line
   and no line-only star is drawn.
-- [ ] `NOTICE.md` names Stellarium western_SnT, Krizak and Piskor, CC
+- [x] `NOTICE.md` names Stellarium western_SnT, Krizak and Piskor, CC
   BY-SA 2.0 with its URL, and Wikidata (CC0) for the Hipparcos to HR
   mapping; the panel's Credits section names the figures (009).
 
@@ -228,7 +228,7 @@ flowchart TD
 
 - [x] The rows Sky and Paths show in mode `full` and are hidden in
   `colors` and `off`.
-- [ ] Every new button has a title, an `aria-label` and `aria-pressed`,
+- [x] Every new button has a title, an `aria-label` and `aria-pressed`,
   is reachable by Tab and switches with Enter and Space (Playwright
   keyboard run).
 - [x] With every layer on, the panel still fits a 360 px wide viewport

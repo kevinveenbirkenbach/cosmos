@@ -38,6 +38,22 @@ const repaint = async (page, change) => {
   await expect.poll(() => paintsOf(page)).toBeGreaterThan(before);
   await settle(page);
 };
+const recordTexts = (page) =>
+  page.addInitScript(() => {
+    window.__cosmosTexts = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
+      window.__cosmosTexts.push({ text: String(text), x, y });
+      return fillText.call(this, text, x, y, ...rest);
+    };
+  });
+const freshTexts = async (page) => {
+  await page.evaluate(() => {
+    window.__cosmosTexts = [];
+    window.cosmos.refresh();
+  });
+  return page.evaluate(() => window.__cosmosTexts);
+};
 const servePage = async (page, path, body, headers = {}) => {
   const url = `${appBaseUrl}${path}`;
   await page.route(url, (route) => route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", headers, body }));
@@ -151,4 +167,4 @@ const childFrame = async (page) => {
   return element.asElement().contentFrame();
 };
 
-module.exports = { appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, clockedSky, settle, repaint, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame };
+module.exports = { appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, clockedSky, settle, repaint, recordTexts, freshTexts, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame };

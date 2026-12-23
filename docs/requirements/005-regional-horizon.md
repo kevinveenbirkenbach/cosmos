@@ -93,7 +93,7 @@ flowchart TD
 - [x] With `map=on`, looking straight down shows the map tile containing the
   visitor's place at the image centre.
 - [x] The map's north on the ground lines up with the compass `N` label.
-- [ ] While `map` is on, the panel's Credits section shows the map credit
+- [x] While `map` is on, the panel's Credits section shows the map credit
   (009; a line on the sky before).
 
 ### Tests
