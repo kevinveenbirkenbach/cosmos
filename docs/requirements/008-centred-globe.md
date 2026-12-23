@@ -556,18 +556,20 @@ with a new operator decision.
   with the file URL, its SHA-256, its credit and NASA's licence terms
   quoted with their URL and the date of the check
   (`grep -n "City lights" NOTICE.md`).
-- [ ] `tools/lights.py` names the source only through `LIGHTS_URL` and
-  `LIGHTS_SHA256` and downloads through `fetch()` of `tools/data.py`
-  (`grep -n "LIGHTS_\|fetch(" tools/lights.py`).
+- [x] `tools/lights/__main__.py` names the source only through `LIGHTS_URL`
+  and `LIGHTS_SHA256` and downloads through `fetch()` of `tools/data.py`
+  (`grep -n "LIGHTS_\|fetch(" tools/lights/__main__.py`; `tools/lights/` is
+  a package since 0.8.0, its grid and its Pillow pin beside it).
 - [x] `git ls-files` lists no `.jpg`, `.jpeg` or `.tif` file.
 - [x] `tools/data.py` imports nothing outside the standard library and
   `tools/` (`grep -n "^import\|^from" tools/data.py`).
 - [x] Two runs of the README's `python3 -m tools.data` command in a row
   leave `javascript/upstream/land.js` and `javascript/upstream/lights.js`
   byte-identical (`sha256sum` before and after).
-- [ ] After a run of the tool, `git diff main -- <js>/upstream/data.js`
+- [x] After a run of the tool, `git diff main -- <js>/upstream/data.js`
   shows the same `land` string on both sides: the 180 x 90 mask is
-  unchanged bit for bit.
+  unchanged bit for bit (run on 2026-12-23: every file of `upstream/` the
+  tool writes equals `main`, and the string equals that of the tag v0.7.1).
 - [x] `LAND.cells` decodes to 8100 bytes and `LIGHTS.cells` to 16200
   bytes (unit test).
 - [x] The land fraction of the 360 x 180 mask lies within 0.02 of the
@@ -844,8 +846,9 @@ with a new operator decision.
   `"globe": true` vendoring rule (`grep -n` for each name).
 - [x] The Land mask section of `NOTICE.md` names `upstream/land.js` and
   its 360 x 180 cells (`grep -n "360 x 180" NOTICE.md`).
-- [ ] `README.md` names `globe.mjs` and `python3 -m tools.lights
-  tools/lights.json` (`grep -n "globe.mjs\|tools.lights" README.md`).
+- [x] `README.md` names `globe.mjs` and `python3 -m tools.lights
+  tools/lights/lights.json`
+  (`grep -n "globe.mjs\|tools.lights" README.md`).
 
 ### Tests
 

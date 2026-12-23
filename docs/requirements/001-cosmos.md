@@ -211,7 +211,7 @@ flowchart TD
 
 ### Library
 
-- [ ] `ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs` and every
+- [x] `ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs` and every
       module it loads import only relative paths inside that directory, with
       no package and no build step; a page that loads it through
       `<script type="module">` has `<cosmos-sky>` and `<cosmos-globe>`
@@ -247,7 +247,7 @@ flowchart TD
       prompt; the panel's location button asks.
 - [x] Coordinates are stored only in the origin's `localStorage`; the settings
       cookie never holds a coordinate.
-- [ ] The mapping from DeviceOrientation (alpha, beta, gamma, compass heading)
+- [x] The mapping from DeviceOrientation (alpha, beta, gamma, compass heading)
       to view azimuth and altitude matches fixed reference poses;
       `DeviceOrientationEvent.requestPermission` is called only from the
       panel's tap handler; a phone whose motion sensors the Permissions API
@@ -275,7 +275,7 @@ flowchart TD
 - [x] With the panel closed and no orientation the sky repaints at most twice a
       minute, never while `document.visibilityState` is `hidden`, and at
       device-pixel ratio 1.
-- [ ] With `azimuth` set, `<cosmos-sky>` faces that direction at the given
+- [x] With `azimuth` set, `<cosmos-sky>` faces that direction at the given
       `altitude` and `fov`, shows the compass labels, wins over the phone
       orientation, and repaints on a change without rebuilding its stylesheet.
 - [x] With `sky-top` and `sky-bottom` set, the gradient and `--cosmos-sky-*`

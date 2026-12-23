@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
 const { gotoOnion } = require("./personas");
-const { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin, repaint } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin, openSky, repaint } = require("./_cosmos");
 
 const exploring = (page) => page.evaluate(() => document.querySelector("cosmos-sky").settings.explore);
 const plantProbe = (page) =>
@@ -19,6 +19,28 @@ const hostStyle = (page) =>
     const style = getComputedStyle(document.querySelector("cosmos-sky"));
     return { pointer: style.pointerEvents, z: style.zIndex };
   });
+const wholeState = async (page) => ({
+  style: await hostStyle(page),
+  ...(await page.evaluate(() => {
+    const element = document.querySelector("cosmos-sky");
+    return {
+      settings: element.settings,
+      stars: element.stars.map(({ index, x, y }) => [index, Math.round(x), Math.round(y)]),
+      marks: document.documentElement.getAttributeNames().sort(),
+      sheets: document.adoptedStyleSheets.length,
+      opacity: getComputedStyle(document.querySelector("#explore-probe")).opacity,
+      focus: document.activeElement.id,
+      host: element.getAttributeNames().sort(),
+      cookie: document.cookie,
+      arrows: document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true })),
+    };
+  })),
+});
+const EXITS = {
+  Esc: (page) => page.keyboard.press("Escape"),
+  "the close button": (page) => sky(page).locator("button.leave").click(),
+  "cosmos.leave()": (page) => page.evaluate(() => window.cosmos.leave()),
+};
 
 test("explore takes the pointer, hides the page and gives every click and the focus back on leave", async ({ page }) => {
   await gotoOnion(page, `${appBaseUrl}/`);
@@ -43,6 +65,26 @@ test("explore takes the pointer, hides the page and gives every click and the fo
   await page.locator("#explore-probe").click();
   expect(await page.evaluate(() => window.__probeClicks), "the page takes clicks again").toBe(1);
 });
+
+for (const [exit, leave] of Object.entries(EXITS)) {
+  test(`${exit} gives back the view, the page, the settings and the focus from before the explore mode`, async ({ page }) => {
+    await openSky(page);
+    await repaint(page, () => pin(page, { ...BERLIN, time: MOMENTS.night, azimuth: "90", altitude: "20", fov: "100" }));
+    await plantProbe(page);
+    await page.locator("#explore-probe").focus();
+    const before = await wholeState(page);
+    expect(before.stars.length).toBeGreaterThan(10);
+    await page.evaluate(() => window.cosmos.explore());
+    await repaint(page, () => page.keyboard.press("ArrowRight"));
+    await repaint(page, () => page.keyboard.press("+"));
+    const turned = await wholeState(page);
+    for (const part of ["style", "settings", "stars", "marks", "sheets", "focus", "host", "arrows"]) {
+      expect(turned[part], `the explore mode changes the ${part}`).not.toEqual(before[part]);
+    }
+    await leave(page);
+    await expect.poll(() => wholeState(page)).toEqual(before);
+  });
+}
 
 test("explore puts the sky above the page and fades the page content out within 300 ms", async ({ page }) => {
   await gotoOnion(page, `${appBaseUrl}/`);
@@ -83,29 +125,6 @@ test("a plain click at the position of a page button never reaches the button wh
   await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
   expect(await page.evaluate(() => window.__probeClicks), "no click reaches the page button while exploring").toBe(1);
 });
-
-for (const how of ["the close button", "cosmos.leave()"]) {
-  test(`${how} restores the state before explore and the focus on the element that had it`, async ({ page }) => {
-    await gotoOnion(page, `${appBaseUrl}/`);
-    await plantProbe(page);
-    const sheets = await page.evaluate(() => document.adoptedStyleSheets.length);
-    await page.locator("#explore-probe").focus();
-    await page.evaluate(() => window.cosmos.explore());
-    expect(await exploring(page)).toBe(true);
-    await page.evaluate(() => document.querySelector("#explore-probe").blur());
-    if (how === "the close button") {
-      await page.locator("cosmos-sky .leave").click();
-    } else {
-      await page.evaluate(() => window.cosmos.leave());
-    }
-    expect(await exploring(page)).toBe(false);
-    await expect(page.locator("html")).not.toHaveAttribute("data-cosmos-explore", "");
-    expect(await hostStyle(page)).toEqual({ pointer: "none", z: "-1" });
-    expect(await page.evaluate(() => document.adoptedStyleSheets.length), "the fade stylesheet is gone").toBe(sheets);
-    await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector("#explore-probe")).opacity), { timeout: resolveTimeout(2_000) }).toBe("1");
-    await expect.poll(() => page.evaluate(() => document.activeElement?.id), { message: "the focus returns to the element that had it" }).toBe("explore-probe");
-  });
-}
 
 test("prefers-reduced-motion skips the fade transition of the explored page", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

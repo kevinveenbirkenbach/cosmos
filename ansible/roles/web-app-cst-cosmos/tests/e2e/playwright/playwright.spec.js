@@ -12,7 +12,7 @@ const {
 } = require("./personas");
 test.use({ ignoreHTTPSErrors: true });
 
-const { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, settledSky, clockedSky, servePage, recordCspViolations, cspViolations, childFrame } = require("./_cosmos");
+const { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, settledSky, clockedSky, repaint, servePage, recordCspViolations, cspViolations, childFrame } = require("./_cosmos");
 
 const canonicalDomain = requireDotenvValue(process.env.CANONICAL_DOMAIN, "CANONICAL_DOMAIN");
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
@@ -368,17 +368,17 @@ test("the sky paints at device pixel ratio 1 and never while the document is hid
   await context.close();
 });
 
-test("setting azimuth repaints the sky without replacing its stylesheets", async ({ page }) => {
+test("setting azimuth, altitude or fov repaints the sky without replacing its stylesheets", async ({ page }) => {
   await gotoOnion(page, `${appBaseUrl}/`);
   await expect(sky(page)).toHaveAttribute("data-mode", "full");
   await pin(page, { ...BERLIN, time: MOMENTS.night });
-  const before = await page.evaluate(() => {
-    const element = document.querySelector("cosmos-sky");
-    window.__sheets = { document: [...document.adoptedStyleSheets], shadow: [...element.shadowRoot.adoptedStyleSheets] };
-    return element.paints;
+  await page.evaluate(() => {
+    const { shadowRoot } = document.querySelector("cosmos-sky");
+    window.__sheets = { document: [...document.adoptedStyleSheets], shadow: [...shadowRoot.adoptedStyleSheets] };
   });
-  await pin(page, { azimuth: "90" });
-  await expect.poll(() => paintsOf(page)).toBeGreaterThan(before);
+  for (const change of [{ azimuth: "90" }, { altitude: "30" }, { fov: "60" }]) {
+    await repaint(page, () => pin(page, change));
+  }
   const kept = await page.evaluate(() => {
     const same = (was, now) => was.length === now.length && was.every((entry, index) => entry === now[index]);
     return {
