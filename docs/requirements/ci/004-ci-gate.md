@@ -31,28 +31,34 @@ and nothing unchecked reaches Core, Skills or Security.
    `*`, and arms auto-merge with `--match-head-commit`. Before that it
    checks that the latest `operator-approved` event in the issue events is
    that user adding it, and that the live pull request is still open, on
-   `main`, labelled and at the labelled commit, so a re-run of an old run
-   approves nothing. Every job runs the scripts in `.github/automerge/`
-   from a checkout of `main`, never of the pull request. Runs of the same
-   label event never overlap on a pull request; a removal has its own
-   queue, so no later event replaces it, and the approving run looks at
-   the label again at its end and withdraws its approval when the label is
-   gone. A later push makes a new head
-   without that check, so it never merges until a code owner adds the
-   label again (remove it first). Removing the label disarms auto-merge
-   and posts a failing `merge-approved` on every commit of the pull
-   request; a changed base branch does the same. Since 2026-12-23 both
-   run whatever branch the pull request points at, and only the approval
-   itself needs `main`. Left open: a push landing just before the label is approved
-   with it, so the check run's title names the approved commit; a labelled
-   commit pushed away from the pull request and back after the label was
-   removed keeps its approval. `e2e` is a required check and the
-   protection applies to admins too. Rejected: merging every pull request from this repository once
-   green, because push access then equals merge access and a pull request
-   can edit the workflow behind its own required checks; a label gate whose
-   later push only disarms auto-merge, because the disarm job races the
-   pull request's own checks; no auto-merge at all and a bot author with a
-   required review, both safer but slower or needing a new App identity.
+   `main`, labelled and at the labelled commit. A repeated run approves
+   nothing, because a push or a close leaves the label in place. Every job
+   runs the scripts in `.github/automerge/` from a checkout of `main`, never
+   of the pull request. Runs of the same label event never overlap on a pull
+   request; a removal has its own queue, so no later event replaces it, and
+   the approving run looks at the label again at its end and withdraws its
+   approval when the label is gone. Removing the label disarms auto-merge
+   and posts a failing `merge-approved` on every commit of the pull request;
+   a changed base branch does the same. Since 2026-12-23 so does the run
+   that a push to a labelled pull request starts, which also reaches the old
+   head when a force push took it out of the pull request, and the run that
+   closing one without a merge starts. After such a run, a new head, a
+   reopened pull request and a commit pushed away and back merge only after
+   a code owner took the label off and set it again. The withdrawal wins
+   when in doubt: one that starts late, or hits a commit another pull
+   request shares, costs a second label. All of them run whatever branch the
+   pull request points at, and only the approval itself needs `main`. Left
+   open: a push landing just before the label is approved with it, so the
+   check run's title names the approved commit; a push by Dependabot to a
+   labelled pull request ends in a red `label` job, because its runs cannot
+   read the App key. `e2e` is a required check and the protection applies to
+   admins too. Rejected: merging every pull request from this repository
+   once green, because push access then equals merge access and a pull
+   request can edit the workflow behind its own required checks; a label
+   gate whose later push only disarms auto-merge, because the disarm job
+   races the pull request's own checks; no auto-merge at all and a bot
+   author with a required review, both safer but slower or needing a new App
+   identity.
 3. **Operator steps**: the operator creates the environment `updater` with
    `BOT_APP_CLIENT_ID` and `BOT_APP_PRIVATE_KEY`, enables auto-merge in the
    repository settings and protects `main` with the required checks
@@ -126,13 +132,20 @@ flowchart TD
   21 seconds), and shows a failing `merge-approved` and no auto-merge when
   anyone else adds it (unit tests of the scripts).
 - [x] After a push to such a pull request, its new head commit has no
-  `merge-approved` check run and the pull request stays unmerged with all
+  successful `merge-approved` and the pull request stays unmerged with all
   other checks green (PR 40, commit `34b7240`, until the label was set
   again).
 - [x] `.github/dependabot.yml` sets `cooldown.default-days: 7`.
 - [x] `automerge.yml` has no `dependabot` job, and its
-  `pull_request_target` trigger lists only `edited`, `labeled` and
-  `unlabeled`.
+  `pull_request_target` trigger lists only `closed`, `edited`, `labeled`,
+  `synchronize` and `unlabeled`.
+- [x] `revoke.sh` posts a failing `merge-approved` on the head before a push,
+  also when that commit is no longer part of the pull request (unit test).
+- [x] A repeated run of the `label` job approves nothing, whatever the label
+  says, and withdraws what stands (unit tests).
+- [ ] After a push to a labelled pull request its old head shows a failing
+  `merge-approved` titled "New push by ...", and after closing one without a
+  merge its head shows one titled "Closed by ..." (seen on GitHub).
 
 ### Repository settings
 
