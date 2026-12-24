@@ -3,8 +3,9 @@ import {css, mix, moon, starlight, starsAbove, starsAt, sun} from "./astro/astro
 import {DATA} from "./upstream/data.js";
 import {DAY, dayDot, dayInk, glow, nameInk, paintFigures, paintPaths, paintPlanets, skyBehind} from "./layers.js";
 import {RAD, asin, atan2, clamp, cos, finite, sin, wrap} from "./astro/math.js";
-import {sized} from "./dom.js";
+import {lateFrom, sized} from "./dom.js";
 
+const late = lateFrom(import.meta.url);
 export const REACH = 0.94;
 export const DESK = {altitude: 0, fov: 180, anchor: 0.86};
 export const PHONE = {fov: 60, anchor: 0.5, square: true};
@@ -197,7 +198,7 @@ export class Landscape {
     const {profile = null, map = null} = kept ?? {};
     const region = {key, abort: new AbortController(), profile, map, retry: Infinity};
     const request = {...place, signal: region.abort.signal};
-    import("./upstream/horizon.js")
+    late("./upstream/horizon.js")
       .then((module) => Promise.allSettled([
         layers.includes("skyline") ? module.skyline(request) : null,
         layers.includes("map") ? module.ground({...request, size: GROUND.size}) : null,

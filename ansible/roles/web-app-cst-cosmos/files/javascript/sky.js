@@ -1,12 +1,14 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {describe, publicPlace, skyPlace, tones, zoneNow, zonePlace} from "./astro/astro.js";
-import {Base, SKY_CSS, SLOTS, Slots, clearDocument, emit, fadePage, focused, paintDocument, refocus, registerProps, sheet, skyChanged, surfacesCleared} from "./dom.js";
+import {Base, Later, SKY_CSS, SLOTS, Slots, clearDocument, emit, fadePage, focused, lateFrom, paintDocument, refocus, registerProps, sheet, skyChanged, surfacesCleared} from "./dom.js";
 import {MINUTE, finite, keysLabel} from "./astro/math.js";
-import {EXPLORE_HOTKEY, Gps, HOTKEY, LANDSCAPE, Later, MODES, Notice, PREFS, TOLD, cookieNow, focusAnew, holdCookie, keepPrefs, late, layerPrefs, leaveButton, mergePrefs, prefsCookie, pressedKeys, readPrefs, togglePaths} from "./prefs.js";
+import {EXPLORE_HOTKEY, Gps, HOTKEY, LANDSCAPE, MODES, Notice, PREFS, TOLD, cookieNow, focusAnew, holdCookie, keepPrefs, layerPrefs, leaveButton, mergePrefs, prefsCookie, pressedKeys, readPrefs, togglePaths} from "./prefs.js";
 import {FLAT, Landscape, VIEW_ATTRIBUTES, Waiting, outlook, paintSky, skyView} from "./view.js";
 import {Phone} from "./explore/phone.js";
 import {showMapLine} from "./panel/credits.js";
 import {Overlay, paintFigureNames, paintSymbols, planetFacts} from "./layers.js";
+
+const late = lateFrom(import.meta.url);
 
 export class CosmosSky extends Base {
   static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", "precision", ...LANDSCAPE, "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
@@ -15,7 +17,7 @@ export class CosmosSky extends Base {
   #explorer = null;
   #board = new Later("the settings", () => late("./panel/panel.js").then(({Panel}) => this.#build(Panel)));
   #tools = new Later("the explore mode and the star names", () => Promise.all([late("./panel/panel.js"), late("./explore/explore.js"), late("./explore/card.js")]).then((modules) => Object.assign({}, ...modules)));
-  #names = null;
+  #names = new Later("the star names", () => late("./upstream/names.js").then(({NAMES}) => NAMES), () => this.#paintSoon(), () => this.#syncPanel());
   #points = [];
   #planetPoints = [];
   #overlay = new Overlay(() => this.#paintSoon(), () => this.#syncPanel());
@@ -89,7 +91,7 @@ export class CosmosSky extends Base {
   }
 
   get stars() {
-    return this.#points.map((point) => ({...point, name: this.#names?.list ? this.#names.list[point.index][0] : null}));
+    return this.#points.map((point) => ({...point, name: this.#names.module ? this.#names.module[point.index][0] : null}));
   }
 
   get bodies() {
@@ -113,6 +115,7 @@ export class CosmosSky extends Base {
   set settings(value) {
     const next = mergePrefs(readPrefs(cookieNow()), value);
     keepPrefs(prefsCookie(next, this.getAttribute("cookie-domain"), location.protocol === "https:"));
+    (value?.labels || value?.constellations) && [this.#tools, this.#names, this.#overlay].forEach((file) => file.forget());
     this.#explorer?.clamp(this.#floor());
     const synced = this.#syncOrientation();
     this.refresh();
@@ -359,9 +362,8 @@ export class CosmosSky extends Base {
 
   async #loadNames() {
     const tools = await this.#tools.get();
-    this.#names = this.#names ? this.#names : tools && new tools.Names(() => this.#paintSoon(), () => this.#syncPanel());
     tools || this.#syncPanel();
-    return this.#names ? this.#names.load() : null;
+    return tools && this.#names.get();
   }
 
   async #pick(x, y, kind) {
@@ -407,7 +409,7 @@ export class CosmosSky extends Base {
     const hint = `${keysLabel(this.hotkey)} opens and closes this panel, ${keysLabel(this.exploreHotkey)} explores the sky.`;
     const said = {
       place: [this.#trouble], landscape: this.#layers().filter((name) => this.#drawMode() === "full" && this.#landscape.failed.includes(name)),
-      names: [this.wiki === "on" && "wiki", (this.#names?.failed || (this.#tools.failed && this.labels === "always")) && "names"], sky: [this.#overlay.failed && this.#layered.constellations === "on" && "figures"],
+      names: [this.wiki === "on" && "wiki", (this.#names.failed || (this.#tools.failed && this.labels === "always")) && "names"], sky: [this.#overlay.failed && this.#layered.constellations === "on" && "figures"],
     };
     return {pressed: pressedKeys(this.settings), hidden: {orientation: !(this.#phone.able && this.mode === "full"), forget: !this.#gps.place}, landscape: this.hasAttribute("tiles") && !this.#guest(), layers: this.mode === "full", note: this.#noteText, hint, said};
   }
@@ -486,10 +488,8 @@ export class CosmosSky extends Base {
     const layers = this.#overlay.layers(this.#layered, typeof this.#card?.index === "number" ? this.#card.index : null, ms, where, bare);
     const drawn = paintSky(paint, {ms, where, look, view, turned, bare, guest: this.#guest(), width, height, land: region ? region : FLAT, layers, front});
     ({stars: this.#points, planets: this.#planetPoints} = drawn);
-    if (this.labels === "always" && this.#tools.rested) {
-      this.#loadNames();
-    }
-    const taken = this.#names?.list ? this.#tools.module.paintLabels(front, this.#points, this.#names.list, {always: this.labels === "always", picked: this.labels === "never" ? null : this.#card?.index, back: drawn.back}) : [];
+    this.labels === "always" && this.#tools.rested && this.#names.rested && this.#loadNames();
+    const taken = this.#names.module ? this.#tools.module.paintLabels(front, this.#points, this.#names.module, {always: this.labels === "always", picked: this.labels === "never" ? null : this.#card?.index, back: drawn.back}) : [];
     const boxes = this.labels === "always" && this.#planetPoints.length ? paintSymbols(front, this.#planetPoints, taken) : taken;
     if (drawn.figures.length) {
       paintFigureNames(front, drawn.figures, boxes);

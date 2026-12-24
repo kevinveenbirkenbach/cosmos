@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, panelOpen, contrastsOf, glyphContrasts, pin, settle, recordTexts, freshTexts, gotoOnion, panelShown } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, panelOpen, contrastsOf, glyphContrasts, pin, settle, recordTexts, freshTexts, gotoOnion, panelShown, missingTwice } = require("./_cosmos");
 
 const JUPITER_HIGH = "2026-12-22T03:00:00Z";
 const BODIES = ["sun", "moon", "stars", "mercury", "venus", "mars", "jupiter", "saturn"];
@@ -178,16 +178,24 @@ test.describe("sky layers", () => {
     await check("off");
   });
 
-  test("constellations that cannot be loaded are named in an announced element beside their switch", async ({ page }) => {
-    await page.route(/\/upstream\/constellations\.js(\?|$)/, (route) => route.fulfill({ status: 404 }));
+  test("constellations that cannot be loaded are named in an announced element beside their switch, and switched on again they are asked for under a new address", async ({ page }) => {
+    const { failed, arrived } = await missingTwice(page, "upstream/constellations.js");
+    await recordTexts(page);
     await pinned(page, MOMENTS.night);
     await page.evaluate(() => window.cosmos.open());
     const said = group(page, "Sky").getByRole("status");
     await expect(said).toBeEmpty();
     await toggle(page, "constellations").click();
-    await expect(said).toHaveText(/constellations could not be loaded.+Reload the page/);
-    await toggle(page, "constellations").click();
-    await expect(said, "the message goes with its layer").toBeEmpty();
+    for (const times of [1, 2]) {
+      await failed(times);
+      await expect(said).toHaveText(/constellations could not be loaded.+tries again by itself/);
+      await toggle(page, "constellations").click();
+      await expect(said, "the message goes with its layer").toBeEmpty();
+      await toggle(page, "constellations").click();
+    }
+    await expect.poll(() => writesOrion(page), { message: "the third try draws the figures" }).toBe(true);
+    await expect(said).toBeEmpty();
+    arrived();
   });
 
   test("the Sky and Paths rows show in the full mode only", async ({ page }) => {

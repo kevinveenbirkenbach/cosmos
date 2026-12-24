@@ -1,6 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {julian, sidereal, horizontal, sun, moon, star, subsolar, hex, mix, css, luminance, contrast, skyAt, stage, starlight, textFor, tones, zonePlace, home, landAt, globePoint, daylight} from "./astro/astro.js";
-import {element, skyElement, transparent} from "./dom.js";
+import {Later, element, lateFrom, skyElement, transparent} from "./dom.js";
 import {CosmosGlobe} from "./globe/element.js";
 import {parseHotkey, pressed, skyAttributes, typing, readPrefs, prefsCookie} from "./prefs.js";
 import {CosmosSky} from "./sky.js";
@@ -18,6 +18,9 @@ export {julian, sidereal, horizontal, sun, moon, star, subsolar, hex, mix, css, 
 export {skyAttributes, parseHotkey, pressed, typing, readPrefs, prefsCookie};
 export {pose, skyView, dragView, zoomView, lens, place};
 export {transparent, CosmosSky, CosmosGlobe};
+
+const late = lateFrom(import.meta.url);
+const creditsRoll = new Later("the credits roll", () => late("./panel/roll.js"));
 
 function mount() {
   const script = document.querySelector("script[data-cosmos]");
@@ -65,7 +68,7 @@ function wire() {
       if (!document.dispatchEvent(new CustomEvent("cosmos:credits", {cancelable: true}))) {
         return;
       }
-      import("./panel/roll.js").then(({roll}) => roll(sky), (error) => console.warn("cosmos: the credits roll could not be loaded", error));
+      creditsRoll.get().then((file) => file?.roll(sky));
     },
     get settings() {
       return skyElement()?.settings ?? null;

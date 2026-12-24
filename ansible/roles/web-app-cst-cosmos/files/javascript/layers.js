@@ -4,7 +4,9 @@ import {DATA} from "./upstream/data.js";
 import {atan2, clamp, cos, sin, wrap} from "./astro/math.js";
 import {COLORS, RISING, locator, longPath, passage, skyPaths} from "./astro/paths.js";
 import {PLANET_NAMES, planet, planetNamed} from "./astro/planets.js";
+import {Later, lateFrom} from "./dom.js";
 
+const late = lateFrom(import.meta.url);
 export const LINE = {alpha: 0.4, width: 1, dash: [5, 4], below: [1, 3], dim: 0.4, mark: 1.4};
 export const DAY = {contrast: 3, fill: 0.55, outline: 1, soft: 5};
 export const SYMBOL = {font: "500 12px system-ui, sans-serif", gap: 6, height: 14};
@@ -67,16 +69,15 @@ export function skyBehind(look, top, bottom, spot) {
 }
 
 export class Overlay {
-  failed = false;
   #cache = null;
-  #figures = null;
-  #loading = null;
-  #loaded;
-  #told;
+  #figures;
 
-  constructor(loaded, told = null) {
-    this.#loaded = loaded;
-    this.#told = told;
+  constructor(loaded, told) {
+    this.#figures = new Later("the constellation figures", () => late("./upstream/constellations.js").then(({CONSTELLATIONS}) => figureSet(CONSTELLATIONS)), loaded, told);
+  }
+
+  get failed() {
+    return this.#figures.failed;
   }
 
   layers({planets, daystars, paths, span, constellations}, picked, ms, where, bare) {
@@ -90,28 +91,15 @@ export class Overlay {
     if (!this.#cache || this.#cache.key !== key) {
       this.#cache = {key, paths: skyPaths({paths, span, picked}, second, where, bare), ecliptic: figured ? longPath("sun", second, where) : null};
     }
-    const figures = figured ? this.#load() : null;
+    const figures = figured ? this.#figures.ask() : null;
     return {
       paths: this.#cache.paths, planets: PLANET_NAMES.filter((name) => planets === "on" || paths.includes(name)), daystars: daystars === "on",
       figures: figures ? {...figures, ecliptic: this.#cache.ecliptic} : null,
     };
   }
 
-  #load() {
-    if (!this.#loading) {
-      this.#loading = import("./upstream/constellations.js").then((module) => {
-        this.#figures = figureSet(module.CONSTELLATIONS);
-        this.failed = false;
-        this.#loaded();
-        this.#told?.();
-      }, (error) => {
-        this.#loading = null;
-        this.failed = true;
-        this.#told?.();
-        console.warn("cosmos: the constellation figures failed to load", error);
-      });
-    }
-    return this.#figures;
+  forget() {
+    this.#figures.forget();
   }
 }
 

@@ -152,38 +152,6 @@ function swatch(color) {
   return node;
 }
 
-export class Names {
-  list = null;
-  failed = false;
-  #load = null;
-  #loaded;
-  #told;
-
-  constructor(loaded, told = null) {
-    this.#loaded = loaded;
-    this.#told = told;
-  }
-
-  load() {
-    if (!this.#load) {
-      this.#load = import("../upstream/names.js").then((module) => {
-        this.list = module.NAMES;
-        this.failed = false;
-        this.#loaded();
-        this.#told?.();
-        return module.NAMES;
-      }, (error) => {
-        this.#load = null;
-        this.failed = true;
-        this.#told?.();
-        console.warn("cosmos: star names failed to load", error);
-        return null;
-      });
-    }
-    return this.#load;
-  }
-}
-
 export class StarCard {
   index = null;
   #root;

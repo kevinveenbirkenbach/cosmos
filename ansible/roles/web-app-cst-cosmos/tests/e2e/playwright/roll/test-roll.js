@@ -1,9 +1,8 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("../timeouts");
-const { VIEWPORTS, FULL, ONLY, probe, context, childFrame } = require("../_cosmos");
-const { at, roll, header, start, opened, closed, modules, night, rolling, requested, spyAudio, audio, seek, playFrom, box, opacity, tapGlobe, tapped } = require("./_roll");
+const { VIEWPORTS, FULL, ONLY, probe, context, childFrame, missingTwice } = require("../_cosmos");
+const { ROLL_FILES, at, roll, header, start, opened, closed, modules, night, rolling, requested, spyAudio, audio, seek, playFrom, box, opacity, tapGlobe, tapped } = require("./_roll");
 
-const ROLL_FILES = ["/panel/roll.js", "/panel/crawl.js", "/panel/pan.js", "/panel/fanfare.js", "/upstream/credits.js"];
 const GESTURES = ["KeyC", "KeyR", "KeyE", "KeyD", "KeyI", "KeyT", "KeyS"];
 const SCREENS = { ...VIEWPORTS, "full HD": { width: 1920, height: 1080 } };
 const WORDS_A_MINUTE = 300;
@@ -96,6 +95,21 @@ test.describe("credits roll", () => {
     expect(framed).toEqual({ events: 0, dialogs: 0 });
     expect(rollLoads(urls)).toEqual([]);
   });
+
+  for (const file of ROLL_FILES) {
+    test(`with ${file} missing twice the roll stays away, and the third start opens it`, async ({ page }) => {
+      const { failed, arrived } = await missingTwice(page, file);
+      await night(page);
+      for (const times of [1, 2]) {
+        await start(page);
+        await failed(times);
+        await closed(page);
+      }
+      await start(page);
+      await opened(page);
+      arrived();
+    });
+  }
 
   test("a page that loads only the globe has no cosmos API and ignores the hash", async ({ page }) => {
     await probe(page, [ONLY], '<cosmos-globe id="g"></cosmos-globe>');

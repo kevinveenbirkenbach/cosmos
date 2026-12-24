@@ -1,12 +1,9 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion, requireDotenvValue } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, FULL, HOURS, sky, group, contrastsOf, tabWalk, pin, openSky, settle, probe, libraryName, recordCspViolations, cspViolations, refused, solid, tileOf, centreOf, edgeRow } = require("./_cosmos");
+const { TILES, TILE, COLOURS, flatTiles, missingTwice, appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, FULL, HOURS, sky, group, contrastsOf, tabWalk, pin, openSky, settle, probe, libraryName, recordCspViolations, cspViolations, refused, solid, tileOf, centreOf, edgeRow } = require("./_cosmos");
 
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
-const TILES = `${appBaseUrl}/regional-fixture`;
-const COLOURS = { flat: [128, 1, 244], range: [135, 208, 0], centre: [255, 0, 255], north: [0, 255, 255], other: [0, 255, 0] };
-const TILE = /\/regional-fixture\/(elevation|map)\/(\d+)\/(\d+)\/(\d+)\.png$/;
 
 const zoomFor = (latitude) => Math.min(15, Math.max(0, Math.floor(Math.log2((Math.cos((latitude * Math.PI) / 180) * 40075016.686) / 16700))));
 const loaded = (page, pattern) => page.evaluate((source) => performance.getEntriesByType("resource").filter((entry) => new RegExp(source).test(entry.name)).map((entry) => entry.name), pattern.source);
@@ -23,10 +20,6 @@ const pixelAt = (page, alt, az) =>
     [libraryPath, alt, az],
   );
 const near = (actual, expected) => actual.every((value, index) => Math.abs(value - expected[index]) <= 12);
-const flatTiles = async (page) => {
-  const flat = await solid(page, COLOURS.flat);
-  await page.route(TILE, (route) => route.fulfill({ status: 200, contentType: "image/png", body: flat }));
-};
 const CREDITS_FILE = /\/upstream\/credits\.js(\?|$)/;
 const credits = (page) => sky(page).locator(".panel details.credits");
 const summary = (page) => credits(page).locator(":scope > summary");
@@ -409,23 +402,21 @@ test.describe("credits section", () => {
     });
   }
 
-  test("a failed load says so, and opening the section again asks again", async ({ page }) => {
+  test("a failed load says so, and opening the section again asks again under a new address, until the credits are there", async ({ page }) => {
+    const { failed, arrived } = await missingTwice(page, "upstream/credits.js");
     await openSky(page);
-    let [asked, broken] = [0, true];
-    await page.route(CREDITS_FILE, (route) => {
-      asked += 1;
-      return broken ? route.fulfill({ status: 404 }) : route.continue();
-    });
     await openCredits(page);
-    await expect(credits(page).getByRole("status"), "the failure and the next step are announced").toHaveText(/could not be loaded.+open it again/);
-    await expect(entries(page)).toHaveCount(0);
-    broken = false;
-    await summary(page).click();
-    await expect(credits(page)).not.toHaveAttribute("open", "");
-    await summary(page).click();
+    for (const times of [1, 2]) {
+      await failed(times);
+      await expect(credits(page).getByRole("status"), "the failure and the next step are announced").toHaveText(/could not be loaded.+open it again/);
+      await expect(entries(page)).toHaveCount(0);
+      await summary(page).click();
+      await expect(credits(page)).not.toHaveAttribute("open", "");
+      await summary(page).click();
+    }
     await expect(entries(page)).not.toHaveCount(0);
     await expect(credits(page).getByRole("status")).toBeEmpty();
-    expect(asked).toBe(2);
+    arrived();
   });
 
   test("tiles that answer 404 are named in an announced element beside their switches until these are off", async ({ page }) => {

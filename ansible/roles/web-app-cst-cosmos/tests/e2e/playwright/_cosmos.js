@@ -385,13 +385,34 @@ const openingSettings = async (page) => {
   await expect(loading(page)).toHaveCount(1);
   return gate;
 };
+const fileAt = (name) => new RegExp(`/${name.replace(".", "\\.")}(\\?|$)`);
 const missing = async (page, name) => {
-  const file = new RegExp(`/${name.replace(".", "\\.")}(\\?|$)`);
+  const file = fileAt(name);
   await page.route(file, (route) => route.fulfill({ status: 404 }));
   const names = requestsOf(page);
   await openSky(page);
   await opener(page);
   return { back: () => page.unroute(file), asked: () => names.filter((entry) => entry === name).length };
 };
+const missingTwice = async (page, name) => {
+  const [addresses, told] = [[], []];
+  page.on("console", (message) => message.type() === "warning" && message.text().includes("could not be loaded") && told.push(message.text()));
+  await page.route(fileAt(name), (route) => (addresses.push(route.request().url()) > 2 ? route.continue() : route.fulfill({ status: 404 })));
+  return {
+    failures: () => told.length,
+    failed: (times) => expect.poll(() => told.length, { message: `${name} failed ${times} times`, timeout: resolveTimeout(30_000) }).toBe(times),
+    arrived: () => {
+      expect(addresses, "two tries that failed and the one that brought the file").toHaveLength(3);
+      expect(new Set(addresses).size, "WebKit never asks a failed address again").toBe(3);
+    },
+  };
+};
+const TILES = `${appBaseUrl}/regional-fixture`;
+const TILE = /\/regional-fixture\/(elevation|map)\/(\d+)\/(\d+)\/(\d+)\.png$/;
+const COLOURS = { flat: [128, 1, 244], range: [135, 208, 0], centre: [255, 0, 255], north: [0, 255, 255], other: [0, 255, 0] };
+const flatTiles = async (page) => {
+  const flat = await solid(page, COLOURS.flat);
+  await page.route(TILE, (route) => route.fulfill({ status: 200, contentType: "image/png", body: flat }));
+};
 
-module.exports = { PANEL, notice, loading, full, held, opener, openingSettings, missing, requestsOf, refused, pickStar, HOURS, group, visibleTexts, glyphContrasts, ringContrasts, contrastsOf, tabWalk, appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, openStarCard, settledSky, clockedSky, settle, repaint, recordTexts, freshTexts, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame, solid, tileOf, centreOf, edgeRow, panelShown };
+module.exports = { TILES, TILE, COLOURS, flatTiles, PANEL, notice, loading, full, held, opener, openingSettings, fileAt, missing, missingTwice, requestsOf, refused, pickStar, HOURS, group, visibleTexts, glyphContrasts, ringContrasts, contrastsOf, tabWalk, appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, openStarCard, settledSky, clockedSky, settle, repaint, recordTexts, freshTexts, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame, solid, tileOf, centreOf, edgeRow, panelShown };

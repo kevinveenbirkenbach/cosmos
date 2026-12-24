@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { MOMENTS, panelOpen, stubGps, FULL, ONLY, NOON, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, hide, context } = require("./_cosmos");
+const { MOMENTS, panelOpen, stubGps, FULL, ONLY, NOON, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, hide, context, missingTwice } = require("./_cosmos");
 
 test.describe("globe", () => {
   test.describe("centre and projection", () => {
@@ -277,6 +277,27 @@ test.describe("globe", () => {
       }
     });
   });
+
+  for (const [name, other] of [["lights", "land"], ["land", "lights"]]) {
+    test(`with ${name}.js missing twice a globe is drawn without it, and one of its later repaints brings it into every globe`, async ({ browser }) => {
+      const own = await context(browser);
+      const page = await own.newPage();
+      const { failed, failures, arrived } = await missingTwice(page, `upstream/${name}.js`);
+      await page.clock.install({ time: new Date(NOON) });
+      const loaded = evaluated(page, `/upstream/${other}.js`);
+      const berlin = 'latitude="52.5" longitude="13.4"';
+      await probe(page, ONLY, `<cosmos-globe id="live" size="512" ${berlin}></cosmos-globe><cosmos-globe id="still" size="128" ${berlin} time="${MOMENTS.night}"></cosmos-globe>`);
+      await loaded;
+      await painted(page, "still");
+      const later = (look) => page.clock.runFor(30_000).then(look);
+      await failed(1);
+      await expect.poll(() => later(failures), { timeout: resolveTimeout(30_000) }).toBe(2);
+      const without = await dataUrl(page, "still");
+      await expect.poll(() => later(() => dataUrl(page, "still")), { message: `the globe of one fixed moment changes with ${name}.js alone`, timeout: resolveTimeout(30_000) }).not.toBe(without);
+      arrived();
+      await own.close();
+    });
+  }
 
   test.describe("city lights", () => {
     test("the city lights load once with a globe and not at all without one", async ({ browser }) => {

@@ -79,6 +79,12 @@ flowchart TD
   and `window.cosmos.settings.open` is `true` from then on (Playwright).
 - [x] With a module that loads on demand answered 404 the visitor reads a
   message, and the next use asks for the module again (Playwright).
+- [ ] Proposal of 2026-12-24: `upstream/credits.js`, `upstream/names.js`,
+  `upstream/constellations.js`, `upstream/horizon.js`, `upstream/lights.js`,
+  `upstream/land.js` and `panel/roll.js` come back in WebKit too, which never
+  asks again for a module address that failed: answered 404 twice, each works
+  on the third try, and its three addresses differ
+  (`node --test "tests/sky/late.test.mjs"`; Playwright, one test per file).
 
 ### Drawing
 

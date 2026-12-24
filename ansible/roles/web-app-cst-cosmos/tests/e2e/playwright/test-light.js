@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { PANEL, notice, loading, full, held, opener, openingSettings, missing, requestsOf, appBaseUrl, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, settle, repaint, servePage, recordCspViolations, cspViolations, FULL, probePath, probe, watchProblems, hide } = require("./_cosmos");
+const { PANEL, notice, loading, full, held, opener, openingSettings, fileAt, missing, requestsOf, appBaseUrl, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, settle, repaint, servePage, recordCspViolations, cspViolations, FULL, probePath, probe, watchProblems, hide } = require("./_cosmos");
 
 const FIRST_SKY = [
   "astro/astro.js", "astro/math.js", "astro/paths.js", "astro/planets.js", "cosmos.js", "dom.js", "explore/phone.js", "globe/element.js",
@@ -315,26 +315,29 @@ test("under a policy of script-src 'self' the first use of the panel and of the 
   expect(await cspViolations(page)).toEqual([]);
 });
 
-test("star names that never load ask once a minute, however often the sky turns", async ({ page }) => {
-  await page.context().addCookies([{ name: "cosmos", value: "labels=always", url: appBaseUrl }]);
-  await page.route(PANEL, (route) => route.fulfill({ status: 404 }));
-  const names = requestsOf(page);
-  await openSky(page);
-  await expect.poll(() => names.filter((name) => name === "panel/panel.js").length).toBeGreaterThan(0);
-  await settle(page);
-  const asked = names.length;
-  for (let azimuth = 10; azimuth <= 50; azimuth += 10) {
-    await repaint(page, () => pin(page, { azimuth }));
-  }
-  expect(names).toHaveLength(asked);
-});
+for (const [file, value] of [["panel/panel.js", "labels=always"], ["upstream/names.js", "labels=always"], ["upstream/constellations.js", "constellations=on"]]) {
+  test(`a sky with ${value} asks for a missing ${file} at most once a minute, however often it turns`, async ({ page }) => {
+    await page.context().addCookies([{ name: "cosmos", value, url: appBaseUrl }]);
+    await page.route(fileAt(file), (route) => route.fulfill({ status: 404 }));
+    const names = requestsOf(page);
+    const asked = () => names.filter((name) => name === file).length;
+    await openSky(page);
+    await expect.poll(asked).toBeGreaterThan(0);
+    await settle(page);
+    const before = asked();
+    for (let azimuth = 10; azimuth <= 50; azimuth += 10) {
+      await repaint(page, () => pin(page, { azimuth }));
+    }
+    expect(asked()).toBe(before);
+  });
+}
 
 test("star names whose files are missing are told in the settings", async ({ page }) => {
   await page.context().addCookies([{ name: "cosmos", value: "labels=always", url: appBaseUrl }]);
   await page.route(/\/explore\/card\.js/, (route) => route.fulfill({ status: 404 }));
   await openSky(page);
   await page.keyboard.press("Alt+Shift+KeyC");
-  await expect(notice(page)).toHaveText("The star names could not be loaded. Reload the page to try again.");
+  await expect(notice(page)).toHaveText("The star names could not be loaded. Cosmos asks for them again when it needs them.");
 });
 
 test("a browser without popovers still explores the sky and leaves it", async ({ page }) => {
