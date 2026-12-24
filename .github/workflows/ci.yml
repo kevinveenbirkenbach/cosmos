@@ -31,7 +31,12 @@ jobs:
         run: python3 -m tools.credits --check
 
       - name: Run the unit tests
+        id: unit
         run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./.github/test-list/reporter.mjs --test-reporter-destination=test-list.txt "tests/*.test.mjs" "tests/sky/*.test.mjs" "tests/globe/*.test.mjs" "tests/explore/*.test.mjs" "tests/panel/*.test.mjs" ".github/test-list/*.test.mjs" ".github/automerge/*.test.mjs"
+
+      - name: Run the unit tests of the core check
+        if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}
+        run: python3 -B -m tools.core.tests test-list.txt
 
       - name: Upload the test list
         if: ${{ !cancelled() }}
@@ -109,6 +114,53 @@ jobs:
         env:
           BROWSERS: ${{ needs.browsers.result }}
         run: test "$BROWSERS" = success
+
+  core:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: cosmos
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: cosmos
+          persist-credentials: false
+
+      - name: Check out the core that will pin the role, without its translations
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: infinito-nexus/core
+          ref: main
+          path: core
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/locale/
+
+      - name: Install what core's lints import, with core's own pins
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lints"
+          python3 -B -m tools.core.needs ../core > "$RUNNER_TEMP/needs.txt"
+          "$RUNNER_TEMP/lints/bin/pip" install --disable-pip-version-check --requirement "$RUNNER_TEMP/needs.txt"
+
+      - name: Check that core accepts the role
+        timeout-minutes: 8
+        run: |
+          "$RUNNER_TEMP/lints/bin/python" -B -m tools.core ../core
+
+      - name: Upload the report of core's lints
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: core-lints
+          path: core/build/test-reports
+          retention-days: 14
 
   quality:
     permissions:
