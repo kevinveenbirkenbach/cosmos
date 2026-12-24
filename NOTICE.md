@@ -198,6 +198,20 @@ synthesized in the browser; it embeds no recording.
   committed as `tests/fixtures/horizons-2026-12-12.json`. The unit tests
   compare the computed positions with them; nothing of Horizons ships in the
   library.
+- **Brightness**: the curves for Mercury and for Venus close to the sun are
+  the polynomials of A. Mallama and J. L. Hilton, Computing apparent planetary
+  magnitudes for The Astronomical Almanac, Astronomy and Computing 25 (2018),
+  <https://arxiv.org/abs/1808.01973>.
+- **Test values**: `tests/fixtures/truth/` holds where the sun, the moon, the
+  five planets and ten bright stars stand from 1900 to 2050, computed with
+  Skyfield 1.55 (MIT, Brandon Rhodes, <https://rhodesmill.org/skyfield/>) from
+  the JPL ephemeris DE421 (W. M. Folkner, J. G. Williams, D. H. Boggs, 2009,
+  <https://ipnpr.jpl.nasa.gov/progress_report/42-178/178C.pdf>; no licence
+  stated), taken from skyfield-data 7.0.0 (Bruno Bord, whose code is MIT). The
+  stars were computed from their places in PyEphem 4.2.1 (MIT, Brandon Rhodes,
+  <https://rhodesmill.org/pyephem/>), which come from the Hipparcos catalogue
+  of ESA. Only the computed numbers are in the repository, not the data they
+  come from, and none of them ships in the library.
 
 ## Land: Natural Earth 1:110m land
 
@@ -386,6 +400,6 @@ synthesized in the browser; it embeds no recording.
 - ESA: The Hipparcos and Tycho Catalogues (ESA SP-1200, 1997), whose numbers
   identify the figure stars; no data of the catalogue ships
   (<https://www.cosmos.esa.int/web/hipparcos/catalogues>).
-- Jean Meeus: Astronomical Algorithms, whose series for the sun, the moon and
-  the sidereal time astro/astro.js computes
+- Jean Meeus: Astronomical Algorithms, whose series for the sun, the moon, the
+  sidereal time and the precession astro/astro.js computes
   (<https://en.wikipedia.org/wiki/Jean_Meeus>).

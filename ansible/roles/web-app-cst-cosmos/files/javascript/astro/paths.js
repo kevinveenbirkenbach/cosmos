@@ -1,7 +1,7 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {horizontal, moon, sidereal, star, sun} from "./astro.js";
+import {centuries, horizontal, lowered, moon, precess, sidereal, star, sun} from "./astro.js";
 import {DATA} from "../upstream/data.js";
-import {DAY_MS, MINUTE} from "./math.js";
+import {DAY_MS, MINUTE, sin} from "./math.js";
 import {PLANETS, planet, planetNamed} from "./planets.js";
 
 export const HOUR = 3600000;
@@ -11,6 +11,7 @@ export const STAR_PATHS = 2.0;
 export const RISING = {sun: -0.833, moon: -0.833, planet: -0.5667};
 export const LONG = {sun: {days: 365.25, steps: 146}, moon: {days: 27.32, steps: 110}, planet: {days: 396, steps: 198}};
 export const CIRCLE = 96;
+const HALF_TURN = 78 * STEP;
 export const COLORS = {sun: [255, 201, 77], moon: [201, 209, 220], stars: [214, 224, 255], ...Object.fromEntries(PLANETS.map(({name, color}) => [name, color]))};
 
 export function locator(name) {
@@ -24,12 +25,11 @@ export function locator(name) {
   return (ms, lat, lon) => planet(body, ms, lat, lon);
 }
 
-function refine(locate, where, low, high, rising, level) {
+function refine(holds, low, high, begins) {
   let [from, to] = [low, high];
   for (let step = 0; step < 14; step += 1) {
     const middle = (from + to) / 2;
-    const above = locate(middle, where.latitude, where.longitude).alt > level;
-    if (above === rising) {
+    if (holds(middle) === begins) {
       to = middle;
     } else {
       from = middle;
@@ -38,28 +38,29 @@ function refine(locate, where, low, high, rising, level) {
   return (from + to) / 2;
 }
 
-export function passage(locate, ms, where, level) {
-  const sample = (start, count) => Array.from({length: count + 1}, (_, index) => {
-    const at = start + index * STEP;
-    return {ms: at, alt: locate(at, where.latitude, where.longitude).alt};
+function samples(probe, from, to) {
+  return Array.from({length: Math.round((to - from) / STEP) + 1}, (_, index) => {
+    const at = from + index * STEP;
+    return {at, value: probe(at)};
   });
-  const around = sample(ms - DAY_MS / 2, DAY_MS / STEP);
-  const transit = around.reduce((best, spot) => (spot.alt > best.alt ? spot : best)).ms;
-  const day = sample(transit - DAY_MS / 2, DAY_MS / STEP);
-  const middle = day.length / 2;
-  let rise = null;
-  let set = null;
-  for (let index = Math.floor(middle); index > 0 && rise === null; index -= 1) {
-    if (day[index - 1].alt <= level && day[index].alt > level) {
-      rise = refine(locate, where, day[index - 1].ms, day[index].ms, true, level);
-    }
-  }
-  for (let index = Math.floor(middle); index < day.length - 1 && set === null; index += 1) {
-    if (day[index].alt > level && day[index + 1].alt <= level) {
-      set = refine(locate, where, day[index].ms, day[index + 1].ms, false, level);
-    }
-  }
-  return {transit, rise, set, from: day[0].ms, to: day[day.length - 1].ms};
+}
+
+function changes(holds, from, to, begins) {
+  const spots = samples(holds, from, to);
+  return spots.slice(1).flatMap(({at, value}, index) => (value === begins && spots[index].value !== begins ? [refine(holds, spots[index].at, at, begins)] : []));
+}
+
+export function passage(locate, ms, where, level) {
+  const seen = (at) => locate(at, where.latitude, where.longitude);
+  const eastern = (at) => sin(seen(at).az) > 0;
+  const height = (at) => seen(at).alt;
+  const risen = (at) => height(at) > level;
+  const transit = changes(eastern, ms - HALF_TURN, ms + HALF_TURN, false).reduce((best, at) => (Math.abs(at - ms) < Math.abs(best - ms) ? at : best));
+  const [from, to] = [transit - DAY_MS / 2, transit + DAY_MS / 2];
+  const top = risen(transit) ? transit : samples(height, from, to).reduce((best, spot) => (spot.value > best.value ? spot : best)).at;
+  const [rise = null] = changes(risen, top - HALF_TURN, top, true).slice(-1);
+  const [set = null] = changes(risen, top, top + HALF_TURN, false);
+  return {transit, rise, set, from: Math.min(from, ms), to: Math.max(to, ms)};
 }
 
 export function hourMarks(from, to) {
@@ -85,8 +86,10 @@ export function longPath(name, ms, where) {
   const turn = sidereal(ms) + where.longitude;
   const points = Array.from({length: steps + 1}, (_, index) => {
     const at = ms + (index / steps - 0.5) * days * DAY_MS;
-    const {ra, dec} = locate(at, where.latitude, where.longitude);
-    return {ms: at, ra, dec, ...horizontal(turn - ra, dec, where.latitude)};
+    const {ra, dec, distance} = locate(at, where.latitude, where.longitude);
+    const now = name in LONG ? {ra, dec} : precess(ra, dec, centuries(ms));
+    const {alt, az} = horizontal(turn - now.ra, now.dec, where.latitude);
+    return {ms: at, ra, dec, alt: name === "moon" ? lowered(alt, distance) : alt, az};
   });
   return {name, kind: "long", points, marks: []};
 }
