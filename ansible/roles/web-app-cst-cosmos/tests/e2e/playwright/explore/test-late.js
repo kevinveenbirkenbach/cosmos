@@ -40,6 +40,27 @@ test("a panel that arrives late leaves the focus in the field the visitor was in
   expect([await page.locator("#field").inputValue(), await panelOpen(page)]).toEqual(["Dear Sir", false]);
 });
 
+test("settings opened again after a visitor closed the first try and typed come on the second", async ({ page }) => {
+  const gate = await openingSettings(page);
+  await page.evaluate(() => document.getElementById("opener").insertAdjacentHTML("afterend", '<input id="field">'));
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("Dear");
+  await page.evaluate(() => (window.cosmos.close(), void window.cosmos.open()));
+  gate.open();
+  await expect(full(page)).toBeFocused();
+});
+
+test("a click into the message about the loading settings leaves them coming in the explore mode", async ({ page }) => {
+  await held(page, /\/explore\/explore\.js/);
+  const settings = await held(page, PANEL);
+  await openSky(page);
+  await page.keyboard.press("Alt+Shift+KeyX");
+  await page.keyboard.press("Alt+Shift+KeyC");
+  await loading(page).filter({ hasText: "settings" }).click();
+  settings.open();
+  await expect(full(page)).toBeFocused();
+});
+
 test("a page that puts the focus into its own field while the settings load still gets the panel", async ({ page }) => {
   const gate = await openingSettings(page);
   await page.evaluate(() => {

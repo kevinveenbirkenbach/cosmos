@@ -225,7 +225,7 @@ test("a page steers the view by attributes, else it faces the equator or follows
 });
 
 const ROOT = fileURLToPath(LIBRARY);
-const IMPORT = /^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\bimport\("([^"]+)"\)/gm;
+const IMPORT = /^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\b(?:import|late)\("([^"]+)"\)/gm;
 const importedFrom = (importer, target) => {
   if (!/^\.\.?\//.test(target) || !target.endsWith(".js")) {
     return null;

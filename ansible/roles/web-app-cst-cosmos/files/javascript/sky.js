@@ -2,7 +2,7 @@
 import {describe, publicPlace, skyPlace, tones, zoneNow, zonePlace} from "./astro/astro.js";
 import {Base, SKY_CSS, SLOTS, Slots, clearDocument, emit, fadePage, focused, paintDocument, refocus, registerProps, sheet, skyChanged, surfacesCleared} from "./dom.js";
 import {MINUTE, finite, keysLabel} from "./astro/math.js";
-import {EXPLORE_HOTKEY, Gps, HOTKEY, LANDSCAPE, Later, MODES, Notice, PREFS, TOLD, cookieNow, focusAnew, holdCookie, keepPrefs, layerPrefs, leaveButton, mergePrefs, prefsCookie, pressedKeys, readPrefs, togglePaths} from "./prefs.js";
+import {EXPLORE_HOTKEY, Gps, HOTKEY, LANDSCAPE, Later, MODES, Notice, PREFS, TOLD, cookieNow, focusAnew, holdCookie, keepPrefs, late, layerPrefs, leaveButton, mergePrefs, prefsCookie, pressedKeys, readPrefs, togglePaths} from "./prefs.js";
 import {FLAT, Landscape, VIEW_ATTRIBUTES, Waiting, outlook, paintSky, skyView} from "./view.js";
 import {Phone} from "./explore/phone.js";
 import {showMapLine} from "./panel/credits.js";
@@ -13,8 +13,8 @@ export class CosmosSky extends Base {
   fallback = null;
   #landscape = new Landscape(() => this.#paintSoon(), () => this.#syncPanel());
   #explorer = null;
-  #board = new Later("the settings", () => import("./panel/panel.js").then(({Panel}) => this.#build(Panel)));
-  #tools = new Later("the explore mode and the star names", () => Promise.all([import("./panel/panel.js"), import("./explore/explore.js"), import("./explore/card.js")]).then((modules) => Object.assign({}, ...modules)));
+  #board = new Later("the settings", () => late("./panel/panel.js").then(({Panel}) => this.#build(Panel)));
+  #tools = new Later("the explore mode and the star names", () => Promise.all([late("./panel/panel.js"), late("./explore/explore.js"), late("./explore/card.js")]).then((modules) => Object.assign({}, ...modules)));
   #names = null;
   #points = [];
   #planetPoints = [];
@@ -214,7 +214,7 @@ export class CosmosSky extends Base {
     this.#trouble = this.#trouble === "explore" ? "" : this.#trouble;
     const waiting = new Waiting(this.#look(this.#placeNow()), {
       horizon: () => holdCookie(() => this.#floor()), steer: () => this.#paintSoon(), leave: () => this.leave(),
-      busy: () => this.#isOpen() || Boolean(this.#card?.close()), tap: (x, y, kind) => this.#pick(x, y, kind), wait: () => this.#notice.say(TOLD.explore.loading),
+      busy: () => this.#isOpen() || Boolean(this.#card?.close()), tap: (x, y, kind) => this.#pick(x, y, kind), wait: () => this.#isOpen() || this.#notice.say(TOLD.explore.loading),
     });
     this.#explorer = waiting;
     this.#returnFocus = focused();

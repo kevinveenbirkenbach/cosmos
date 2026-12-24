@@ -62,7 +62,8 @@ test("a page whose visitor opens nothing loads exactly the modules of the first 
   await page.waitForLoadState("networkidle");
   expect([...names].sort()).toEqual(FIRST_SKY);
   await page.evaluate(() => window.cosmos.open());
-  expect(names.slice(FIRST_SKY.length), "the first open brings the panel, once").toEqual(["panel/panel.js"]);
+  const opened = names.slice(FIRST_SKY.length).filter((name) => name !== "upstream/lights.js");
+  expect(opened, "besides the lights of its small globe the first open brings the panel, once").toEqual(["panel/panel.js"]);
   await page.evaluate(() => window.cosmos.close());
   await page.evaluate(() => window.cosmos.open());
   await page.evaluate(() => window.cosmos.explore());
@@ -144,6 +145,8 @@ test("a second failure in a row still shows one link to the sources, and none wh
 for (const name of ON_DEMAND) {
   test(`with ${name} answered 404 the explore mode says so and ends, and the next use asks again`, async ({ page }) => {
     const problems = watchProblems(page);
+    const addresses = [];
+    page.on("request", (request) => request.url().includes(name) && addresses.push(request.url()));
     const { back, asked } = await missing(page, name);
     await page.evaluate(() => window.cosmos.explore());
     await expect(notice(page)).toHaveText("The controls for exploring the sky could not be loaded. Try again, or reload the page.");
@@ -155,6 +158,7 @@ for (const name of ON_DEMAND) {
     await expect(sky(page)).toHaveAttribute("role", "application");
     await expect(notice(page)).toHaveCount(0);
     expect(asked()).toBeGreaterThan(before);
+    expect(new Set(addresses).size, "WebKit never asks a failed address again").toBe(addresses.length);
     expect(problems).toEqual([]);
   });
 }

@@ -4,7 +4,6 @@ import {element, icon, keyed} from "../dom.js";
 import {nameInk, overlaps} from "../layers.js";
 
 export const RADIUS = {mouse: 16, pen: 16, touch: 24, keyboard: Infinity};
-export const TAP = 5;
 export const BRIGHT = 2.5;
 export const LABEL = {gap: 6, height: 15};
 export const PARALLAX = 0.010;

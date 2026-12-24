@@ -179,20 +179,20 @@ export function keepPrefs(cookie) {
   }
 }
 
-function storedPlace() {
+function placeText() {
   try {
-    const value = JSON.parse(localStorage.getItem(PLACE_KEY));
-    return value && finite(value.latitude) && finite(value.longitude) && Math.abs(value.latitude) <= 90 && Math.abs(value.longitude) <= 180 ? value : null;
+    return localStorage.getItem(PLACE_KEY);
   } catch {
     return null;
   }
 }
 
-function placeForgotten() {
+function storedPlace() {
   try {
-    return localStorage.getItem(PLACE_KEY) === "null";
+    const value = JSON.parse(placeText());
+    return value && finite(value.latitude) && finite(value.longitude) && Math.abs(value.latitude) <= 90 && Math.abs(value.longitude) <= 180 ? value : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -243,21 +243,40 @@ export class Gps {
     if (this.place || !navigator.permissions || !navigator.geolocation) {
       return;
     }
+    const turn = this.#turn;
     const state = await navigator.permissions.query({name: "geolocation"}).then((status) => status.state, () => "unknown");
-    if (state === "granted" && !placeForgotten()) {
+    if (turn === this.#turn && state === "granted" && placeText() !== "null") {
       this.locate(() => null);
     }
   }
 
   locate(tell) {
+    this.#turn += 1;
     const turn = this.#turn;
-    const unlessReplaced = (answer) => (value) => turn === this.#turn && answer(value);
+    const stored = placeText();
+    const unlessReplaced = (answer) => (value) => turn === this.#turn && (stored === placeText() ? answer(value) : this.#replace(storedPlace()));
     tell(navigator.geolocation ? "asking" : "lost");
     navigator.geolocation?.getCurrentPosition(unlessReplaced((position) => {
       this.place = {latitude: Math.round(position.coords.latitude * 100) / 100, longitude: Math.round(position.coords.longitude * 100) / 100};
       keepPlace(this.place);
       this.#found(tell);
     }), unlessReplaced((error) => tell(error.code !== 1 ? "lost" : isSecureContext ? "blocked" : "insecure")), {maximumAge: 3600000, timeout: 15000});
+  }
+}
+
+const missed = new Map();
+
+export async function late(path) {
+  const address = new URL(path, import.meta.url);
+  const again = missed.has(path) ? missed.get(path) : 0;
+  if (again) {
+    address.searchParams.set("again", again);
+  }
+  try {
+    return await import(address.href);
+  } catch (error) {
+    missed.set(path, again + 1);
+    throw error;
   }
 }
 
@@ -313,6 +332,7 @@ export class Notice {
   #line = null;
   #hidden = null;
   #text = "";
+  #asked = new Map();
 
   constructor(root) {
     this.#root = root;
@@ -341,6 +361,8 @@ export class Notice {
 
   async until(later, {loading, failed, source}) {
     const first = !this.#node;
+    const request = Symbol(loading);
+    this.#asked.set(loading, request);
     this.say(loading);
     if (first) {
       const line = this.#line;
@@ -353,7 +375,7 @@ export class Notice {
     document.addEventListener("input", listen, true);
     const module = await later.get();
     document.removeEventListener("input", listen, true);
-    if (this.text !== loading) {
+    if (this.text !== loading || this.#asked.get(loading) !== request) {
       return null;
     }
     if (module || !failed) {

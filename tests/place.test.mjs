@@ -47,6 +47,28 @@ function click(sky, label) {
   button.listeners.filter(([type]) => type === "click").forEach(([, run]) => run());
 }
 
+function store(text) {
+  const kept = new Map(text ? [["cosmos-place", text]] : []);
+  globalThis.localStorage = {getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, String(value)), removeItem: (key) => kept.delete(key)};
+  return kept;
+}
+
+function reconnect(sky) {
+  detached(sky);
+  sky.isConnected = true;
+  sky.connectedCallback();
+}
+
+function questions() {
+  const asked = [];
+  navigator.geolocation.getCurrentPosition = (...answers) => asked.push(answers);
+  return asked;
+}
+
+function says(sky, text) {
+  return nodes(sky.shadowRoot).some((node) => node.getAttribute?.("role") === "status" && node.textContent?.includes(text));
+}
+
 function sunrise(latitude, longitude, from) {
   let [low, high] = [Date.parse(from), Date.parse(from) + 6 * 3600000];
   while (high - low > 1) {
@@ -213,13 +235,10 @@ test("forgetting a GPS place fires the stage event first and then its own change
 
 test("a forgotten GPS place stays forgotten at the next connect while the browser permission stays granted", async () => {
   const {sky} = await skyIn({zone: "Etc/UTC", gps: MUNICH, config: {mode: "colors", ...SYDNEY}});
-  const kept = new Map();
-  globalThis.localStorage = {getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, String(value)), removeItem: (key) => kept.delete(key)};
+  const kept = store();
   await sky.open();
   click(sky, FORGET);
-  detached(sky);
-  sky.isConnected = true;
-  sky.connectedCallback();
+  reconnect(sky);
   await new Promise((settle) => setImmediate(settle));
   assert.equal(sky.settings.place, "default");
   assert.deepEqual([...kept], [["cosmos-place", "null"]]);
@@ -227,8 +246,7 @@ test("a forgotten GPS place stays forgotten at the next connect while the browse
 
 test("an answer of the browser that comes after Forget changes nothing", async () => {
   const {sky, events} = await skyIn({zone: "Etc/UTC", gps: MUNICH, config: {mode: "colors", ...SYDNEY}});
-  const asked = [];
-  navigator.geolocation.getCurrentPosition = (...answers) => asked.push(answers);
+  const asked = questions();
   await sky.open();
   click(sky, LOCATE);
   click(sky, FORGET);
@@ -241,6 +259,55 @@ test("an answer of the browser that comes after Forget changes nothing", async (
   click(sky, LOCATE);
   asked[1][0]({coords: MUNICH});
   assert.equal(sky.settings.place, "gps", "the next question counts again");
+});
+
+for (const first of ["answer", "news"]) {
+  test(`an answer of the browser that comes after Forget in another tab changes nothing when the ${first} is here first`, async () => {
+    const {sky} = await skyIn({zone: "Etc/UTC", gps: MUNICH, config: {mode: "colors", ...SYDNEY}});
+    const kept = store(JSON.stringify(MUNICH));
+    const heard = [];
+    window.addEventListener = (type, run) => type === "storage" && heard.push(run);
+    reconnect(sky);
+    const asked = questions();
+    await sky.open();
+    click(sky, LOCATE);
+    assert.ok(says(sky, "Asking this device"));
+    kept.set("cosmos-place", "null");
+    const steps = {answer: () => asked[0][0]({coords: MUNICH}), news: () => heard.forEach((run) => run({key: "cosmos-place"}))};
+    steps[first]();
+    assert.deepEqual([sky.settings.place, says(sky, "Asking this device")], ["default", false]);
+    Object.values(steps).forEach((step) => step());
+    assert.deepEqual([sky.settings.place, kept.get("cosmos-place")], ["default", "null"]);
+    click(sky, LOCATE);
+    asked[1][0]({coords: MUNICH});
+    assert.equal(sky.settings.place, "gps", "the next question counts again");
+  });
+}
+
+test("a press on Location counts although the browser tells of the granted permission later", async () => {
+  const {sky} = await skyIn({zone: "Etc/UTC", gps: MUNICH, config: {mode: "colors", ...SYDNEY}});
+  store();
+  const asked = questions();
+  const permission = {};
+  navigator.permissions.query = () => new Promise((settle) => (permission.tell = settle));
+  reconnect(sky);
+  await sky.open();
+  click(sky, LOCATE);
+  permission.tell({state: "granted"});
+  await new Promise((settle) => setImmediate(settle));
+  asked[0][0]({coords: MUNICH});
+  assert.deepEqual([asked.length, sky.settings.place, says(sky, "Asking this device")], [1, "gps", false]);
+});
+
+test("two presses on Location keep the word that the page sets the place itself", async () => {
+  const {sky} = await skyIn({zone: "Etc/UTC", gps: MUNICH, config: {mode: "colors"}, attributes: BERLIN});
+  store();
+  const asked = questions();
+  await sky.open();
+  click(sky, LOCATE);
+  click(sky, LOCATE);
+  asked.forEach(([found]) => found({coords: MUNICH}));
+  assert.ok(says(sky, "This page sets the place"));
 });
 
 test("forgetting a GPS place under no-gps fires its change with the fallback place while the published coordinates stay the same", async () => {

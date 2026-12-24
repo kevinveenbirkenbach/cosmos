@@ -1,7 +1,7 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {TAP} from "./card.js";
 import {EXPLORE, dragView, inPanel, zoomView} from "../view.js";
 
+const TAP = 5;
 const NAMED = {role: "application", "aria-label": "Sky: the arrow keys turn it, plus and minus zoom, Enter names the star in the middle, Escape leaves"};
 const TURNS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
 

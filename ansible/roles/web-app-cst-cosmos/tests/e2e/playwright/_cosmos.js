@@ -137,7 +137,7 @@ const dataUrl = (page, id) => page.evaluate((name) => document.getElementById(na
 const box = (page, selector) => page.locator(selector).boundingBox();
 const styledGlobes = (page) => page.evaluate(() => Array.from(document.querySelectorAll("cosmos-globe")).filter((node) => node.hasAttribute("style")).length);
 const libraryName = (url) => new URL(url).pathname.split("/js/").pop();
-const IMPORT = /^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\bimport\("([^"]+)"\)/gm;
+const IMPORT = /^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\b(?:import|late)\("([^"]+)"\)/gm;
 const importClosure = async (request, entry) => {
   const seen = new Set();
   const visit = async (url) => {
