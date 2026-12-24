@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion, requireDotenvValue } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, FULL, sky, pin, openSky, settle, probe, libraryName, recordCspViolations, cspViolations, refused } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, FULL, sky, group, pin, openSky, settle, probe, libraryName, recordCspViolations, cspViolations, refused } = require("./_cosmos");
 
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
 const TILES = `${appBaseUrl}/regional-fixture`;
@@ -385,13 +385,41 @@ test.describe("credits section", () => {
     });
     await openCredits(page);
     await expect(credits(page)).toContainText("The credits could not be loaded.");
+    await expect(credits(page).getByRole("status"), "the failure is announced").toHaveText(/\S/);
     await expect(entries(page)).toHaveCount(0);
     broken = false;
     await summary(page).click();
     await expect(credits(page)).not.toHaveAttribute("open", "");
     await summary(page).click();
     await expect(entries(page)).not.toHaveCount(0);
+    await expect(credits(page).getByRole("status")).toBeEmpty();
     expect(asked).toBe(2);
+  });
+
+  test("tiles that answer 404 are named in an announced element beside their switches until these are off", async ({ page }) => {
+    await page.route(TILE, (route) => route.fulfill({ status: 404 }));
+    await openSky(page);
+    await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
+    await page.evaluate(() => window.cosmos.open());
+    const said = group(page, "Landscape").getByRole("status");
+    const [skyline, map] = ["Draw the real hills", "Lay the map"].map((label) => sky(page).locator(`button[aria-label^="${label}"]`));
+    await expect(said).toBeEmpty();
+    await skyline.click();
+    await expect(said).toHaveText(/\S/);
+    const one = await said.textContent();
+    await map.click();
+    await expect.poll(async () => (await said.textContent()).length, { message: "the second layer is named too" }).toBeGreaterThan(one.length);
+    await page.evaluate(() => (window.cosmos.settings = { mode: "colors" }));
+    await expect(said, "without a drawn sky nothing is tried").toBeEmpty();
+    await page.evaluate(() => (window.cosmos.explore(), window.cosmos.open()));
+    await expect(said, "exploring draws the hills and the map in every mode").toHaveText(/\S/);
+    await page.evaluate(() => (window.cosmos.leave(), window.cosmos.open()));
+    await expect(said).toBeEmpty();
+    await page.evaluate(() => (window.cosmos.settings = { mode: "full" }));
+    await expect(said).toHaveText(/\S/);
+    await skyline.click();
+    await map.click();
+    await expect(said).toBeEmpty();
   });
 
   test("under a self-only CSP the open section reports no violation", async ({ page }) => {

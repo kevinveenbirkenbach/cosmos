@@ -1,5 +1,5 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {element, icon} from "../dom.js";
+import {element, focused, icon, keyed} from "../dom.js";
 import {PLANET_NAMES} from "../astro/planets.js";
 import {CreditList} from "./credits.js";
 import {typing} from "../prefs.js";
@@ -7,6 +7,19 @@ import {typing} from "../prefs.js";
 const TAPS = 5;
 const TAP_SPAN_MS = 3000;
 const WORD = "credits";
+export const SAID = {
+  asking: "Asking this device for its location.",
+  blocked: "The browser did not share your location. Allow it for this site in the browser settings, then press Location again.",
+  insecure: "This page came without HTTPS, so the browser shares no location with it. Open it over HTTPS if you can; until then the sky stays where it is.",
+  lost: "This device could not find its location. Press Location to try again.",
+  pinned: "This page sets the place itself, so its sky stays there.",
+  motion: "The browser did not share the motion sensors. Allow them for this site in the browser settings or reload the page, then press Follow again.",
+  names: "The star names could not be loaded. Reload the page to try again.",
+  wiki: "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA.",
+  skyline: "The hills could not be loaded. Cosmos tries again in a minute; to try at once, switch Hills off and on.",
+  map: "The map could not be loaded. Cosmos tries again in a minute; to try at once, switch Map off and on.",
+  figures: "The constellations could not be loaded. Reload the page to try again.",
+};
 
 export function taps(times, now) {
   const kept = [...times, now].filter((time) => now - time <= TAP_SPAN_MS).slice(-TAPS);
@@ -22,89 +35,116 @@ export function typed(word, code) {
   return next === WORD ? {word: "", done: true} : {word: next, done: false};
 }
 
+function shown(node) {
+  return node.getClientRects().length > 0;
+}
+
+function say(node, text) {
+  if (node.textContent !== text) {
+    node.textContent = text;
+  }
+}
+
+function rows(act, reveal) {
+  const set = (values) => () => act.set(values);
+  const flip = (name) => () => act.flip(name);
+  const path = (...names) => () => act.paths(names);
+  return {
+    mode: ["Mode",
+      ["full", "Full", "Show the full sky", set({mode: "full"})],
+      ["colors", "Colors", "Show the sky colors only", set({mode: "colors"})],
+      ["off", "Off", "Switch the cosmos off", set({mode: "off"})]],
+    place: ["Place and view",
+      ["explore", "Explore", "Explore the sky: look around in every direction", act.explore],
+      ["orientation", "Follow", "Follow the phone: the sky turns with it", act.orientation],
+      ["locate", "Location", "Use the precise location of this device", act.locate],
+      ["forget", "Forget", "Forget the precise location and use the timezone", act.forget]],
+    names: ["Star names",
+      ["never", "Never", "Never write star names", set({labels: "never"})],
+      ["click", "Click", "Name a star when I click it while exploring", set({labels: "click"})],
+      ["always", "Always", "Always write the names of the brightest stars", set({labels: "always"})],
+      ["wiki", "Wikipedia", "Load a summary and a picture from Wikipedia when a star card opens; this sends your IP address to Wikimedia in the USA", flip("wiki")]],
+    landscape: ["Landscape",
+      ["horizon", "Horizon", "Show the horizon and the ground", flip("horizon")],
+      ["skyline", "Hills", "Draw the real hills and mountains around this place on the horizon", reveal("skyline")],
+      ["map", "Map", "Lay the map of this region on the ground below the horizon", reveal("map")]],
+    sky: ["Sky",
+      ["planets", "Planets", "Draw the planets Mercury, Venus, Mars, Jupiter and Saturn", flip("planets")],
+      ["constellations", "Constellations", "Draw the 88 constellations as stick figures with their Latin names, the zodiac highlighted along the ecliptic", flip("constellations")],
+      ["daystars", "By day", "Keep stars, planets and constellation lines visible by day, dimmed with a dark outline", flip("daystars")]],
+    paths: ["Paths",
+      ["sunPath", "Sun", "Draw the path of the sun", path("sun")],
+      ["moonPath", "Moon", "Draw the path of the moon", path("moon")],
+      ["planetPaths", "Planets", "Draw the paths of the five planets", path(...PLANET_NAMES)],
+      ["starPaths", "Stars", "Draw the daily circles of the brightest stars", path("stars")],
+      ["span", "Long", "Draw the long paths: the sun over a year, the moon over a month, the planets over 13 months", act.span]],
+  };
+}
+
 export class Panel {
   node;
+  #act;
   #buttons = {};
-  #note;
-  #hint;
-  #landscape;
-  #layers;
+  #rows = {};
+  #said = {};
+  #note = element("p", {class: "note", "aria-live": "polite"});
+  #hint = element("p", {class: "hint"});
   #credits = new CreditList(() => import("../upstream/credits.js"));
   #opener = null;
   #taps = [];
   #word = "";
 
   constructor(act) {
-    const button = (name, label, run) => {
-      const node = element("button", {type: "button", title: label, "aria-label": label}, icon(name));
-      node.addEventListener("click", run);
-      this.#buttons[name] = node;
-      return node;
-    };
-    const row = (label, ...buttons) => element("div", {class: "row", role: "group", "aria-label": label}, ...buttons);
-    const set = (values) => () => act.set(values);
-    const flip = (name) => () => act.flip(name);
+    this.#act = act;
     const reveal = (name) => () => {
       act.flip(name);
       if (this.#buttons[name].getAttribute("aria-pressed") === "true") {
         this.#credits.open();
       }
     };
-    this.#note = element("p", {class: "note", "aria-live": "polite"});
-    this.#hint = element("p", {class: "hint"});
-    this.#landscape = row("Landscape",
-      button("skyline", "Draw the real hills and mountains around this place on the horizon", reveal("skyline")),
-      button("map", "Lay the map of this region on the ground below the horizon", reveal("map")));
-    this.#layers = [
-      row("Sky",
-        button("planets", "Draw the planets Mercury, Venus, Mars, Jupiter and Saturn", flip("planets")),
-        button("constellations", "Draw the 88 constellations as stick figures with their Latin names, the zodiac highlighted along the ecliptic", flip("constellations")),
-        button("daystars", "Keep stars, planets and constellation lines visible by day, dimmed with a dark outline", flip("daystars"))),
-      row("Paths",
-        button("sunPath", "Draw the path of the sun", () => act.paths(["sun"])),
-        button("moonPath", "Draw the path of the moon", () => act.paths(["moon"])),
-        button("planetPaths", "Draw the paths of the five planets", () => act.paths(PLANET_NAMES)),
-        button("starPaths", "Draw the daily circles of the brightest stars", () => act.paths(["stars"])),
-        button("span", "Draw the long paths: the sun over a year, the moon over a month, the planets over 13 months", act.span)),
-    ];
+    const groups = Object.entries(rows(act, reveal)).map(([id, [label, ...keys]]) => this.#row(id, label, keys));
+    const close = this.#button("close", "Close the cosmos settings (Esc)", () => this.hide());
+    close.setAttribute("class", "close");
     this.node = element("div", {class: "panel", popover: "auto", role: "dialog", "aria-label": "Cosmos settings"},
-      element("header", {}, this.#globe(), element("strong", {}, "Cosmos"),
-        button("close", "Close the cosmos settings (Esc)", () => this.hide())),
-      this.#note,
-      row("Mode",
-        button("full", "Show the full sky", set({mode: "full"})),
-        button("colors", "Show the sky colors only", set({mode: "colors"})),
-        button("off", "Switch the cosmos off", set({mode: "off"}))),
-      row("Place and view",
-        button("orientation", "Follow the phone: the sky turns with it", act.orientation),
-        button("locate", "Use the precise location of this device", act.locate),
-        button("forget", "Forget the precise location and use the timezone", act.forget)),
-      row("Explore",
-        button("explore", "Explore the sky: look around in every direction", act.explore),
-        button("horizon", "Show the horizon and the ground", flip("horizon"))),
-      row("Star names",
-        button("never", "Never write star names", set({labels: "never"})),
-        button("click", "Name a star when I click it while exploring", set({labels: "click"})),
-        button("always", "Write the names of the brightest stars", set({labels: "always"})),
-        button("wiki", "Load a summary and a picture from Wikipedia when a star card opens; this sends your IP address to Wikimedia in the USA", flip("wiki"))),
-      this.#landscape,
-      ...this.#layers,
-      this.#hint,
-      this.#credits.node);
-    this.node.addEventListener("toggle", (event) => {
-      if (event.newState === "open") {
-        this.#buttons[act.focus()]?.focus();
-        act.opened();
-        return;
-      }
-      if (this.#opener instanceof HTMLElement && this.#opener.isConnected) {
-        this.#opener.focus();
-      }
-      this.#opener = null;
-      this.#word = "";
-      act.closed();
-    });
+      element("header", {}, this.#globe(), element("strong", {}, "Cosmos"), close),
+      this.#note, ...groups, this.#hint, this.#credits.node);
+    this.node.addEventListener("toggle", (event) => this.#toggled(event.newState === "open"));
     this.node.addEventListener("keydown", (event) => this.#type(event));
+  }
+
+  #button(name, label, run) {
+    const node = element("button", {type: "button", title: label, "aria-label": label}, icon(name));
+    node.addEventListener("click", run);
+    this.#buttons[name] = node;
+    return node;
+  }
+
+  #row(id, label, keys) {
+    this.#said[id] = element("p", {class: "said", role: "status"});
+    this.#rows[id] = element("div", {class: "row", role: "group", "aria-label": label},
+      element("span", {class: "name", "aria-hidden": "true"}, label),
+      element("div", {class: "keys"}, ...keys.map(([name, word, title, run]) => keyed(this.#button(name, title, run), word))),
+      this.#said[id]);
+    return this.#rows[id];
+  }
+
+  #toggled(open) {
+    if (open) {
+      this.#buttons[this.#act.focus()]?.focus();
+      this.#act.opened();
+      return;
+    }
+    this.#giveBack();
+    this.#word = "";
+    this.#act.closed();
+  }
+
+  #giveBack() {
+    const lost = [null, document.body].includes(document.activeElement) || this.node.contains(this.node.getRootNode().activeElement);
+    if (lost && this.#opener instanceof HTMLElement && this.#opener.isConnected) {
+      this.#opener.focus();
+    }
+    this.#opener = null;
   }
 
   #globe() {
@@ -137,7 +177,7 @@ export class Panel {
 
   show() {
     if (!this.open) {
-      this.#opener = document.activeElement;
+      this.#opener = focused();
       this.node.showPopover();
     }
   }
@@ -145,20 +185,34 @@ export class Panel {
   hide() {
     if (this.open) {
       this.node.hidePopover();
+      this.#giveBack();
     }
   }
 
-  sync({pressed, hidden, landscape, layers, note, hint}) {
+  sync({pressed, hidden, landscape, layers, note, hint, said}) {
+    const held = this.open && this.node.getRootNode().activeElement;
     for (const [name, on] of Object.entries(pressed)) {
       this.#buttons[name].setAttribute("aria-pressed", String(on));
     }
-    for (const [name, gone] of Object.entries(hidden)) {
+    const flat = !landscape || pressed.horizon !== true;
+    for (const [name, gone] of Object.entries({...hidden, skyline: flat, map: flat})) {
       this.#buttons[name].hidden = gone;
     }
-    this.#landscape.hidden = !landscape;
-    this.#layers.forEach((node) => (node.hidden = !layers));
-    this.#note.textContent = note;
-    this.#hint.textContent = hint;
+    this.#rows.sky.hidden = !layers;
+    this.#rows.paths.hidden = !layers;
+    if (held && !shown(held)) {
+      this.#stepBack(held);
+    }
+    say(this.#note, note);
+    say(this.#hint, hint);
+    for (const [id, names] of Object.entries(said)) {
+      say(this.#said[id], names.filter(Boolean).map((name) => SAID[name]).join(" "));
+    }
     this.#credits.sync({landscape, skyline: pressed.skyline === true, map: pressed.map === true});
+  }
+
+  #stepBack(gone) {
+    const all = [...this.node.querySelectorAll("button")];
+    all.slice(0, all.indexOf(gone)).findLast(shown)?.focus();
   }
 }

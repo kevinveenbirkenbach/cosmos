@@ -3,6 +3,7 @@ import {element} from "../dom.js";
 
 const SEPARATOR = " · ";
 export const MAP_LINE = {text: "© OpenStreetMap contributors", href: "https://www.openstreetmap.org/copyright"};
+const FAILED = "The credits could not be loaded. Close this section and open it again to retry.";
 
 export function shown(credits, {landscape, skyline, map}) {
   const on = ["always", ...(landscape && skyline ? ["skyline"] : []), ...(landscape && map ? ["map"] : [])];
@@ -39,6 +40,7 @@ export class CreditList {
   node;
   #loader;
   #body;
+  #note = element("p", {role: "status"});
   #state = {landscape: false, skyline: false, map: false};
   #module = null;
   #loading = null;
@@ -47,7 +49,7 @@ export class CreditList {
   constructor(loader) {
     this.#loader = loader;
     this.#body = element("div", {});
-    this.node = element("details", {class: "credits"}, element("summary", {}, "Credits"), this.#body);
+    this.node = element("details", {class: "credits"}, element("summary", {}, "Credits"), this.#note, this.#body);
     this.node.addEventListener("toggle", () => {
       if (this.node.open) {
         this.#load();
@@ -70,10 +72,11 @@ export class CreditList {
     }
     this.#loading = this.#loader().then((module) => {
       this.#module = module;
+      this.#note.replaceChildren();
       this.#render();
     }, (error) => {
       console.warn("cosmos: the credits could not be loaded", error);
-      this.#body.replaceChildren(element("p", {}, "The credits could not be loaded."));
+      this.#note.replaceChildren(FAILED);
     }).finally(() => {
       this.#loading = null;
     });
@@ -93,6 +96,6 @@ export class CreditList {
       element("ul", {}, ...entries.map(credit)),
       element("p", {}, "With thanks"),
       element("ul", {}, ...this.#module.THANKS.map(thanked)),
-      element("p", {}, link(this.#module.NOTICE_URL, "All sources and licence texts", {})));
+      element("p", {}, link(this.#module.NOTICE_URL, "All sources and licence texts", {class: "alone"})));
   }
 }

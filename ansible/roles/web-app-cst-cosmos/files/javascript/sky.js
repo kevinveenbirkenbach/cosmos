@@ -1,27 +1,25 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {describe, publicPlace, skyPlace, tones, zonePlace} from "./astro/astro.js";
-import {Base, SKY_CSS, SLOTS, Slots, clearDocument, element, emit, fadePage, icon, paintDocument, registerProps, sheet, skyChanged, surfacesCleared} from "./dom.js";
+import {Base, SKY_CSS, SLOTS, Slots, clearDocument, element, emit, fadePage, focused, icon, paintDocument, refocus, registerProps, sheet, skyChanged, surfacesCleared} from "./dom.js";
 import {MINUTE, finite, keysLabel} from "./astro/math.js";
 import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, layerPrefs, layerPressed, mergePrefs, placeForgotten, prefsCookie, readPrefs, storedPlace, togglePaths} from "./prefs.js";
 import {FLAT, Landscape, VIEW_ATTRIBUTES, outlook, paintSky, skyView} from "./view.js";
 import {Explorer} from "./explore/explore.js";
 import {Phone} from "./explore/phone.js";
-import {Panel} from "./panel/panel.js";
+import {Panel, SAID} from "./panel/panel.js";
 import {showMapLine} from "./panel/credits.js";
 import {Names, StarCard, language, nearest, paintLabels, reach} from "./explore/card.js";
 import {Overlay, paintFigureNames, paintSymbols, planetFacts} from "./layers.js";
 
-export const WIKI_NOTE = "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA.";
-
 export class CosmosSky extends Base {
   static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", "precision", ...LANDSCAPE, "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
   fallback = null;
-  #landscape = new Landscape(() => this.#paintSoon());
+  #landscape = new Landscape(() => this.#paintSoon(), () => this.#syncPanel());
   #explorer = null;
-  #names = new Names(() => this.#paintSoon());
+  #names = new Names(() => this.#paintSoon(), () => this.#syncPanel());
   #points = [];
   #planetPoints = [];
-  #overlay = new Overlay(() => this.#paintSoon());
+  #overlay = new Overlay(() => this.#paintSoon(), () => this.#syncPanel());
   #card = null;
   #returnFocus = null;
   #leaveButton = null;
@@ -38,6 +36,7 @@ export class CosmosSky extends Base {
   #lastCell = null;
   #placePending = false;
   #noteText = "";
+  #trouble = "";
 
   constructor() {
     super();
@@ -117,7 +116,7 @@ export class CosmosSky extends Base {
     this.#explorer?.clamp(this.#floor());
     const synced = this.#syncOrientation();
     this.refresh();
-    synced.then(() => emit("change", this.settings));
+    synced.then(() => (this.#syncPanel(), emit("change", this.settings)));
   }
 
   connectedCallback() {
@@ -140,6 +139,7 @@ export class CosmosSky extends Base {
     this.leave();
     this.#root.querySelector("dialog.roll")?.close();
     this.#landscape.close();
+    this.#trouble = "";
     window.clearTimeout(this.#timer);
     window.cancelAnimationFrame(this.#frame);
     this.#frame = 0;
@@ -179,9 +179,9 @@ export class CosmosSky extends Base {
     if (!this.#panel) {
       this.#panel = new Panel({
         set: (values) => (this.settings = values), flip: (name) => (this.settings = {[name]: this.settings[name] === "on" ? "off" : "on"}),
-        orientation: () => this.#toggleOrientation(), locate: () => this.#locate(), forget: () => this.#forget(), explore: () => this.explore(),
+        orientation: () => this.#toggleOrientation(), locate: () => this.#locate((word) => this.#tell(word)), forget: () => this.#forget(), explore: () => this.explore(),
         paths: (names) => (this.settings = {paths: togglePaths(this.#layered.paths, names)}), span: () => (this.settings = {span: this.#layered.span === "long" ? "day" : "long"}),
-        focus: () => this.mode, opened: () => emit("open", this.settings), closed: () => emit("close", this.settings),
+        focus: () => this.mode, opened: () => emit("open", this.settings), closed: () => (this.#trouble = "", emit("close", this.settings)),
       });
       this.#root.append(this.#panel.node);
     }
@@ -211,7 +211,7 @@ export class CosmosSky extends Base {
       busy: () => this.#isOpen() || Boolean(this.#card?.close()), tap: (x, y, kind) => this.#pick(x, y, kind),
     });
     this.#names.load();
-    this.#returnFocus = document.activeElement;
+    this.#returnFocus = focused();
     if (!this.#leaveButton) {
       this.#leaveButton = this.#root.appendChild(element("button", {type: "button", class: "leave", title: "Leave the sky (Esc)", "aria-label": "Leave the sky (Esc)"}, icon("close")));
       this.#leaveButton.addEventListener("click", () => this.leave());
@@ -235,9 +235,7 @@ export class CosmosSky extends Base {
     this.removeAttribute("tabindex");
     fadePage(false);
     this.refresh();
-    if (this.#returnFocus instanceof HTMLElement && this.#returnFocus.isConnected) {
-      this.#returnFocus.focus({preventScroll: true});
-    }
+    refocus(this.#returnFocus);
     this.#returnFocus = null;
     emit("change", this.settings);
   }
@@ -338,22 +336,19 @@ export class CosmosSky extends Base {
 
   async #pick(x, y, kind) {
     const names = await this.#names.load();
-    if (!names || !this.#explorer) {
+    if (!this.#explorer) {
       return;
     }
     const point = nearest([...this.#points, ...this.#planetPoints], x, y, reach(kind));
     if (!point) {
-      this.#card?.close();
-      return;
+      return this.#card?.close();
     }
-    if (!this.#card) {
-      this.#card = new StarCard(this.#root, () => {
-        this.#paintSoon();
-        if (this.exploring) {
-          this.focus({preventScroll: true});
-        }
-      });
-    }
+    this.#card = this.#card ? this.#card : new StarCard(this.#root, () => {
+      this.#paintSoon();
+      if (this.exploring) {
+        this.focus({preventScroll: true});
+      }
+    });
     const lang = language(document.documentElement.lang);
     if (point.planet) {
       const facts = {...planetFacts(point.planet, this.#now(), this.#placeNow()), path: this.#layered.paths.includes(point.planet), lang};
@@ -361,8 +356,10 @@ export class CosmosSky extends Base {
         this.settings = {paths: togglePaths(this.#layered.paths, [point.planet])};
         return this.#layered.paths.includes(point.planet);
       });
-    } else {
+    } else if (names) {
       this.#card.open(point, names, {lang, wiki: this.wiki === "on"});
+    } else {
+      this.#card.openFailed(point, SAID.names);
     }
     this.#paintSoon();
   }
@@ -382,8 +379,17 @@ export class CosmosSky extends Base {
       ["orientation", this.#phone.on],
       ...Object.entries(layerPressed(this.#layered)),
     ]);
-    const hint = `${keysLabel(this.hotkey)} opens and closes this panel, ${keysLabel(this.exploreHotkey)} explores the sky.${this.wiki === "on" ? ` ${WIKI_NOTE}` : ""}`;
-    this.#panel.sync({pressed, hidden: {orientation: !this.#phone.able, forget: !this.#gps}, landscape: this.hasAttribute("tiles") && !this.#guest(), layers: this.mode === "full", note: this.#noteText, hint});
+    const hint = `${keysLabel(this.hotkey)} opens and closes this panel, ${keysLabel(this.exploreHotkey)} explores the sky.`;
+    const said = {
+      place: [this.#trouble], landscape: this.#layers().filter((name) => this.#drawMode() === "full" && this.#landscape.failed.includes(name)),
+      names: [this.wiki === "on" && "wiki", this.#names.failed && "names"], sky: [this.#overlay.failed && this.#layered.constellations === "on" && "figures"],
+    };
+    this.#panel.sync({pressed, hidden: {orientation: !(this.#phone.able && this.mode === "full"), forget: !this.#gps}, landscape: this.hasAttribute("tiles") && !this.#guest(), layers: this.mode === "full", note: this.#noteText, hint, said});
+  }
+
+  #tell(word) {
+    this.#trouble = word;
+    this.#syncPanel();
   }
 
   #look(where) {
@@ -408,13 +414,14 @@ export class CosmosSky extends Base {
   }
 
   async #toggleOrientation() {
-    if (await this.#phone.permitted()) {
-      this.settings = {orientation: this.#phone.on ? "off" : "on"};
+    this.#tell("");
+    if (!(await this.#phone.permitted())) {
+      return this.#tell("motion");
     }
+    this.settings = {orientation: this.#phone.on ? "off" : "on"};
   }
 
   #onVisibility = () => this.refresh();
-
   #onResize = () => this.#paintSoon();
 
   #paintSoon() {
@@ -442,21 +449,23 @@ export class CosmosSky extends Base {
     }
     const state = await navigator.permissions.query({name: "geolocation"}).then((status) => status.state, () => "unknown");
     if (state === "granted") {
-      this.#locate();
+      this.#locate(() => null);
     }
   }
 
-  #locate() {
+  #locate(tell) {
+    tell(navigator.geolocation ? "asking" : "lost");
     navigator.geolocation?.getCurrentPosition((position) => {
       this.#gps = {latitude: Math.round(position.coords.latitude * 100) / 100, longitude: Math.round(position.coords.longitude * 100) / 100};
       keepPlace(this.#gps);
+      tell(this.#placeNow().source === "gps" ? "" : "pinned");
       this.refresh();
       emit("change", this.settings);
-    }, () => null, {maximumAge: 3600000, timeout: 15000});
+    }, (error) => tell(error.code !== 1 ? "lost" : isSecureContext ? "blocked" : "insecure"), {maximumAge: 3600000, timeout: 15000});
   }
 
   #forget() {
-    this.#gps = null;
+    [this.#gps, this.#trouble] = [null, ""];
     keepPlace(null);
     this.refresh();
     emit("change", this.settings);
@@ -480,7 +489,7 @@ export class CosmosSky extends Base {
     if (this.labels === "always") {
       this.#names.load();
     }
-    const taken = this.#names.list ? paintLabels(front, this.#points, this.#names.list, {always: this.labels === "always", picked: this.labels === "never" ? null : this.#card?.index}) : [];
+    const taken = this.#names.list ? paintLabels(front, this.#points, this.#names.list, {always: this.labels === "always", picked: this.labels === "never" ? null : this.#card?.index, back: drawn.back}) : [];
     const boxes = this.labels === "always" && this.#planetPoints.length ? paintSymbols(front, this.#planetPoints, taken) : taken;
     if (drawn.figures.length) {
       paintFigureNames(front, drawn.figures, boxes);

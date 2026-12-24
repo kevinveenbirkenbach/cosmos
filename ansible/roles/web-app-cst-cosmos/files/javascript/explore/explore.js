@@ -2,6 +2,7 @@
 import {TAP} from "./card.js";
 import {EXPLORE, dragView, zoomView} from "../view.js";
 
+const NAMED = {role: "application", "aria-label": "Sky: the arrow keys turn it, plus and minus zoom, Enter names the star in the middle, Escape leaves"};
 const TURNS = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]};
 
 export class Explorer {
@@ -10,11 +11,14 @@ export class Explorer {
   #hooks;
   #pointers = new Map();
   #tap = null;
+  #named;
 
   constructor(host, start, hooks) {
     this.#host = host;
     this.#hooks = hooks;
     this.view = dragView({...EXPLORE, azimuth: start.azimuth, altitude: Math.max(start.altitude, 10)}, 0, 0, 1, hooks.horizon());
+    this.#named = Object.keys(NAMED).filter((name) => !host.hasAttribute(name));
+    this.#named.forEach((name) => host.setAttribute(name, NAMED[name]));
     host.addEventListener("pointerdown", this.#down);
     host.addEventListener("pointermove", this.#move);
     host.addEventListener("pointerup", this.#up);
@@ -25,6 +29,7 @@ export class Explorer {
 
   stop() {
     this.#pointers.clear();
+    this.#named.forEach((name) => this.#host.removeAttribute(name));
     this.#host.removeEventListener("pointerdown", this.#down);
     this.#host.removeEventListener("pointermove", this.#move);
     this.#host.removeEventListener("pointerup", this.#up);
@@ -82,6 +87,10 @@ export class Explorer {
   };
 
   #wheel = (event) => {
+    const over = event.composedPath()[0]?.closest?.(".panel");
+    if (over && over.scrollHeight > over.clientHeight) {
+      return;
+    }
     event.preventDefault();
     this.#turn(zoomView(this.view, EXPLORE.zoom ** Math.sign(event.deltaY)));
   };

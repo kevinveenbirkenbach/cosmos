@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
 const { gotoOnion } = require("./personas");
-const { appBaseUrl, BERLIN, MOMENTS, sky, panelOpen, paintsOf, pin, openSky, repaint } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, panelOpen, paintsOf, pin, openSky, repaint, glyphContrasts, ringContrasts } = require("./_cosmos");
 
 const exploring = (page) => page.evaluate(() => document.querySelector("cosmos-sky").settings.explore);
 const plantProbe = (page) =>
@@ -303,6 +303,84 @@ test("explore opens by the panel, the hotkey and the hash, and closes by the lea
   expect(await exploring(page), "a replaced hotkey no longer explores").toBe(false);
   await page.keyboard.press("Control+Alt+KeyE");
   expect(await exploring(page), "the configured hotkey explores").toBe(true);
+});
+
+test("explore from the panel takes the focus, keeps Tab off the faded page and gives the focus back to the opener; each Esc closes one layer", async ({ page }) => {
+  await openSky(page);
+  await plantProbe(page);
+  await page.locator("[data-cosmos-open]").focus();
+  await page.keyboard.press("Enter");
+  await expect(sky(page).locator('button[aria-label="Show the full sky"]'), "the opened panel has taken the focus").toBeFocused();
+  await sky(page).locator('button[aria-label^="Explore the sky"]').focus();
+  await page.keyboard.press("Enter");
+  const focus = () => page.evaluate(() => document.activeElement.id || document.activeElement.localName);
+  await expect.poll(() => panelOpen(page)).toBe(false);
+  await expect(page.getByRole("application"), "the sky says what it is and has the focus").toBeFocused();
+  await expect(page.locator("#explore-probe")).toBeHidden();
+  const visited = [];
+  for (let step = 0; step < 6; step += 1) {
+    await page.keyboard.press("Tab");
+    visited.push(await focus());
+  }
+  expect(visited, "Tab reaches the sky").toContain("cosmos-sky");
+  expect(visited.filter((name) => !["cosmos-sky", "body"].includes(name)), "Tab reaches nothing of the faded page").toEqual([]);
+  await page.evaluate(() => window.cosmos.open());
+  await page.keyboard.press("Escape");
+  expect([await panelOpen(page), await exploring(page)], "the first Esc closes the panel").toEqual([false, true]);
+  await page.keyboard.press("Escape");
+  expect(await exploring(page), "the second Esc leaves the explore mode").toBe(false);
+  await expect(page.locator("[data-cosmos-open]")).toBeFocused();
+});
+
+test("on a page that animates every property leaving still gives the focus back", async ({ page }) => {
+  await openSky(page);
+  await plantProbe(page);
+  await page.evaluate(() => {
+    const styles = new CSSStyleSheet();
+    styles.replaceSync("*, * * { transition: all 0.3s; }");
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, styles];
+  });
+  await page.locator("#explore-probe").focus();
+  await page.evaluate(() => window.cosmos.explore());
+  await expect(page.locator("#explore-probe")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#explore-probe")).toBeFocused();
+  await expect(page.locator("#explore-probe")).toHaveCSS("transition-property", "all");
+});
+
+test("the credits roll started while the panel is open gives the focus back to the opener of the panel", async ({ page }) => {
+  await openSky(page);
+  await page.locator("[data-cosmos-open]").focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => panelOpen(page)).toBe(true);
+  await page.evaluate(() => window.cosmos.credits());
+  await expect(sky(page).locator("dialog.roll")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sky(page).locator("dialog.roll")).toHaveCount(0);
+  expect(await panelOpen(page)).toBe(false);
+  await expect(page.locator("[data-cosmos-open]")).toBeFocused();
+});
+
+test("over sky and ground the Leave button holds 3:1, and so does each focus ring of the explore mode, at noon, dusk and night", async ({ page }) => {
+  test.slow();
+  await openSky(page);
+  await pin(page, BERLIN);
+  for (const [moment, time] of HOURS) {
+    await pin(page, { time });
+    await page.evaluate(() => window.cosmos.explore());
+    for (const [side, key] of [["sky", "ArrowUp"], ["ground", "ArrowDown"]]) {
+      await repaint(page, async () => {
+        for (let step = 0; step < 24; step += 1) {
+          await page.keyboard.press(key);
+        }
+      });
+      const [icon] = await glyphContrasts(page, "button.leave");
+      expect(icon.ratio, `the sign of the button over the ${side} at ${moment}`).toBeGreaterThanOrEqual(3);
+      expect((await ringContrasts(page, sky(page))).filter(({ ratio }) => ratio < 3), `the sky's own ring over the ${side} at ${moment}`).toEqual([]);
+      expect((await ringContrasts(page, sky(page).locator("button.leave"))).filter(({ ratio }) => ratio < 3), `the ring of Leave over the ${side} at ${moment}`).toEqual([]);
+    }
+    await page.evaluate(() => window.cosmos.leave());
+  }
 });
 
 test("explore draws the sky from the colors mode without changing the stored mode", async ({ page }) => {

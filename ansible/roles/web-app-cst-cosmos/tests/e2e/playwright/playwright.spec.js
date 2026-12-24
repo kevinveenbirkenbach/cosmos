@@ -312,6 +312,8 @@ test("a data-cosmos-open opener gets a panel of labelled icon buttons in Tab ord
       label: button.getAttribute("aria-label") || "",
       icon: Boolean(button.querySelector("svg")) && button.textContent.trim() === "",
       hidden: !button.checkVisibility(),
+      top: Math.round(button.getBoundingClientRect().top),
+      left: button.getBoundingClientRect().left,
     }))
   );
   expect(buttons.length, "the panel holds buttons").toBeGreaterThan(0);
@@ -320,7 +322,7 @@ test("a data-cosmos-open opener gets a panel of labelled icon buttons in Tab ord
     expect(button.label, "every button has an aria-label").not.toBe("");
     expect(button.icon, `"${button.label}" is an icon button`).toBe(true);
   }
-  const reachable = buttons.filter((button) => !button.hidden).map((button) => button.label);
+  const reachable = buttons.filter((button) => !button.hidden).sort((a, b) => a.top - b.top || a.left - b.left).map((button) => button.label);
   const focused = () => page.evaluate(() => document.querySelector("cosmos-sky").shadowRoot.activeElement?.getAttribute("aria-label") ?? null);
   await expect.poll(focused, { message: "opening focuses the current mode" }).toBe("Show the full sky");
   await page.keyboard.press("Shift+Tab");
@@ -329,7 +331,7 @@ test("a data-cosmos-open opener gets a panel of labelled icon buttons in Tab ord
     await page.keyboard.press("Tab");
     visited.push(await focused());
   }
-  expect(visited, "Tab walks every visible button in order").toEqual(reachable);
+  expect(visited, "Tab walks every visible button from top to bottom and from left to right").toEqual(reachable);
   await page.keyboard.press("Escape");
   expect(await panelOpen(page)).toBe(false);
   await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.hasAttribute("data-cosmos-open"))), { message: "closing returns the focus to the opener" }).toBe(true);

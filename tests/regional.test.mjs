@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {Landscape, REGION_RETRY_MS, behind, groundAt, horizon, lens, place, ridge, unplace} from "../ansible/roles/web-app-cst-cosmos/files/javascript/view.js";
+import {Landscape, REGION_RETRY_MS, backdrop, behind, groundAt, horizon, lens, place, ridge, unplace} from "../ansible/roles/web-app-cst-cosmos/files/javascript/view.js";
 
 const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual} is not ${expected}`);
 const peak = (degrees, at) => Array.from({length: 360}, (_, azimuth) => (azimuth === at ? degrees : 0));
@@ -161,4 +161,46 @@ test("a load still in flight when the landscape closes neither redraws nor sched
   t.mock.timers.tick(REGION_RETRY_MS);
   assert.equal(draws, 0, "a removed sky is not repainted");
   assert.equal(region.retry, Infinity, "no retry is scheduled for a closed landscape");
+});
+
+test("a failed layer is reported by its name until it loads, changes or closes", async (t) => {
+  t.mock.method(console, "warn", () => null);
+  const waiting = [];
+  const told = () => new Promise((resolve) => waiting.push(resolve));
+  let broken = true;
+  const tiles = (name) => (name === "map" && broken ? Promise.reject(new Error("map tiles answer 404")) : Promise.resolve(SEA_LEVEL));
+  const landscape = new Landscape(() => null, () => waiting.shift()?.());
+  assert.deepEqual(landscape.failed, []);
+  let report = told();
+  const region = landscape.at(tiles, WHERE, ["skyline", "map"]);
+  await report;
+  assert.deepEqual(landscape.failed, ["map"], "the hills arrived, the map did not");
+  region.retry = Date.now();
+  report = told();
+  landscape.at(tiles, WHERE, ["skyline", "map"]);
+  assert.deepEqual(landscape.failed, ["map"], "a retry on its way does not clear the report");
+  await report;
+  report = told();
+  landscape.at(tiles, WHERE, ["map"]);
+  assert.deepEqual(landscape.failed, [], "another set of layers starts without a report");
+  await report;
+  assert.deepEqual(landscape.failed, ["map"]);
+  landscape.at(tiles, WHERE, []);
+  assert.deepEqual(landscape.failed, [], "switched off, nothing is missing");
+});
+
+test("behind a label lies the sky above the ridge, the ground below it, and the map where one is drawn", () => {
+  const sight = lens({azimuth: 180, altitude: 0, fov: 90, anchor: 0.5, square: true}, 1280, 720);
+  const look = {top: [60, 130, 220], bottom: [175, 205, 240]};
+  const [air, low] = [[1, 2, 3], place(sight, 0, 180)];
+  const scene = {sight, profile: Array(360).fill(5), bare: false, air: () => air};
+  const [above, below] = [place(sight, 6, 180), place(sight, 4, 180)];
+  const plain = backdrop(scene, low, look, null);
+  assert.deepEqual(plain(above), air);
+  assert.ok(plain(below).every((value, at) => value < look.bottom[at]), "the ground is darker than the sky at its edge");
+  assert.deepEqual(backdrop({...scene, bare: true}, low, look, null)(below), air, "without a horizon there is only sky");
+  const map = {width: 4, height: 4, data: new Uint8ClampedArray(64).fill(255)};
+  assert.deepEqual(backdrop(scene, low, look, map)(below), [255, 255, 255]);
+  const empty = {...map, data: new Uint8ClampedArray(64)};
+  assert.deepEqual(backdrop(scene, low, look, empty)(below), plain(below), "a hole in the map shows the ground");
 });

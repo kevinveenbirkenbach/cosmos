@@ -42,8 +42,10 @@ function panel() {
   return import("../ansible/roles/web-app-cst-cosmos/files/javascript/panel/panel.js").then(({Panel}) => ({calls, live: new Panel(act)}));
 }
 
+const nodesOf = (node) => (node.children ?? []).flatMap((child) => [child, ...nodesOf(child)]);
+const saidIn = (row) => nodesOf(row).find((child) => child.getAttribute?.("role") === "status");
 const rowOf = (node, label) => node.children.find((child) => child.getAttribute("role") === "group" && child.getAttribute("aria-label") === label);
-const buttonsOf = (row) => row.children.filter((child) => child.tag === "button");
+const buttonsOf = (node) => (node.children ?? []).flatMap((child) => (child.tag === "button" ? [child] : buttonsOf(child)));
 
 test("a malformed or unknown layer value reads as its default and a path list keeps only known bodies", () => {
   assert.deepEqual(readPrefs("cosmos=planets=maybe&paths=sun.pluto&span=x"), {paths: ["sun"]});
@@ -102,7 +104,7 @@ test("the panel shows the Sky and Paths rows only in the full mode, with labelle
     assert.ok(button.getAttribute("title"), "a title");
     assert.equal(button.getAttribute("aria-label"), button.getAttribute("title"));
   }
-  const sync = (layers, pressed) => live.sync({pressed, hidden: {}, landscape: false, layers, note: "", hint: ""});
+  const sync = (layers, pressed) => live.sync({pressed, hidden: {}, landscape: false, layers, note: "", hint: "", said: {}});
   sync(false, {planetPaths: "mixed"});
   assert.ok(rows.every((row) => row.hidden), "hidden outside the full mode");
   sync(true, {planetPaths: "mixed"});
@@ -119,4 +121,32 @@ test("the panel shows the Sky and Paths rows only in the full mode, with labelle
   assert.ok(figures, "a Sky toggle flips the constellations");
   sync(true, {constellations: true});
   assert.equal(figures.getAttribute("aria-pressed"), "true");
+});
+
+test("the panel writes a message into the group it belongs to, only when it changes, and clears it", async () => {
+  const {live} = await panel();
+  const place = saidIn(rowOf(live.node, "Place and view"));
+  let [text, writes] = ["", 0];
+  Object.defineProperty(place, "textContent", {get: () => text, set: (value) => ([text, writes] = [value, writes + 1])});
+  const sync = (said) => live.sync({pressed: {}, hidden: {}, landscape: false, layers: true, note: "", hint: "", said});
+  sync({place: [""], names: ["wiki", false]});
+  assert.equal(writes, 0, "nothing to say writes nothing");
+  assert.ok(saidIn(rowOf(live.node, "Star names")).textContent, "each group has its own line");
+  sync({place: ["blocked"]});
+  sync({place: ["blocked"]});
+  assert.equal(writes, 1, "the same message is announced once");
+  assert.ok(text);
+  sync({place: [""]});
+  assert.equal(text, "");
+});
+
+test("Hills and Map show only with tiles and with the horizon on", async () => {
+  const {live} = await panel();
+  const [horizon, ...tiled] = buttonsOf(rowOf(live.node, "Landscape"));
+  const sync = (landscape, on) => live.sync({pressed: {horizon: on}, hidden: {}, landscape, layers: true, note: "", hint: "", said: {}});
+  for (const [landscape, on] of [[false, true], [true, false], [true, true]]) {
+    sync(landscape, on);
+    assert.deepEqual(tiled.map((button) => button.hidden), [!(landscape && on), !(landscape && on)], `tiles ${landscape}, horizon ${on}`);
+    assert.equal(horizon.hidden, false);
+  }
 });

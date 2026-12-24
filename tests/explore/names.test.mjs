@@ -2,8 +2,9 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {DATA} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
 import {NAMES} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/names.js";
+import {browser} from "../fixtures/browser.mjs";
 import * as card from "../../ansible/roles/web-app-cst-cosmos/files/javascript/explore/card.js";
-import {overlaps} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
+import {nameInk, overlaps} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
 import {prefsCookie, readPrefs} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
 
 test("names.js holds one row per catalogue star, in its order", () => {
@@ -139,8 +140,8 @@ test("always names only named stars of magnitude 2.5 or brighter; a pick is alwa
 
 function labels(points, names, options) {
   const texts = [];
-  const paint = {measureText: (text) => ({width: text.length * 7}), fillText: (text, x, y) => texts.push({text, x, y})};
-  const boxes = card.paintLabels(paint, points, names, options);
+  const paint = {measureText: (text) => ({width: text.length * 7}), fillText: (text, x, y) => texts.push({text, x, y, ink: paint.fillStyle})};
+  const boxes = card.paintLabels(paint, points, names, {back: () => [0, 0, 0], ...options});
   return {texts, boxes};
 }
 
@@ -162,4 +163,80 @@ test("a picked star is named even where every spot around it is taken", () => {
   const many = [["A", ""], ["B", ""], ["C", ""], ["D", ""], ["E", ""]];
   assert.deepEqual(labels(crowd, many, {always: true, picked: 4}).texts.map(({text}) => text).slice(0, 1), ["E"]);
   assert.ok(!labels(crowd, many, {always: true, picked: null}).texts.some(({text}) => text === "E"), "an unpicked fifth name finds no free spot and stays off");
+});
+
+test("each star name takes the ink that suits the place it stands on", () => {
+  const names = [["Left", ""], ["Right", ""]];
+  const points = [{index: 0, x: 100, y: 100, mag: 1}, {index: 1, x: 500, y: 100, mag: 1}];
+  const {texts} = labels(points, names, {always: true, picked: null, back: ({x}) => (x < 300 ? [10, 12, 30] : [170, 205, 240])});
+  const [left, right] = ["Left", "Right"].map((name) => texts.find(({text}) => text === name).ink);
+  assert.equal(left, nameInk([10, 12, 30], 0.8));
+  assert.equal(right, nameInk([170, 205, 240], 0.8));
+  assert.notEqual(left, right);
+});
+
+const nodesOf = (node) => (typeof node === "string" ? [] : [node, ...node.children.flatMap(nodesOf)]);
+const textOf = (node) => (typeof node === "string" ? node : node.children.map(textOf).join(" "));
+
+function cardOn() {
+  browser();
+  const styles = new WeakMap();
+  Object.defineProperty(globalThis.HTMLElement.prototype, "style", {
+    get() {
+      const spots = styles.has(this) ? styles.get(this) : new Map();
+      styles.set(this, spots);
+      return {spots, setProperty: (name, value) => spots.set(name, value)};
+    },
+  });
+  globalThis.HTMLElement.prototype.remove = function () {
+    root.children = root.children.filter((child) => child !== this);
+  };
+  const root = document.createElement("div");
+  let closed = 0;
+  return {root, closes: () => closed, live: new card.StarCard(root, () => (closed += 1))};
+}
+
+test("each card is a named dialog that reads its own facts, and only one is open at a time", () => {
+  const {root, closes, live} = cardOn();
+  const sirius = NAMES.findIndex(([name]) => name === "Sirius");
+  const jupiter = {label: "Jupiter", color: [1, 2, 3], mag: -2, rise: null, set: null, path: false, lang: "en"};
+  const kinds = [
+    ["Sirius", () => live.open({index: sirius, x: 10, y: 20}, NAMES, {lang: "en", wiki: false})],
+    ["Jupiter", () => live.openPlanet({index: "jupiter", planet: "jupiter", x: 10, y: 20}, jupiter, () => true)],
+    ["Star", () => live.openFailed({index: sirius, x: 10, y: 20}, "no names today")],
+  ];
+  for (const [label, open] of kinds) {
+    open();
+    assert.equal(root.children.length, 1, `${label} replaces the card before`);
+    const [node] = root.children;
+    assert.equal(node.getAttribute("role"), "dialog");
+    assert.equal(node.getAttribute("aria-label"), label);
+    const facts = nodesOf(node).filter((child) => child.getAttribute("id") === node.getAttribute("aria-describedby"));
+    assert.equal(facts.length, 1);
+    assert.ok(textOf(facts[0]).trim(), "the facts are text");
+  }
+  assert.equal(textOf(root.children[0]).includes("no names today"), true);
+  assert.equal(live.close(), true);
+  assert.equal(live.close(), false, "a closed card closes once");
+  assert.equal(closes(), 1);
+});
+
+test("a card follows its own star and stays where it was when that star leaves the screen", () => {
+  const {root, live} = cardOn();
+  live.openFailed({index: 7, x: 10, y: 20}, "no names today");
+  const spot = () => [...root.children[0].style.spots.values()].map(parseFloat);
+  assert.deepEqual(spot(), [10, 20]);
+  live.follow([{index: 8, x: 1, y: 1}, {index: 7, x: 30, y: 40}]);
+  assert.deepEqual(spot(), [30, 40]);
+  live.follow([{index: 8, x: 1, y: 1}]);
+  assert.deepEqual(spot(), [30, 40]);
+});
+
+test("loaded names tell the page once and are not reported as missing", async () => {
+  const calls = [];
+  const names = new card.Names(() => calls.push("loaded"), () => calls.push("told"));
+  assert.equal(await names.load(), NAMES);
+  await names.load();
+  assert.deepEqual(calls, ["loaded", "told"]);
+  assert.equal(names.failed, false);
 });

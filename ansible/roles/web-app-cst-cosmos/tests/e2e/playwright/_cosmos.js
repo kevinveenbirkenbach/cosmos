@@ -176,4 +176,124 @@ const refused = async (page, pattern) => {
   return calls;
 };
 
-module.exports = { refused, appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, clockedSky, settle, repaint, recordTexts, freshTexts, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame };
+const HOURS = Object.entries(MOMENTS);
+const group = (page, name) => sky(page).getByRole("group", { name, exact: true });
+const visibleTexts = (page, scope) =>
+  sky(page).locator(scope).evaluate((node) => {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const found = [];
+    while (walker.nextNode()) {
+      const holder = walker.currentNode.parentElement;
+      const range = document.createRange();
+      range.selectNodeContents(walker.currentNode);
+      const { x, y, width, height } = range.getBoundingClientRect();
+      if (walker.currentNode.textContent.trim() && holder.checkVisibility() && width > 0) {
+        found.push({ text: walker.currentNode.textContent.trim(), x, y, width, height });
+      }
+    }
+    return found;
+  });
+const INKLESS = "* { -webkit-text-fill-color: transparent !important; text-decoration-color: transparent !important; } svg { visibility: hidden !important; } ::marker { color: transparent !important; } :focus-visible { outline: none !important; } :host::after { visibility: hidden !important; }";
+const backdrop = async (page) => {
+  await page.evaluate((css) => {
+    const root = document.querySelector("cosmos-sky").shadowRoot;
+    const styles = new CSSStyleSheet();
+    styles.replaceSync(css);
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, styles];
+  }, INKLESS);
+  await settle(page);
+  const picture = await page.screenshot({ scale: "css" });
+  await page.evaluate(() => {
+    const root = document.querySelector("cosmos-sky").shadowRoot;
+    root.adoptedStyleSheets = root.adoptedStyleSheets.slice(0, -1);
+  });
+  return picture.toString("base64");
+};
+const weakest = (page, picture, inks) =>
+  page.evaluate(
+    async ({ picture, inks }) => {
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(picture), (char) => char.charCodeAt(0))]));
+      const paint = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true });
+      const dot = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+      paint.drawImage(image, 0, 0);
+      const { contrast } = await import("/js/cosmos.js");
+      const rgba = (color) => {
+        dot.clearRect(0, 0, 1, 1);
+        dot.fillStyle = color;
+        dot.fillRect(0, 0, 1, 1);
+        return [...dot.getImageData(0, 0, 1, 1).data];
+      };
+      const over = ([r, g, b, a], back, opacity) => [r, g, b].map((value, index) => value * (a / 255) * opacity + back[index] * (1 - (a / 255) * opacity));
+      return inks.map(({ name, box, colors, opacity }) => {
+        const [x, y] = [Math.max(0, Math.floor(box.x)), Math.max(0, Math.floor(box.y))];
+        const [width, height] = [Math.min(image.width, Math.ceil(box.x + box.width)) - x, Math.min(image.height, Math.ceil(box.y + box.height)) - y];
+        const { data } = paint.getImageData(x, y, width, height);
+        let ratio = Infinity;
+        for (let index = 0; index < data.length; index += 4) {
+          const back = [data[index], data[index + 1], data[index + 2]];
+          ratio = Math.min(ratio, Math.max(...colors.map((color) => contrast(over(rgba(color), back, opacity), back))));
+        }
+        return { name, ratio };
+      });
+    },
+    { picture, inks }
+  );
+const textContrasts = async (page, scope) => {
+  const inks = await sky(page).locator(scope).evaluate((node) => {
+    const opacityOf = (at) => (at ? Number(getComputedStyle(at).opacity) * opacityOf(at.parentElement) : 1);
+    const frame = node.getBoundingClientRect();
+    const head = node.querySelector("header");
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const found = [];
+    while (walker.nextNode()) {
+      const [text, holder] = [walker.currentNode.textContent.trim(), walker.currentNode.parentElement];
+      const top = head && !head.contains(holder) ? head.getBoundingClientRect().bottom : frame.top;
+      const range = document.createRange();
+      range.selectNodeContents(walker.currentNode);
+      for (const { x, y, width, bottom } of text && holder.checkVisibility() ? range.getClientRects() : []) {
+        const [from, to] = [Math.max(y, top), Math.min(bottom, frame.bottom - 1)];
+        if (width > 1 && to - from > 4) {
+          found.push({ name: text, box: { x, y: from, width, height: to - from }, colors: [getComputedStyle(holder).color], opacity: opacityOf(holder) });
+        }
+      }
+    }
+    return found;
+  });
+  return weakest(page, await backdrop(page), inks);
+};
+const glyphContrasts = async (page, scope) => {
+  const inks = await sky(page).locator(scope).evaluateAll((nodes) =>
+    nodes.filter((node) => node.checkVisibility()).map((node) => {
+      const { x, y, width, height } = node.querySelector("svg").getBoundingClientRect();
+      return { name: node.getAttribute("aria-label"), box: { x, y, width, height }, colors: [getComputedStyle(node).color], opacity: 1 };
+    })
+  );
+  return weakest(page, await backdrop(page), inks);
+};
+const ringOf = (node) => {
+  node.focus();
+  const [own, after] = [getComputedStyle(node), getComputedStyle(node, "::after")];
+  const { x, y, width, height } = node.getBoundingClientRect();
+  const drawn = own.outlineStyle !== "none";
+  const [offset, line] = drawn ? [parseFloat(own.outlineOffset), parseFloat(own.outlineWidth)] : [-4, 4];
+  const colors = drawn ? [own.outlineColor] : after.content === "none" ? [] : [after.borderTopColor, after.outlineColor];
+  const [left, top, across, down] = [x - offset - line, y - offset - line, width + 2 * (offset + line), height + 2 * (offset + line)];
+  const sides = {
+    top: { x: left + across / 4, y: top, width: across / 2, height: line },
+    bottom: { x: left + across / 4, y: top + down - line, width: across / 2, height: line },
+    left: { x: left, y: top + down / 4, width: line, height: down / 2 },
+    right: { x: left + across - line, y: top + down / 4, width: line, height: down / 2 },
+  };
+  return Object.entries(sides).map(([side, box]) => ({ name: `${node.hasAttribute("aria-label") ? node.getAttribute("aria-label") : node.textContent}, ${side}`, box, colors, opacity: 1 }));
+};
+const ringContrasts = async (page, controls) => {
+  const picture = await backdrop(page);
+  await page.keyboard.press("Shift");
+  const inks = [];
+  for (const control of await controls.all()) {
+    inks.push(...(await control.evaluate(ringOf)));
+  }
+  return weakest(page, picture, inks);
+};
+
+module.exports = { refused, HOURS, group, visibleTexts, textContrasts, glyphContrasts, ringContrasts, appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, clockedSky, settle, repaint, recordTexts, freshTexts, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame };

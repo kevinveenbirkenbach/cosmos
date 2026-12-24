@@ -1,5 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {browser} from "../fixtures/browser.mjs";
+import {Explorer} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/explore/explore.js";
 import * as cosmos from "../../ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs";
 
 const view = {azimuth: 180, altitude: 10, fov: 90};
@@ -35,4 +37,20 @@ test("the horizon switch round-trips through the preference cookie", () => {
   const cookie = cosmos.prefsCookie({mode: "full", horizon: "off"}, "", false);
   assert.deepEqual(cosmos.readPrefs(cookie.split(";")[0]), {mode: "full", horizon: "off"});
   assert.deepEqual(cosmos.readPrefs("cosmos=horizon=sideways"), {});
+});
+
+test("while exploring the sky has a role and a name, and gives back what the page had set", () => {
+  browser();
+  for (const own of [{}, {"aria-label": "Night over Mia's garden"}]) {
+    const host = document.createElement("div");
+    Object.entries(own).forEach(([name, value]) => host.setAttribute(name, value));
+    const explorer = new Explorer(host, view, {horizon: () => "on"});
+    assert.equal(host.getAttribute("role"), "application");
+    assert.ok(host.getAttribute("aria-label"));
+    if (own["aria-label"]) {
+      assert.equal(host.getAttribute("aria-label"), own["aria-label"], "the name the page gave stays");
+    }
+    explorer.stop();
+    assert.deepEqual(Object.fromEntries(host.attributes), own);
+  }
 });

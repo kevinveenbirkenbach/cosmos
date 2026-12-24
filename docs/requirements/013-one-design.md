@@ -31,6 +31,10 @@ change what I came for without a manual.
    what a test attaches is in the CI artifact *playwright*.
 4. **Left alone**: the drawing of the sky and the globe, everything under
    `upstream/`, and the credits roll, which decision 29 of 010 repairs.
+   One exception (*proposal*, 2026-12-23; confirmed with the commit that adds
+   it): star names and compass letters take a dark ink where the sky behind
+   them is bright, because white ones were hard to read by day. The night
+   looks as before.
 5. **Second reader**: the change arrives as one pull request, and another
    model than its author reviews it before the merge.
 

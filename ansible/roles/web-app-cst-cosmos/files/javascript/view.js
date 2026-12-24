@@ -1,7 +1,7 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {css, mix, moon, star, starlight, sun} from "./astro/astro.js";
 import {DATA} from "./upstream/data.js";
-import {DAY, dayDot, dayInk, glow, paintFigures, paintPaths, paintPlanets, skyBehind} from "./layers.js";
+import {DAY, dayDot, dayInk, glow, nameInk, paintFigures, paintPaths, paintPlanets, skyBehind} from "./layers.js";
 import {RAD, asin, atan2, clamp, cos, finite, sin, wrap} from "./astro/math.js";
 import {sized} from "./dom.js";
 
@@ -105,11 +105,14 @@ export function groundAt(profile, alt, az, size) {
 }
 
 export class Landscape {
+  failed = [];
   #region = null;
   #drawn;
+  #told;
 
-  constructor(drawn) {
+  constructor(drawn, told = null) {
     this.#drawn = drawn;
+    this.#told = told;
   }
 
   at(tiles, where, layers) {
@@ -121,6 +124,7 @@ export class Landscape {
     if (this.#region?.key !== key || this.#region.retry <= Date.now()) {
       const kept = this.#region?.key === key ? this.#region : null;
       this.#region?.abort.abort();
+      this.failed = kept ? this.failed : [];
       this.#region = this.#load(key, {latitude: where.latitude, longitude: where.longitude, tiles}, layers, kept);
     }
     return this.#region;
@@ -129,6 +133,7 @@ export class Landscape {
   close() {
     this.#region?.abort.abort();
     this.#region = null;
+    this.failed = [];
   }
 
   #load(key, place, layers, kept) {
@@ -147,13 +152,22 @@ export class Landscape {
         const map = ground.status === "fulfilled" ? (ground.value ? ground.value.getContext("2d").getImageData(0, 0, ground.value.width, ground.value.height) : null) : region.map;
         Object.assign(region, {profile, map});
         this.#drawn();
-        const failure = [skyline, ground].find((result) => result.status === "rejected");
-        if (failure) {
-          this.#failed(region, failure.reason);
+        const failures = Object.entries({skyline, map: ground}).filter(([, result]) => result.status === "rejected");
+        this.#tell(failures.map(([name]) => name));
+        if (failures.length) {
+          this.#failed(region, failures[0][1].reason);
         }
       }))
-      .catch((error) => this.#failed(region, error));
+      .catch((error) => {
+        this.#failed(region, error);
+        this.#tell(region.abort.signal.aborted ? this.failed : layers);
+      });
     return region;
+  }
+
+  #tell(failed) {
+    this.failed = failed;
+    this.#told?.();
   }
 
   #failed(region, error) {
@@ -187,6 +201,30 @@ export function sceneOf({view, bare, width, height, land}) {
   };
 }
 
+function lit(air, {x, y}, radius, color, alpha) {
+  return (spot) => mix(air(spot), color, alpha * Math.max(0, 1 - Math.hypot(spot.x - x, spot.y - y) / radius));
+}
+
+function soil(look, share) {
+  return mix(look.bottom, [4, 6, 10], 0.72 + 0.18 * share);
+}
+
+export function backdrop({sight, profile, bare, air}, low, look, map) {
+  return (spot) => {
+    const {alt, az} = unplace(sight, spot.x, spot.y);
+    if (bare || alt > ridge(profile, az)) {
+      return air(spot);
+    }
+    const ground = soil(look, clamp((spot.y - low.y) / Math.max(sight.height - sight.cy, 1), 0, 1));
+    const tile = map ? groundAt(profile, alt, az, map.width) : null;
+    if (!tile) {
+      return ground;
+    }
+    const from = (Math.min(map.height - 1, Math.floor(tile.v)) * map.width + Math.min(map.width - 1, Math.floor(tile.u))) * 4;
+    return mix(ground, map.data.subarray(from, from + 3), map.data[from + 3] / 255);
+  };
+}
+
 export function paintSky(paint, {ms, where, look, view, turned, bare, guest, width, height, land, layers, front}) {
   const scene = sceneOf({view, bare, width, height, land});
   const {profile, sight, dim, at, inside, reach} = scene;
@@ -196,6 +234,7 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, guest, wid
   const high = at(90, view.azimuth);
   const top = {x: low.x + (high.x - low.x) / REACH, y: low.y + (high.y - low.y) / REACH};
   scene.sky = (spot) => skyBehind(look, top, low, spot);
+  scene.air = scene.sky;
   const air = paint.createLinearGradient(top.x, top.y, low.x, low.y);
   air.addColorStop(0, css(look.top));
   air.addColorStop(1, css(look.bottom));
@@ -210,6 +249,7 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, guest, wid
     glow.addColorStop(1, "rgb(255 186 128 / 0)");
     paint.fillStyle = glow;
     paint.fillRect(0, 0, width, height);
+    scene.air = lit(scene.sky, {x, y: glowAt.y}, width * 0.5, [255, 186, 128], 0.45 * dusk);
   }
   const shine = starlight(light.alt);
   const day = Boolean(layers && layers.daystars) && shine < 1;
@@ -250,6 +290,7 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, guest, wid
     halo.addColorStop(1, "rgb(255 236 200 / 0)");
     paint.fillStyle = halo;
     paint.fillRect(sunAt.x - 90, sunAt.y - 90, 180, 180);
+    scene.air = lit(scene.air, sunAt, 90, [255, 236, 200], 0.55 * dim(light.alt));
     paint.fillStyle = css(mix([255, 170, 90], [255, 246, 220], clamp(light.alt / 20, 0, 1)));
     paint.beginPath();
     paint.arc(sunAt.x, sunAt.y, 15, 0, Math.PI * 2);
@@ -264,18 +305,19 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, guest, wid
   if (!bare && !guest) {
     paintGround(front, sight, low, look, land);
   }
+  const back = backdrop(scene, low, look, land.map);
   if (turned) {
-    front.fillStyle = "rgb(255 255 255 / 0.6)";
     front.font = "600 12px system-ui, sans-serif";
     front.textAlign = "center";
     COMPASS.forEach((label, index) => {
       const spot = at(ridge(profile, index * 45), index * 45);
       if (Math.abs(spot.lon) <= reach && inside(spot, 0)) {
+        front.fillStyle = nameInk(back({x: spot.x, y: spot.y + 12}), 0.6);
         front.fillText(label, spot.x, spot.y + 16);
       }
     });
   }
-  return {stars: points, planets, figures};
+  return {stars: points, planets, figures, back};
 }
 
 export function paintGround(paint, sight, low, look, land) {
@@ -283,8 +325,8 @@ export function paintGround(paint, sight, low, look, land) {
   const edge = horizon(sight, 96, profile);
   const bottom = Math.max(sight.height, ...edge.map((spot) => spot.y)) + 2;
   const ground = paint.createLinearGradient(0, low.y, 0, low.y + Math.max(sight.height - sight.cy, 1));
-  ground.addColorStop(0, css(mix(look.bottom, [4, 6, 10], 0.72)));
-  ground.addColorStop(1, css(mix(look.bottom, [4, 6, 10], 0.9)));
+  ground.addColorStop(0, css(soil(look, 0)));
+  ground.addColorStop(1, css(soil(look, 1)));
   paint.fillStyle = ground;
   paint.beginPath();
   edge.forEach((spot, index) => (index ? paint.lineTo(spot.x, spot.y) : paint.moveTo(spot.x, spot.y)));

@@ -4,20 +4,20 @@ body {
   min-block-size: 100%;
   background: transparent;
   color: var(--cosmos-text, CanvasText);
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 main {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  column-gap: 0.9rem;
-  padding: max(1.25rem, env(safe-area-inset-top)) 1.5rem;
+  column-gap: min(0.9rem, 4vw);
+  padding: max(1.25rem, env(safe-area-inset-top)) max(min(1.5rem, 5vw), env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(min(1.5rem, 5vw), env(safe-area-inset-left));
 }
 
 main h1 {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: min(1.6rem, 14vw);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -39,4 +39,10 @@ kbd {
   border-radius: 0.3em;
   font: inherit;
   font-size: 0.9em;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .keys {
+    display: none;
+  }
 }
