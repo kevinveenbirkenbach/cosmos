@@ -108,7 +108,7 @@ flowchart TD
   head commit, `curl -s
   https://api.github.com/repos/kevinveenbirkenbach/cosmos/commits/<head>/check-runs`
   without a token lists a check run `test-list` with conclusion `neutral`.
-- [ ] Its `output.text` holds one line for every test of the `test` and `e2e`
+- [x] Its `output.text` holds one line for every test of the `test` and `e2e`
   jobs of that run, unit tests first (amended by 015, decision 8: the lines of
   each browser stand in a check run of their own, and by 012, decision 10: the
   Python tests of `tools/core/` follow): the line count equals the test counts
@@ -117,7 +117,7 @@ flowchart TD
   run tested, and the title counts the same lines.
 - [x] A list longer than 65535 characters is clipped and ends with a line
   naming the number of dropped lines.
-- [ ] A cancelled CI run leaves no `test-list` check run and no failed
+- [x] A cancelled CI run leaves no `test-list` check run and no failed
   `test-list.yml` run.
 - [x] `test-list` is not among the required checks of `main`: `curl -s
   https://api.github.com/repos/kevinveenbirkenbach/cosmos/rules/branches/main`

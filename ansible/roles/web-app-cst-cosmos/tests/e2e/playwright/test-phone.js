@@ -1,7 +1,7 @@
 const { test, expect, devices } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
 const { gotoOnion } = require("./personas");
-const { appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, sky, group, visibleTexts, paintsOf, pin, openSky, settledSky, clockedSky, repaint, recordTexts, freshTexts } = require("./_cosmos");
+const { appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, sky, group, visibleTexts, paintsOf, pin, openSky, openStarCard, settledSky, clockedSky, repaint, recordTexts, freshTexts } = require("./_cosmos");
 
 const SECURE_ONLY = "browsers expose motion sensors only to secure contexts; onion vhosts serve plain HTTP";
 const SENSORS = ["accelerometer", "gyroscope", "magnetometer"];
@@ -88,10 +88,11 @@ test("on a phone that prefers reduced motion the sky does not follow the orienta
   await pin(page, { ...BERLIN, time: MOMENTS.night });
   await page.waitForTimeout(resolveTimeout(1000));
   expect(await orientationOf(page)).toBe("off");
-  const before = await paintsOf(page);
+  const view = () => page.evaluate(() => document.querySelector("cosmos-sky").view);
+  const before = await view();
   await turnPhone(page);
   await page.waitForTimeout(resolveTimeout(500));
-  expect(await paintsOf(page), "a turned phone repaints nothing under reduced motion").toBe(before);
+  expect(await view(), "a turned phone turns nothing under reduced motion").toEqual(before);
   await context.close();
 });
 
@@ -178,17 +179,31 @@ test("on a phone the opened panel shows Mode and Place and view whole, under the
   await context.close();
 });
 
+test("on a phone with rounded corners the map line stands inside the safe area", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "only the DevTools protocol of Chromium gives a page a safe area");
+  await page.setViewportSize(VIEWPORTS.phone);
+  await openSky(page);
+  await page.route(/\/phone-fixture\//, (route) => route.fulfill({ status: 404 }));
+  await (await page.context().newCDPSession(page)).send("Emulation.setSafeAreaInsetsOverride", { insets: { right: 12, bottom: 34 } });
+  await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: `${appBaseUrl}/phone-fixture` });
+  await page.evaluate(() => (window.cosmos.settings = { map: "on" }));
+  const { x, y, width, height } = await sky(page).locator(".map-line").boundingBox();
+  expect(VIEWPORTS.phone.width - x - width).toBeCloseTo(12);
+  expect(VIEWPORTS.phone.height - y - height).toBeCloseTo(34);
+});
+
 test("on a touch screen every button is at least 44 by 44, and every other control on its own line at least 24 high", async ({ browser }) => {
   const { context, page } = await touchPanel(browser, VIEWPORTS.phone, "100%");
   await sky(page).locator("details.credits summary").click();
   await expect(sky(page).locator("details.credits a").first()).toBeVisible();
   const buttons = await sizes(page, "button");
   const others = await sizes(page, "summary, .credits p > a:only-child");
-  await page.evaluate(() => window.cosmos.explore());
-  buttons.push(...(await sizes(page, "button.leave")));
+  await openStarCard(page);
+  buttons.push(...(await sizes(page, "button.leave, .card button")));
+  others.push(...(await sizes(page, ".card a")));
   expect(buttons.length).toBeGreaterThan(15);
   expect(buttons.filter(({ side }) => side < 44)).toEqual([]);
-  expect(others.length).toBe(2);
+  expect(others.length).toBe(3);
   expect(others.filter(({ side }) => side < 24)).toEqual([]);
   await context.close();
 });

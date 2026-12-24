@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {Landscape, REGION_RETRY_MS, backdrop, behind, groundAt, horizon, lens, place, ridge, unplace} from "../ansible/roles/web-app-cst-cosmos/files/javascript/view.js";
+import {TILE, destination, project, tilesAround, zoomFor} from "../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/horizon.js";
 
 const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual} is not ${expected}`);
 const peak = (degrees, at) => Array.from({length: 360}, (_, azimuth) => (azimuth === at ? degrees : 0));
@@ -72,6 +73,21 @@ test("looking straight down while facing north puts the map's north ahead and it
   assert.ok(Math.abs(north.u - 256) < 1e-6 && north.v < 256, "ahead samples the map above its centre");
 });
 
+test("at most 16 tiles hold everything within 25 km, at every latitude a map has and across the date line", () => {
+  for (let latitude = -84; latitude <= 84; latitude += 7) {
+    for (const longitude of [0, 13.4, 179.99]) {
+      const zoom = zoomFor(latitude);
+      const tiles = tilesAround(latitude, longitude, zoom);
+      assert.ok(tiles.length <= 16, `${tiles.length} tiles at ${latitude}/${longitude}`);
+      for (let bearing = 0; bearing < 360; bearing += 45) {
+        const edge = destination(latitude, longitude, bearing, 25000);
+        const {x, y} = project(edge.latitude, edge.longitude, zoom);
+        assert.ok(tiles.some((tile) => tile.x === Math.floor(x / TILE) && tile.y === Math.floor(y / TILE)), `${bearing} degrees from ${latitude}/${longitude}`);
+      }
+    }
+  }
+});
+
 const WHERE = {latitude: 52.5, longitude: 13.4};
 const SEA_LEVEL = {width: 1, height: 1, data: new Uint8ClampedArray([128, 0, 0, 255])};
 
@@ -93,6 +109,7 @@ test("a failed regional load fetches its tiles again after the retry delay inste
   const first = landscape.at(offline, WHERE, ["skyline"]);
   await failure;
   assert.ok(first.retry > Date.now() && first.retry <= Date.now() + REGION_RETRY_MS);
+  assert.ok(Math.abs(first.retry - Date.now() - 60_000) < 1000, "the delay is a minute");
   assert.equal(landscape.at(offline, WHERE, ["skyline"]), first, "within the delay the failed region is kept, so no frame hammers the tile service");
   const before = calls;
   first.retry = Date.now();

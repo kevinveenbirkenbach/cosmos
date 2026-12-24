@@ -50,8 +50,9 @@ decision 7. These additions are confirmed with the commit that adds them.
    Chromium has proves the same thing in another way, and no assertion goes
    away. A test is skipped in one browser only when that test browser cannot
    do what the test needs, with the reason in the skip text. Today that is
-   one test: real two-finger touches exist only in Chromium's DevTools
-   protocol. The pinch itself is proven in all three with pointer events.
+   two tests, because only Chromium's DevTools protocol has real two-finger
+   touches and gives a page the safe area of a phone. The pinch itself is
+   proven in all three with pointer events.
 6. **Repairs in the library**, each with a test that is red on
    the code before:
    - Firefox did not paint the upper part of the crawl while the text
@@ -126,14 +127,14 @@ flowchart TD
 
 ### Continuous integration
 
-- [ ] A pull request shows the checks `e2e (chromium)`, `e2e (firefox)`,
+- [x] A pull request shows the checks `e2e (chromium)`, `e2e (firefox)`,
   `e2e (webkit)` and `e2e`, and each of the three parts ends within forty
   minutes.
-- [ ] Each part installs one browser and uploads its own artifacts
+- [x] Each part installs one browser and uploads its own artifacts
   `playwright-<browser>` and `test-list-e2e-<browser>`.
-- [ ] A failing test in one browser leaves the other parts running and turns
+- [x] A failing test in one browser leaves the other parts running and turns
   `e2e` red.
-- [ ] After the merge, a pull request shows the four check runs of
+- [x] After the merge, a pull request shows the four check runs of
   decision 8, and every end-to-end line names its browser.
 
 ### Library

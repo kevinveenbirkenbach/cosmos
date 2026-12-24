@@ -125,14 +125,14 @@ test.describe("location button", () => {
     await expect(said, "nothing is said before the first press").toBeEmpty();
     await holdLocation(page);
     const texts = [];
-    for (const [code, secure] of [[1, true], [2, true], [1, false]]) {
+    for (const [code, secure, words] of [[1, true, /not share your location.+press Location/], [2, true, /not find its location.+Press Location/], [1, false, /without HTTPS.+Open it over HTTPS/]]) {
       await page.evaluate((value) => Object.defineProperty(window, "isSecureContext", { configurable: true, value }), secure);
       await locationButton(page).click();
       const waiting = await said.textContent();
       expect(waiting, "the press is answered at once").toMatch(/\S/);
       await answerLocation(page, code);
       await expect(said).not.toHaveText(waiting);
-      await expect(said).toHaveText(/\S/);
+      await expect(said, "what happened, then what to do").toHaveText(words);
       await expect(said).toBeInViewport();
       texts.push(await said.textContent());
     }

@@ -4,9 +4,10 @@ const baseURL = process.env.APP_BASE_URL;
 
 module.exports = defineConfig({
   testDir: "build/tests",
-  testMatch: "playwright.spec.js",
+  testMatch: ["playwright.spec.js", "guide/*.spec.js"],
   outputDir: "build/test-results",
   globalTimeout: 8 * 60_000,
+  workers: 1,
   reporter: [
     ["list"],
     ["github"],

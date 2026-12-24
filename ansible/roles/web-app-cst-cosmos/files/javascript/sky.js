@@ -2,7 +2,7 @@
 import {describe, publicPlace, skyPlace, tones, zonePlace} from "./astro/astro.js";
 import {Base, SKY_CSS, SLOTS, Slots, clearDocument, element, emit, fadePage, focused, icon, paintDocument, refocus, registerProps, sheet, skyChanged, surfacesCleared} from "./dom.js";
 import {MINUTE, finite, keysLabel} from "./astro/math.js";
-import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, layerPrefs, layerPressed, mergePrefs, placeForgotten, prefsCookie, readPrefs, storedPlace, togglePaths} from "./prefs.js";
+import {EXPLORE_HOTKEY, HOTKEY, LABELS, LANDSCAPE, MODES, PREFS, keepPlace, keepPrefs, keptPrefs, layerPrefs, layerPressed, mergePrefs, placeForgotten, prefsCookie, readPrefs, storedPlace, togglePaths} from "./prefs.js";
 import {FLAT, Landscape, VIEW_ATTRIBUTES, outlook, paintSky, skyView} from "./view.js";
 import {Explorer} from "./explore/explore.js";
 import {Phone} from "./explore/phone.js";
@@ -102,17 +102,17 @@ export class CosmosSky extends Base {
   }
 
   get mode() {
-    const wanted = readPrefs(document.cookie).mode || (MODES.includes(this.getAttribute("mode")) ? this.getAttribute("mode") : "full");
+    const wanted = readPrefs(keptPrefs()).mode || (MODES.includes(this.getAttribute("mode")) ? this.getAttribute("mode") : "full");
     return this.framed && wanted === "full" ? "colors" : wanted;
   }
 
   get settings() {
-    return {mode: this.mode, orientation: this.#phone.on ? "on" : "off", horizon: this.horizon, labels: this.labels, wiki: this.wiki, skyline: this.skyline, map: this.map, ...layerPrefs(document.cookie), place: this.#placeNow().source, ...this.#published(), open: this.#isOpen(), explore: this.exploring};
+    return {mode: this.mode, orientation: this.#phone.on ? "on" : "off", horizon: this.horizon, labels: this.labels, wiki: this.wiki, skyline: this.skyline, map: this.map, ...layerPrefs(keptPrefs()), place: this.#placeNow().source, ...this.#published(), open: this.#isOpen(), explore: this.exploring};
   }
 
   set settings(value) {
-    const next = mergePrefs(readPrefs(document.cookie), value);
-    document.cookie = prefsCookie(next, this.getAttribute("cookie-domain"), location.protocol === "https:");
+    const next = mergePrefs(readPrefs(keptPrefs()), value);
+    keepPrefs(prefsCookie(next, this.getAttribute("cookie-domain"), location.protocol === "https:"));
     this.#explorer?.clamp(this.#floor());
     const synced = this.#syncOrientation();
     this.refresh();
@@ -170,6 +170,9 @@ export class CosmosSky extends Base {
     }
     const before = this.#lastCell;
     this.refresh();
+    if (name.endsWith("hotkey")) {
+      skyChanged();
+    }
     if (name !== "precision" && this.#lastCell !== before) {
       emit("change", this.settings);
     }
@@ -194,11 +197,7 @@ export class CosmosSky extends Base {
   }
 
   toggle() {
-    if (this.#isOpen()) {
-      this.close();
-    } else {
-      this.open();
-    }
+    return this.#isOpen() ? this.close() : this.open();
   }
 
   explore() {
@@ -299,7 +298,7 @@ export class CosmosSky extends Base {
   }
 
   #scheduleNext() {
-    if (!this.hasAttribute("time") && document.visibilityState !== "hidden") {
+    if (document.visibilityState !== "hidden") {
       this.#timer = window.setTimeout(() => this.refresh(), MINUTE - (Date.now() % MINUTE) + 50);
     }
   }
@@ -331,7 +330,7 @@ export class CosmosSky extends Base {
 
   #pref(name, fallback) {
     const attribute = this.getAttribute(name);
-    return readPrefs(document.cookie)[name] || (PREFS[name].includes(attribute) ? attribute : fallback);
+    return readPrefs(keptPrefs())[name] || (PREFS[name].includes(attribute) ? attribute : fallback);
   }
 
   async #pick(x, y, kind) {
@@ -365,7 +364,7 @@ export class CosmosSky extends Base {
   }
 
   get #layered() {
-    return layerPrefs(document.cookie);
+    return layerPrefs(keptPrefs());
   }
 
   #syncPanel() {
@@ -410,7 +409,7 @@ export class CosmosSky extends Base {
   }
 
   #syncOrientation() {
-    return this.#phone.sync(readPrefs(document.cookie).orientation, this.mode === "full", () => this.isConnected);
+    return this.#phone.sync(readPrefs(keptPrefs()).orientation, this.mode === "full", () => this.isConnected);
   }
 
   async #toggleOrientation() {

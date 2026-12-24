@@ -97,6 +97,25 @@ test.describe("globe", () => {
       }
     });
 
+    test("the entrance turn starts at the sun-following view and is over after 600 ms", async ({ page }) => {
+      await page.clock.install({ time: new Date(NOON) });
+      await page.clock.pauseAt(new Date(Date.parse(NOON) + 1000));
+      const lights = lit(page);
+      await probe(page, ONLY, `<cosmos-globe id="g" size="64" latitude="52.5" longitude="13.4" time="${NOON}"></cosmos-globe><cosmos-globe id="sun" size="64" center="sun" time="${NOON}"></cosmos-globe>`);
+      await lights;
+      await painted(page, "g");
+      await painted(page, "sun");
+      expect(await dataUrl(page, "g")).toBe(await dataUrl(page, "sun"));
+      await page.clock.runFor(300);
+      const turning = await dataUrl(page, "g");
+      await page.clock.runFor(350);
+      const there = await dataUrl(page, "g");
+      expect(there).not.toBe(turning);
+      expect(there).not.toBe(await dataUrl(page, "sun"));
+      await page.clock.runFor(5000);
+      expect(await dataUrl(page, "g")).toBe(there);
+    });
+
     test("a settled 128 px globe repaints once the terminator moved one device pixel", async ({ browser }) => {
       const own = await context(browser);
       const page = await own.newPage();

@@ -2,6 +2,15 @@
 
 ## Load
 
+Put both lines into the `<body>` of any page; every origin may load this build:
+
+```html
+<script type="module" src="https://cosmos.infinito.nexus/js/cosmos.js"></script>
+<cosmos-sky></cosmos-sky>
+```
+
+Then add the CSS under [Showing the sky behind an app](#showing-the-sky-behind-an-app): without it a page background hides the sky, and black text stays black at night. A Content Security Policy needs `script-src https://cosmos.infinito.nexus/js/` added, nothing more. The page runs whatever release that address serves; its host gets the visitor's IP address and the page's referrer, which needs a legal basis. A site that serves cosmos itself copies `LICENSE`, `NOTICE.md` and the items of [modules.json](../ansible/roles/web-app-cst-cosmos/files/modules.json), each `src` in `javascript/` beside it to its `dest`; for the globe alone both files and the items marked `"globe": true`.
+
 Infinito.Nexus apps load the library same-origin from the CDN path every vhost serves, so no Content Security Policy changes:
 
 ```html
@@ -10,7 +19,7 @@ Infinito.Nexus apps load the library same-origin from the CDN path every vhost s
         data-cosmos='{"zone": "Europe/Berlin", "cookieDomain": "example.org"}'></script>
 ```
 
-- The script tag goes into `<head>`; never put `<cosmos-sky>` there, the module mounts it into `<body>` itself and mounts it again after a page replaces its body.
+- This script tag goes into `<head>` without a `<cosmos-sky>`: because of `data-cosmos` the module mounts it into `<body>` itself, and again after a page replaces its body. A `<cosmos-sky>` already there stays, and `data-cosmos` is ignored.
 - `?v=` busts the cache of `cosmos.js` after a release. Inside the library, the role stamps every import with `?v=` and the content hash of the whole library, so a cached old module never meets a new one.
 - `data-cosmos` keys, all optional:
   - `zone`: the IANA timezone of the deployment (core passes `HOST_TIMEZONE`); its place is the deployment default, used only when the browser's timezone hides the place (`UTC`, `Etc/*`, as Tor Browser reports).
@@ -19,13 +28,6 @@ Infinito.Nexus apps load the library same-origin from the CDN path every vhost s
   - `hotkey`: replaces `alt+shift+c`, for example `ctrl+alt+k`.
   - `mode`: the app's default mode (`full`, `colors`, `off`), for example `colors` for an app whose own surfaces cover the sky; the visitor's choice still wins.
   - `precision`: how precisely `window.cosmos.settings` publishes the place (see Menus), passed on as the `precision` attribute of the sky.
-
-Other pages load the public build, which every origin may fetch, and place the elements themselves:
-
-```html
-<script type="module" src="https://cosmos.infinito.nexus/js/cosmos.js"></script>
-<cosmos-sky></cosmos-sky>
-```
 
 ## Elements
 
@@ -48,28 +50,37 @@ Set on `:root`, updated at least once a minute; the three colors are registered 
 | `--cosmos-stage` | `night`, `astronomical`, `nautical`, `civil`, `golden` or `day` |
 | `--cosmos-sun-altitude` | The sun altitude in degrees |
 
-`<html>` also carries `data-cosmos-mode`, `data-cosmos-stage`, `data-cosmos-scheme` and `data-cosmos-legible`. `data-cosmos-legible` is `all` while one text color holds 4.5:1 against both gradient colors, and `top` around sunrise and sunset (sun altitude between about -2° and +4.5°), when a bright horizon under a dark upper sky leaves no such color: text that reaches the lower part of the page then needs its own surface, for example under `html[data-cosmos-legible="top"]`. Cosmos never writes `--design-*`, `color-scheme` or `data-design-theme`.
+`<html>` also carries `data-cosmos-mode`, `data-cosmos-stage`, `data-cosmos-scheme` and `data-cosmos-legible`. `data-cosmos-legible` is `all` while one text color holds 4.5:1 against both gradient colors, and `top` around sunrise and sunset (sun altitude between about -2° and +4.5°), when a bright horizon under a dark upper sky leaves no such color: text that reaches the lower part of the page then needs its own surface, for example under `html[data-cosmos-legible="top"]`. In the mode `off`, and once the sky has left the page, the marks for stage, scheme and legibility are gone and the three colors read black, whatever fallback `var()` names: use them under `html[data-cosmos-stage]`. Cosmos never writes `--design-*`, `color-scheme` or `data-design-theme`.
 
 ## Showing the sky behind an app
 
-`<cosmos-sky>` is a fixed layer at `z-index: -1`. A page background does not reliably hide it: CSS paints the `html` background, and the `body` background when `html` has none, on the canvas beneath every layer. So cosmos checks the page itself and draws stars only while both `html` and `body` have a transparent background color and no background image; otherwise it keeps to the colors, sets `data-covered` on itself and says so in its panel. An app opts in by clearing both while cosmos runs:
+`<cosmos-sky>` is a fixed layer at `z-index: -1`. A page background does not reliably hide it: CSS paints the `html` background, and the `body` background when `html` has none, on the canvas beneath every layer. So cosmos checks the page itself and draws stars only while both `html` and `body` have a transparent background color and no background image; otherwise it keeps to the colors, sets `data-covered` on itself and says so in its panel. An app opts in by clearing both while cosmos runs; a box with its own background then needs its own text color, or it is white on white at night:
 
 ```css
-html[data-cosmos-mode="full"],
-html[data-cosmos-mode="full"] body {
-  background: transparent;
+@media screen {
+  html[data-cosmos-mode="full"],
+  html[data-cosmos-mode="full"] body {
+    background: transparent;
+    color: var(--cosmos-text);
+  }
+  html[data-cosmos-mode="full"] .sky-box { background: var(--cosmos-sky-top); }
+}
+@media print {
+  cosmos-sky { display: none; }
 }
 ```
 
-Cosmos checks on every `refresh()`, at the latest once a minute; an app that clears its background later calls `window.cosmos.refresh()` at once.
+The color suits the upper sky by day and by night. Links and other text with a color of their own need `color: inherit`. Text that scrolls over the dark ground or a sunset stays readable in a `sky-box`, at every hour. Cosmos checks on every `refresh()`, at the latest once a minute; an app that clears its background later, or fades it out, calls `window.cosmos.refresh()` as soon as it is clear.
 
 ## Menus
 
-- Any element with `data-cosmos-open` opens the settings on click.
+- `Alt+Shift+C` opens and closes the settings, `Alt+Shift+X` enters and leaves the explore mode. Both go by the position of the key in every layout and rest while a text field has the focus.
+- Any element with `data-cosmos-open` opens the settings on click; phones need one, best a `<button>`.
 - `<cosmos-globe>` opens them on click, Enter or Space while a sky is on the page (see Globe).
-- `window.cosmos.open()`, `close()`, `toggle()`, `refresh()`, `explore()`, `leave()`; `window.cosmos.settings` reads `{mode, orientation, horizon, labels, wiki, skyline, map, planets, paths, span, daystars, constellations, place, latitude, longitude, open, explore}` and takes `{mode, orientation, horizon, labels, wiki, skyline, map, planets, paths, span, daystars, constellations}`.
+- `window.cosmos.open()`, `close()`, `toggle()`, `refresh()`, `explore()`, `leave()`; `window.cosmos.settings` reads `{mode, orientation, horizon, labels, wiki, skyline, map, planets, paths, span, daystars, constellations, place, latitude, longitude, open, explore}` and takes `{mode, orientation, horizon, labels, wiki, skyline, map, planets, paths, span, daystars, constellations}`. Without a sky on the page `settings` is `null` and the methods do nothing.
+- The panel speaks English and mirrors itself under `dir="rtl"`. What the visitor or a page script sets stays for up to a year in the cookie `cosmos`, which comes with the first change and never holds a place. A GPS place is kept apart (see `precision`); with the permission already given, cosmos locates on load.
 - `place` names where the place of the sky comes from: `attribute`, `gps`, `timezone`, `default` or `none`. `latitude` and `longitude` are that place, rounded as `precision` sets; both are `null`, never `0, 0`, while the published place is unknown, so a reader falls back to its own default.
-- `precision` is a page or deployment setting, never a visitor choice in the panel or the cookie: `0.1` (default, about 11 km, for every source), `0.01` (about 1 km, as cosmos keeps a GPS place), `exact` (each source as precise as it comes: page coordinates exactly, GPS at 0.01°) or `no-gps` (a GPS place publishes the place cosmos would use without GPS, the timezone place, else the deployment default, while `place` stays `gps`; other places at 0.1°). Any other value reads as `0.1`. Cosmos sends the coordinates nowhere, they are only readable by the page's scripts. Already the default `0.1` gives every script of the page the visitor's GPS place to about 11 km; `no-gps` keeps it out of `window.cosmos.settings` and the event, yet the GPS place cosmos keeps at 0.01° in the `localStorage` key `cosmos-place` stays readable by every script of the same origin, whatever `precision` says. The panel's Forget button replaces it with `null`, which holds no place and keeps cosmos from locating again on its own while the browser permission stays granted, until the visitor locates again. A finer value than `0.1` publishes a more precise place of the visitor to every script of the page, which the deployment that sets it answers for, and a script that sends the place to a server needs its own legal basis.
+- `precision` is a page or deployment setting, never a visitor choice in the panel or the cookie: `0.1` (default, about 11 km, for every source), `0.01` (about 1 km, as cosmos keeps a GPS place), `exact` (each source as precise as it comes: page coordinates exactly, GPS at 0.01°) or `no-gps` (a GPS place publishes the place cosmos would use without GPS, the timezone place, else the deployment default, while `place` stays `gps`; other places at 0.1°). Any other value reads as `0.1`. Cosmos sends the coordinates nowhere, apart from the tiles under Regional horizon; they are only readable by the page's scripts. Already the default `0.1` gives every script of the page the visitor's GPS place to about 11 km; `no-gps` keeps it out of `window.cosmos.settings` and the event, yet the GPS place cosmos keeps at 0.01° in the `localStorage` key `cosmos-place` stays readable by every script of the same origin, whatever `precision` says. The panel's Forget button replaces it with `null`, which holds no place and keeps cosmos from locating again on its own while the browser permission stays granted, until the visitor locates again. A finer value than `0.1` publishes a more precise place of the visitor to every script of the page, which the deployment that sets it answers for, and a script that sends the place to a server needs its own legal basis.
 - `cosmos:open`, `cosmos:close` and `cosmos:change` fire on `document` with the settings as `detail`. `cosmos:change` fires on a settings write, entering and leaving explore, a new stage, a located or forgotten GPS place, and a `latitude` or `longitude` change that moves the published coordinates to another cell.
 - A page opened with `#cosmos` shows the settings, with `#cosmos-explore` the explore mode.
 
@@ -87,13 +98,13 @@ Cosmos checks on every `refresh()`, at the latest once a minute; an app that cle
   cosmos-globe:not(:defined) { display: inline-block; inline-size: 1em; block-size: 1em; overflow: hidden; vertical-align: -0.125em; }
   ```
 
-- **Globe only**: `js/globe.js`, published next to `cosmos.js`, registers `<cosmos-globe>` and nothing else: no sky, no cookie, no hotkey, no `window.cosmos`. A page may load both entries, in either order. A site that vendors only the globe copies the items of `modules.json` marked `"globe": true`, plus `LICENSE` and `NOTICE.md`.
+- **Globe only**: `js/globe.js`, published next to `cosmos.js`, registers `<cosmos-globe>` and nothing else: no sky, no cookie, no hotkey, no `window.cosmos`. A page may load both entries, in either order.
 - **On demand**: two files load once each from the library's own origin, never before a page holds a globe. The first globe that renders loads the 360 x 180 city lights `upstream/lights.js` and paints without waiting for them; a globe whose canvas exceeds 96 device pixels also loads the 360 x 180 land mask `upstream/land.js`, which smaller globes never load.
 - **Privacy**: the globe never shows a place finer than the page already publishes, never asks for the position, never reads the stored GPS place and stores nothing.
 
 ## Explore
 
-Explore brings the sky in front of the page: the page fades out and takes no click and, apart from elements that set their own `visibility`, no keyboard focus until `Esc`, the close button or `window.cosmos.leave()`. Drag or the arrow keys turn the view, the wheel, a pinch or `+`/`-` zoom between 20 and 180 degrees. With the horizon `off` the ground disappears, everything below it shows dimmed and the view turns down to the nadir. Without explore the sky stays behind the page and never takes the pointer.
+Explore brings the sky in front of the page: the page fades out and takes no click and, apart from elements that set their own `visibility`, no keyboard focus until `Esc`, the close button or `window.cosmos.leave()`. The page's shortcuts still run, and a dialog they open stays unseen: skip them while `window.cosmos?.settings?.explore` is `true`. Drag or the arrow keys turn the view, the wheel, a pinch or `+`/`-` zoom between 20 and 180 degrees. With the horizon `off` the ground disappears, everything below it shows dimmed and the view turns down to the nadir. Without explore the sky stays behind the page and never takes the pointer.
 
 ## Star names
 
@@ -105,7 +116,7 @@ The names and facts ship as `upstream/names.js` next to `cosmos.js`, loaded only
 
 Five settings of the `cosmos` cookie, all off by default, so a visitor who changes nothing sees the sky as before; the panel offers them in the rows Sky and Paths while the mode is `full`:
 
-- `planets` (`on`, `off`): Mercury, Venus, Mars, Jupiter and Saturn as dots sized and dimmed by their magnitude, from the JPL approximate Keplerian elements (Standish, valid 1800 to 2050), with their symbol beside them while `labels` is `always`. In explore mode a click near a planet opens its card with magnitude, rising and setting and a switch for its own path.
+- `planets` (`on`, `off`): Mercury, Venus, Mars, Jupiter and Saturn as dots sized and dimmed by their magnitude, from the JPL approximate Keplerian elements (Standish, valid 1800 to 2050), with their symbol beside them, where there is room, while `labels` is `always`. In explore mode a click near a planet opens its card with magnitude, rising and setting and a switch for its own path.
 - `paths`: the bodies whose path is drawn, any of `sun`, `moon`, `stars`, `mercury`, `venus`, `mars`, `jupiter`, `saturn`; `settings` takes them as an array, the cookie stores them joined by `.`. A planet whose path is on is drawn even with `planets` `off`. `stars` draws the daily circle of every star of magnitude 2.0 or brighter and of the star whose card is open.
 - `span` (`day`, `long`): `day` draws today's path from rising to setting with a mark on every hour, solid before now and dashed after now; `long` draws the path among the stars, the sun over a year (the ecliptic), the moon over a month and a planet over the 13 months around now. Stars always draw their daily circle.
 - `daystars` (`on`, `off`): stars, planets and constellation lines stay visible while the sun is up, at a reduced opacity with an outline of at least 3:1 against the sky behind them, the lines in a colour of at least 3:1; the night sky stays as it is.
@@ -134,6 +145,7 @@ A page puts a picture of its own into the sky as a child of `<cosmos-sky>` with 
 </script>
 ```
 
+- A Content Security Policy that refuses inline scripts needs this one in a file of its own.
 - A child fills the window and lies behind the page: its size, position and margin are fixed, whatever the styles of the page say, and `transform` moves it; an image is cut to fit (`object-fit: cover`) unless the page sets another fit. Slots are `inert`: nothing in them takes a click or the focus, and a screen reader passes over them, so everything a visitor needs belongs into the page. `z-index` and blend modes of a child end at its slot.
 - A child shows only where cosmos draws the sky: not in the modes `colors` and `off`, not on a covered sky and not inside a frame, unless the visitor explores the sky there. `ground` also gives way to the own ground in the explore mode, because a still picture cannot turn with the sky, and hides while the visitor has the horizon `off`. It also covers the compass letters and star names that lie behind it. To bring the own ground back, remove the child or its `slot` attribute; hiding the child with CSS leaves an empty ground.
 - `document.querySelector("cosmos-sky").slots` is `["air", "ground", "near"]`. An older cosmos has no such property and shows no child: check it and keep your fallback.

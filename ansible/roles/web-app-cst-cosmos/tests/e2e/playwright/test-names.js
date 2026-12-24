@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, pin, textContrasts } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, pin, openStarCard, contrastsOf } = require("./_cosmos");
 
 const PICTURE_HOSTS = ["upload.wikimedia.org", "thumb.wikimedia.org"];
 const THUMBNAIL = "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Canis_Major_constellation_map.svg/330px-Canis_Major_constellation_map.svg.png";
@@ -98,23 +98,22 @@ test("without the star names a pick says so in a card, and the panel says it too
   await page.evaluate(() => window.cosmos.explore());
   await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").stars.length)).toBeGreaterThan(0);
   await page.keyboard.press("Enter");
-  await expect(card(page), "the reason is read when the card takes the focus").toHaveAccessibleDescription(/\S/);
+  await expect(card(page), "the reason is read when the card takes the focus").toHaveAccessibleDescription(/star names could not be loaded.+Reload the page/);
   await expect(card(page).locator("button.close")).toBeFocused();
   await page.evaluate(() => window.cosmos.leave());
   await page.evaluate(() => window.cosmos.open());
-  await expect(group(page, "Star names").getByRole("status")).toHaveText(/\S/);
+  await expect(group(page, "Star names").getByRole("status")).toHaveText(/star names could not be loaded.+Reload the page/);
 });
 
-test("the text of the star card holds 4.5:1 at noon, dusk and night", async ({ page }) => {
+test("the text of the star card holds 4.5:1 and its focus rings 3:1 at noon, dusk and night", async ({ page }) => {
   await nightSky(page, { labels: "click", wiki: "off", daystars: "on" });
   for (const [moment, time] of HOURS) {
     await pin(page, { time });
-    await page.evaluate(() => window.cosmos.explore());
-    await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").stars.some(({ name }) => name))).toBe(true);
-    await page.keyboard.press("Enter");
-    const texts = await textContrasts(page, ".card");
-    expect(texts.length).toBeGreaterThan(5);
-    expect(texts.filter(({ ratio }) => ratio < 4.5), moment).toEqual([]);
+    await openStarCard(page);
+    const { texts, rings, weak } = await contrastsOf(page, ".card", card(page).locator("button, a"));
+    expect(texts).toBeGreaterThan(5);
+    expect(rings, "four sides of Close and of the link").toBe(8);
+    expect(weak, moment).toEqual([]);
     await page.evaluate(() => window.cosmos.leave());
   }
 });

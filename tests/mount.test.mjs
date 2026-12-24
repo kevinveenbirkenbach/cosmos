@@ -112,6 +112,54 @@ test("a globe is a settings button while a sky exists and decorative once the sk
   assert.equal(globe.getAttribute("aria-hidden"), "true");
 });
 
+test("the name of a globe follows the hotkey the page sets later", async () => {
+  const {body, create} = await load(browser());
+  const [sky] = body.children;
+  const names = {settings: create("cosmos-globe"), explore: create("cosmos-globe")};
+  for (const [action, globe] of Object.entries(names)) {
+    globe.setAttribute("action", action);
+    body.prepend(globe);
+  }
+  for (const [attribute, keys] of [["hotkey", "ctrl+alt+k"], ["explore-hotkey", "ctrl+alt+l"]]) {
+    sky.setAttribute(attribute, keys);
+    sky.attributeChangedCallback(attribute);
+  }
+  assert.match(names.settings.getAttribute("aria-label"), /\(Ctrl\+Alt\+K\)$/);
+  assert.match(names.explore.getAttribute("aria-label"), /\(Ctrl\+Alt\+L\)$/);
+});
+
+test("with a fixed time the sky still looks at its page again within a minute", async () => {
+  const {body, root} = await load(browser());
+  const [sky] = body.children;
+  const asked = [];
+  window.setTimeout = (again, delay) => asked.push({again, delay});
+  sky.setAttribute("mode", "colors");
+  sky.setAttribute("time", "2026-06-21T12:00:00Z");
+  sky.refresh();
+  const [{again, delay}] = asked;
+  assert.ok(delay > 0 && delay <= 60_050, `${delay} ms`);
+  const noon = root.getAttribute("data-cosmos-stage");
+  root.removeAttribute("data-cosmos-stage");
+  again();
+  assert.equal(root.getAttribute("data-cosmos-stage"), noon);
+  assert.equal(asked.length, 2, "and again a minute later");
+});
+
+test("in a frame that may not touch cookies the sky mounts and keeps a choice while the page lives", async () => {
+  const page = browser();
+  const refuse = () => {
+    throw new Error("SecurityError: The document is sandboxed and lacks the 'allow-same-origin' flag.");
+  };
+  Object.defineProperty(document, "cookie", {get: refuse, set: refuse});
+  const {body, root, reported} = await load(page);
+  assert.deepEqual(reported.map(String), []);
+  const [sky] = body.children;
+  assert.equal(root.getAttribute("data-cosmos-mode"), "off");
+  sky.settings = {mode: "colors"};
+  assert.equal(root.getAttribute("data-cosmos-mode"), "colors");
+  assert.ok(root.hasAttribute("data-cosmos-stage"));
+});
+
 test("a globe keeps the role and tabindex its page gave it", async () => {
   const {body, create} = await load(browser());
   const globe = create("cosmos-globe");

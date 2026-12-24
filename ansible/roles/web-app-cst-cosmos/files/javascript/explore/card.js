@@ -271,7 +271,7 @@ export class StarCard {
       return;
     }
     const credits = element("p", {class: "credit"}, credit(TEXT_LICENCE, "Text: Wikipedia, CC BY-SA 4.0"));
-    const picture = found.image && found.picture ? [element("img", {src: found.image, alt: found.title, referrerpolicy: "no-referrer", loading: "lazy"})] : [];
+    const picture = found.image && found.picture ? [element("img", {crossorigin: "anonymous", referrerpolicy: "no-referrer", loading: "lazy", src: found.image, alt: found.title})] : [];
     if (picture.length) {
       credits.append(" · ", credit(found.imagePage, `Picture: ${[plain(found.picture.author), found.picture.licence].filter(Boolean).join(", ")}`));
     }
