@@ -127,7 +127,7 @@ flowchart TD
   `www.wikidata.org`, the page language's `wikipedia.org`,
   `upload.wikimedia.org` and `thumb.wikimedia.org`, and no request carries a
   latitude or longitude.
-- [ ] With `wiki=on`, the summary and the picture of the card are asked
+- [x] With `wiki=on`, the summary and the picture of the card are asked
   without a cookie and without a referrer, in all three browsers.
 - [x] With `labels=never` and explore never started, no `names.js` request
   is made.

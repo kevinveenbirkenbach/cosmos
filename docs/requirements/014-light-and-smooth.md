@@ -64,34 +64,34 @@ flowchart TD
 
 ### Measured
 
-- [ ] The pull request holds one table with the six measurements of
+- [x] The pull request holds one table with the six measurements of
   decision 1: median and spread before and after, runs and machine named.
 - [ ] Every kept change shows a gain of at least 5 percent that is larger
   than the spread of both series.
 
 ### Loading
 
-- [ ] A page load in which the visitor opens nothing requests exactly the
+- [x] A page load in which the visitor opens nothing requests exactly the
   modules a test lists as needed for the first sky (Playwright, request
   log).
-- [ ] Opening the panel by its key, by a click and by
+- [x] Opening the panel by its key, by a click and by
   `window.cosmos.open()` puts the focus on the button of the current mode,
   and `window.cosmos.settings.open` is `true` from then on (Playwright).
-- [ ] With a module that loads on demand answered 404 the visitor reads a
+- [x] With a module that loads on demand answered 404 the visitor reads a
   message, and the next use asks for the module again (Playwright).
 
 ### Drawing
 
 - [ ] For twelve fixed moments and views the canvas has the same pixels
   before and after; the pull request says how that was compared.
-- [ ] One changed setting causes one repaint, and a hidden tab causes none
+- [x] One changed setting causes one repaint, and a hidden tab causes none
   (Playwright, `paints` of the sky).
 
 ### Unchanged
 
-- [ ] The pull request changes neither `docs/embedding.md` nor
+- [x] The pull request changes neither `docs/embedding.md` nor
   `tests/e2e/package.json` (`git diff --stat main`).
-- [ ] After twenty times opening and closing the panel and the explore
+- [x] After twenty times opening and closing the panel and the explore
   mode, the sky's shadow root holds the same elements and style sheets as
   after the first time (Playwright).
 
