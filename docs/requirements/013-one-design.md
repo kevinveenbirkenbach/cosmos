@@ -71,10 +71,10 @@ flowchart TD
 
 ### First look
 
-- [ ] At 390 x 844 the freshly opened panel shows every button of the
+- [x] At 390 x 844 the freshly opened panel shows every button of the
   groups Mode and Place and view without scrolling (Playwright, bounding
   boxes).
-- [ ] Every group of the panel has a visible heading or label, and its
+- [x] Every group of the panel has a visible heading or label, and its
   accessible name says the same (Playwright).
 
 ### Seeing
@@ -84,7 +84,7 @@ flowchart TD
   at dusk and at night (Playwright, sampled canvas).
 - [ ] The focus ring of every control holds 3:1 against its surroundings
   at the same three moments (Playwright).
-- [ ] A pressed button differs from an unpressed one by more than its
+- [x] A pressed button differs from an unpressed one by more than its
   colour (Playwright, computed style).
 
 ### Operating
@@ -94,14 +94,14 @@ flowchart TD
   (Playwright).
 - [ ] Tab visits the panel's controls in the order they are seen, from top
   to bottom (Playwright).
-- [ ] Each Esc closes exactly one layer: card, explore mode, panel or roll
+- [x] Each Esc closes exactly one layer: card, explore mode, panel or roll
   (Playwright).
-- [ ] Closing the panel, the explore mode or the roll gives the focus back
+- [x] Closing the panel, the explore mode or the roll gives the focus back
   to the element that had it before (Playwright).
 
 ### Small screens
 
-- [ ] At 320 x 568, and at 390 x 844 with 200 % text, the panel scrolls
+- [x] At 320 x 568, and at 390 x 844 with 200 % text, the panel scrolls
   only downwards (`scrollWidth <= clientWidth`) and no two of its texts
   overlap (Playwright).
 

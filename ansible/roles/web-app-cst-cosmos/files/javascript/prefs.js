@@ -127,6 +127,24 @@ export function prefsCookie(prefs, domain, secure) {
   return [`${COOKIE}=${params}`, "Path=/", "Max-Age=31536000", "SameSite=Lax", ...(domain ? [`Domain=${domain}`] : []), ...(secure ? ["Secure"] : [])].join("; ");
 }
 
+let unsaved = "";
+
+export function keptPrefs() {
+  try {
+    return document.cookie;
+  } catch {
+    return unsaved;
+  }
+}
+
+export function keepPrefs(cookie) {
+  try {
+    document.cookie = cookie;
+  } catch {
+    [unsaved] = cookie.split(";");
+  }
+}
+
 export function storedPlace() {
   try {
     const value = JSON.parse(localStorage.getItem(PLACE_KEY));

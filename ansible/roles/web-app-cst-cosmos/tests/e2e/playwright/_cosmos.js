@@ -23,6 +23,15 @@ const openSky = async (page) => {
   await gotoOnion(page, `${appBaseUrl}/`);
   await expect(sky(page)).toHaveAttribute("data-mode", "full");
 };
+const pickStar = async (page) => {
+  await page.evaluate(() => window.cosmos.explore());
+  await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").stars.some(({ name }) => name))).toBe(true);
+  await page.keyboard.press("Enter");
+};
+const openStarCard = async (page) => {
+  await pickStar(page);
+  await expect(sky(page).locator(".card a"), "the card of a star links its article").toBeVisible();
+};
 const settledSky = async (page) => {
   await openSky(page);
   await page.waitForTimeout(resolveTimeout(1000));
@@ -295,5 +304,53 @@ const ringContrasts = async (page, controls) => {
   }
   return weakest(page, picture, inks);
 };
+const contrastsOf = async (page, scope, controls) => {
+  const [texts, rings] = [await textContrasts(page, scope), await ringContrasts(page, controls)];
+  return { texts: texts.length, rings: rings.length, weak: [...texts.filter(({ ratio }) => ratio < 4.5), ...rings.filter(({ ratio }) => ratio < 3)] };
+};
+const tabWalk = async (page, controls) => {
+  const spots = await controls.evaluateAll((nodes) =>
+    nodes.map((node, index) => ({ name: `${index} ${node.outerHTML.slice(0, 120)}`, top: Math.round(node.getClientRects()[0].top), left: node.getClientRects()[0].left }))
+  );
+  const focused = async () => spots[await controls.evaluateAll((nodes) => nodes.indexOf(nodes[0].getRootNode().activeElement))]?.name;
+  await controls.nth(1).focus();
+  await page.keyboard.press("Shift+Tab");
+  const visited = [await focused()];
+  while (visited.length < spots.length) {
+    await page.keyboard.press("Tab");
+    visited.push(await focused());
+  }
+  return { visited, seen: [...spots].sort((a, b) => a.top - b.top || a.left - b.left).map(({ name }) => name) };
+};
+const solid = (page, rgb) =>
+  page.evaluate(async ([r, g, b]) => {
+    const canvas = new OffscreenCanvas(256, 256);
+    const paint = canvas.getContext("2d");
+    paint.fillStyle = `rgb(${r} ${g} ${b})`;
+    paint.fillRect(0, 0, 256, 256);
+    return [...new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer())];
+  }, rgb).then((bytes) => Buffer.from(bytes));
+const tileOf = (latitude, longitude, zoom) => {
+  const size = 2 ** zoom;
+  const phi = (latitude * Math.PI) / 180;
+  return { x: Math.floor(((longitude + 180) / 360) * size), y: Math.floor(((1 - Math.log(Math.tan(phi) + 1 / Math.cos(phi)) / Math.PI) / 2) * size) };
+};
+const centreOf = (x, y, zoom) => {
+  const size = 2 ** zoom;
+  const n = Math.PI - (2 * Math.PI * (y + 0.5)) / size;
+  return { latitude: (Math.atan(Math.sinh(n)) * 180) / Math.PI, longitude: ((x + 0.5) / size) * 360 - 180 };
+};
+const edgeRow = (page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector("cosmos-sky").shadowRoot.querySelector("canvas");
+    const column = canvas.getContext("2d").getImageData(Math.round(canvas.width / 2), 0, 1, canvas.height).data;
+    for (let row = 1; row < canvas.height; row += 1) {
+      const [at, above] = [row * 4, (row - 1) * 4];
+      if (Math.abs(column[at] - column[above]) + Math.abs(column[at + 1] - column[above + 1]) + Math.abs(column[at + 2] - column[above + 2]) > 60) {
+        return row;
+      }
+    }
+    return canvas.height;
+  });
 
-module.exports = { refused, HOURS, group, visibleTexts, textContrasts, glyphContrasts, ringContrasts, appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settledSky, clockedSky, settle, repaint, recordTexts, freshTexts, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame };
+module.exports = { refused, pickStar, HOURS, group, visibleTexts, glyphContrasts, ringContrasts, contrastsOf, tabWalk, appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, openStarCard, settledSky, clockedSky, settle, repaint, recordTexts, freshTexts, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame, solid, tileOf, centreOf, edgeRow };

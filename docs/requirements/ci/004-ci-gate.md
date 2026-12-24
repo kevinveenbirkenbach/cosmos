@@ -126,7 +126,7 @@ flowchart TD
 - [x] The `quality` job's `uses:` names a 40-character SHA of
   infinito-nexus/quality followed by a `# vX.Y.Z` comment.
 - [ ] A pull request with a failing unit test shows the `test` check red.
-- [ ] `quality check --base origin/main` run locally on the branch, the
+- [x] `quality check --base origin/main` run locally on the branch, the
   differential check the `quality` job runs, reports 0 findings.
 
 ### Auto-merge

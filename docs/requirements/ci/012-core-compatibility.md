@@ -114,7 +114,8 @@ flowchart TD
     end
     P2 -- "🤖 yes" --> A1
     subgraph A["🔎 A · The check"]
-        A1["📦 Put the role into the core checkout"] --> A2["🧩 Look up includes and lookups"]
+        A1["📦 Put the role into the core checkout"]
+        A1 --> A2["🧩 Look up includes and lookups"]
         A2 --> A3["🧪 Run core's lints"]
         A3 --> A4{"📄 Does a finding name the role?"}
     end
@@ -134,7 +135,7 @@ flowchart TD
 
 ### The check
 
-- [ ] `python3 -m tools.core <core checkout>` exits 0 for the role of
+- [x] `python3 -m tools.core <core checkout>` exits 0 for the role of
   `main` against core's `main`.
 - [x] A copy of the role with `page.waitForTimeout(500)` in a spec exits 1
   and prints that spec and its line.
@@ -159,9 +160,9 @@ flowchart TD
   to a full commit SHA.
 - [x] The job holds `contents: read` and no other permission, and reads no
   secret.
-- [ ] The job ends within 10 minutes and uploads `core-lints` with core's
+- [x] The job ends within 10 minutes and uploads `core-lints` with core's
   JUnit report and log.
-- [ ] The job is green on a pull request that leaves the role as it is.
+- [x] The job is green on a pull request that leaves the role as it is.
 - [x] `actionlint` finds nothing in `.github/workflows/`.
 
 ### Tests
@@ -176,5 +177,5 @@ flowchart TD
   folders and pins come from core, and a missing one is named; [x] command:
   the exit codes 0, 1 and 2, and the role replaces the one in the checkout;
   [x] the test list gets one line per test.
-- Integration: [ ] the job `core` runs the check against the real core.
+- Integration: [x] the job `core` runs the check against the real core.
 - E2E: n/a: the check has no page and no visitor.

@@ -29,6 +29,20 @@ test.describe("globe embedding", () => {
       await page.evaluate(() => window.cosmos.leave());
     });
 
+    test("each action has its name, with the hotkeys of the page, and an unknown action is settings", async ({ page }) => {
+      const actions = ["settings", "explore", "event", "dance"];
+      const globes = actions.map((action) => `<cosmos-globe id="${action}" action="${action}"></cosmos-globe>`).join("");
+      await probe(page, FULL, `<cosmos-sky hotkey="ctrl+alt+k" explore-hotkey="ctrl+alt+j"></cosmos-sky>${globes}`);
+      const settings = "Cosmos settings (Ctrl+Alt+K)";
+      const names = [settings, "Explore the sky: look around in every direction (Ctrl+Alt+J)", "Cosmos", settings];
+      for (const [index, name] of names.entries()) {
+        await expect(page.locator(`#${actions[index]}`)).toHaveAccessibleName(name);
+        await expect(page.locator(`#${actions[index]}`)).toHaveAttribute("title", name);
+      }
+      await page.locator("#dance").click();
+      expect(await panelOpen(page)).toBe(true);
+    });
+
     test("event fires one composed cosmos:globe with the settings and opens nothing", async ({ page }) => {
       await probe(page, FULL, `<cosmos-sky></cosmos-sky><div id="host"></div>`);
       await page.evaluate(() => {

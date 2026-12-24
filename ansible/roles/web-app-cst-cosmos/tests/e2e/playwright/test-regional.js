@@ -1,31 +1,13 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion, requireDotenvValue } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, FULL, sky, group, pin, openSky, settle, probe, libraryName, recordCspViolations, cspViolations, refused } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, FULL, HOURS, sky, group, contrastsOf, tabWalk, pin, openSky, settle, probe, libraryName, recordCspViolations, cspViolations, refused, solid, tileOf, centreOf, edgeRow } = require("./_cosmos");
 
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
 const TILES = `${appBaseUrl}/regional-fixture`;
 const COLOURS = { flat: [128, 1, 244], range: [135, 208, 0], centre: [255, 0, 255], north: [0, 255, 255], other: [0, 255, 0] };
 const TILE = /\/regional-fixture\/(elevation|map)\/(\d+)\/(\d+)\/(\d+)\.png$/;
 
-const solid = (page, rgb) =>
-  page.evaluate(async ([r, g, b]) => {
-    const canvas = new OffscreenCanvas(256, 256);
-    const paint = canvas.getContext("2d");
-    paint.fillStyle = `rgb(${r} ${g} ${b})`;
-    paint.fillRect(0, 0, 256, 256);
-    return [...new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer())];
-  }, rgb).then((bytes) => Buffer.from(bytes));
-const tileOf = (latitude, longitude, zoom) => {
-  const size = 2 ** zoom;
-  const phi = (latitude * Math.PI) / 180;
-  return { x: Math.floor(((longitude + 180) / 360) * size), y: Math.floor(((1 - Math.log(Math.tan(phi) + 1 / Math.cos(phi)) / Math.PI) / 2) * size) };
-};
-const centreOf = (x, y, zoom) => {
-  const size = 2 ** zoom;
-  const n = Math.PI - (2 * Math.PI * (y + 0.5)) / size;
-  return { latitude: (Math.atan(Math.sinh(n)) * 180) / Math.PI, longitude: ((x + 0.5) / size) * 360 - 180 };
-};
 const zoomFor = (latitude) => Math.min(15, Math.max(0, Math.floor(Math.log2((Math.cos((latitude * Math.PI) / 180) * 40075016.686) / 16700))));
 const loaded = (page, pattern) => page.evaluate((source) => performance.getEntriesByType("resource").filter((entry) => new RegExp(source).test(entry.name)).map((entry) => entry.name), pattern.source);
 const pixelAt = (page, alt, az) =>
@@ -40,18 +22,6 @@ const pixelAt = (page, alt, az) =>
     },
     [libraryPath, alt, az],
   );
-const edgeRow = (page) =>
-  page.evaluate(() => {
-    const canvas = document.querySelector("cosmos-sky").shadowRoot.querySelector("canvas");
-    const column = canvas.getContext("2d").getImageData(Math.round(canvas.width / 2), 0, 1, canvas.height).data;
-    for (let row = 1; row < canvas.height; row += 1) {
-      const [at, above] = [row * 4, (row - 1) * 4];
-      if (Math.abs(column[at] - column[above]) + Math.abs(column[at + 1] - column[above + 1]) + Math.abs(column[at + 2] - column[above + 2]) > 60) {
-        return row;
-      }
-    }
-    return canvas.height;
-  });
 const near = (actual, expected) => actual.every((value, index) => Math.abs(value - expected[index]) <= 12);
 const flatTiles = async (page) => {
   const flat = await solid(page, COLOURS.flat);
@@ -78,6 +48,11 @@ const outsidePanel = (page) =>
     return [...document.querySelector("cosmos-sky").shadowRoot.querySelectorAll("*")].filter((node) => !node.closest(".panel") && named(node)).map((node) => node.className);
   });
 const mapLine = (page) => sky(page).locator(".map-line");
+const flatRegion = async (page) => {
+  await openSky(page);
+  await flatTiles(page);
+  await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
+};
 
 test.describe("regional horizon", () => {
   test("the copy of horizon.js is served under cosmos.js with the same headers", async ({ request }) => {
@@ -185,9 +160,7 @@ test.describe("regional horizon", () => {
   for (const [name, viewport] of Object.entries(VIEWPORTS)) {
     test(`at ${name} size the map line stands in the lower right corner, in front of the page and clear of the panel, and links to OpenStreetMap`, async ({ page }, testInfo) => {
       await page.setViewportSize(viewport);
-      await openSky(page);
-      await flatTiles(page);
-      await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
+      await flatRegion(page);
       await expect(mapLine(page), "no line before a map is on").toHaveCount(0);
       await page.evaluate(() => {
         document.body.insertAdjacentHTML("beforeend", '<div id="page-content" style="position: fixed; inset: 0; z-index: 2147483647"></div>');
@@ -213,6 +186,72 @@ test.describe("regional horizon", () => {
       await mapLine(page).click({ trial: true });
     });
   }
+
+  test("the map line takes 16 px of its corner, behind a modal dialog and a popover of the page and in front of any other dialog", async ({ page }) => {
+    await flatRegion(page);
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML("beforeend", "<style>.over { position: fixed; inset: 0; inline-size: 100vw; block-size: 100vh; max-inline-size: none; max-block-size: none; margin: 0; padding: 0; border: 0; }</style><dialog id=plain class=over></dialog><dialog id=modal class=over></dialog><div id=bubble class=over popover></div>");
+      window.cosmos.settings = { map: "on" };
+    });
+    await expect(mapLine(page)).toBeVisible();
+    const { x, y, width, height } = await mapLine(page).boundingBox();
+    expect(height).toBeCloseTo(16);
+    const front = (act) => page.evaluate(([name, left, top]) => (document.getElementById(name[0])[name[1]](), document.elementFromPoint(left, top).localName), [act, x + width / 2, y + height / 2]);
+    expect(await front(["plain", "show"])).toBe("cosmos-sky");
+    expect(await front(["modal", "showModal"])).toBe("dialog");
+    await front(["modal", "close"]);
+    expect(await front(["bubble", "showPopover"])).toBe("div");
+  });
+
+  test("with the map on the explored view turns to the nadir, over at most 16 tiles a layer and with nothing kept on the device", async ({ page }) => {
+    await flatRegion(page);
+    const kept = () => page.evaluate(async () => [{ ...localStorage }, { ...sessionStorage }, await globalThis.caches?.keys(), (await indexedDB.databases()).length]);
+    const before = await kept();
+    const altitude = () => page.evaluate(() => document.querySelector("cosmos-sky").view.altitude);
+    const down = async () => {
+      await page.evaluate(() => window.cosmos.explore());
+      for (let step = 0; step < 24; step += 1) {
+        await page.keyboard.press("ArrowDown");
+      }
+      await settle(page);
+    };
+    await down();
+    expect(await altitude(), "over the bare ground the view stops early").toBeGreaterThan(-80);
+    await page.evaluate(() => (window.cosmos.leave(), (window.cosmos.settings = { skyline: "on", map: "on" })));
+    await expect(mapLine(page)).toBeVisible();
+    await down();
+    expect(await altitude()).toBe(-90);
+    for (const layer of ["elevation", "map"]) {
+      const count = async () => new Set(await loaded(page, new RegExp(`/regional-fixture/${layer}/`))).size;
+      await expect.poll(count).toBeGreaterThan(0);
+      expect(await count(), layer).toBeLessThanOrEqual(16);
+    }
+    expect(await kept()).toEqual(before);
+  });
+
+  test("tiles of another origin arrive once the connect-src of the page names it", async ({ page }) => {
+    const elsewhere = "https://tiles.example";
+    const calls = [];
+    const flat = await solid(page, COLOURS.flat);
+    await page.route(`${elsewhere}/**`, (route) => {
+      calls.push(route.request().url());
+      return route.fulfill({ status: 200, contentType: "image/png", headers: { "Access-Control-Allow-Origin": "*" }, body: flat });
+    });
+    const policy = SELF_ONLY_CSP["Content-Security-Policy"];
+    for (const [sources, there] of [["'self'", false], [`'self' ${elsewhere}`, true]]) {
+      calls.length = 0;
+      await probe(page, [FULL], "", { config: { tiles: elsewhere, latitude: 52.5, longitude: 13.4 }, headers: { "Content-Security-Policy": `${policy}; connect-src ${sources}` }, bare: true });
+      await expect(sky(page)).toHaveCount(1);
+      await page.evaluate(() => (window.cosmos.settings = { map: "on" }));
+      await page.evaluate(() => window.cosmos.open());
+      if (there) {
+        await pin(page, { time: MOMENTS.noon, azimuth: "0", altitude: "-90", fov: "120" });
+        await expect.poll(async () => near(await pixelAt(page, -90, 0), COLOURS.flat), "the map is drawn").toBe(true);
+      }
+      await expect(group(page, "Landscape").getByRole("status")).toHaveText(there ? /^$/ : /\S/);
+      expect(calls.length > 0, sources).toBe(there);
+    }
+  });
 
   test("on a right-to-left page with a small root font the map line keeps its order and stays clear of the full panel", async ({ page }) => {
     await page.setViewportSize({ width: 844, height: 390 });
@@ -241,9 +280,7 @@ test.describe("regional horizon", () => {
   });
 
   test("a map that another window switched on or off brings or takes its line with the next picture", async ({ page }) => {
-    await openSky(page);
-    await flatTiles(page);
-    await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
+    await flatRegion(page);
     const elsewhere = (map) =>
       page.evaluate(
         async ([path, value]) => {
@@ -261,9 +298,7 @@ test.describe("regional horizon", () => {
   });
 
   test("the map line shows while the map does: not with the map or the horizon off, in colors or off mode, or on a covered sky", async ({ page }) => {
-    await openSky(page);
-    await flatTiles(page);
-    await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
+    await flatRegion(page);
     const set = (values) => page.evaluate((next) => (window.cosmos.settings = next), values);
     await set({ map: "on" });
     await expect(mapLine(page)).toBeVisible();
@@ -318,9 +353,7 @@ test.describe("credits section", () => {
   });
 
   test("switching the skyline or the map on by button opens it with their credits, switching off leaves it as it is", async ({ page }) => {
-    await openSky(page);
-    await flatTiles(page);
-    await pin(page, { ...BERLIN, time: MOMENTS.noon, tiles: TILES });
+    await flatRegion(page);
     await page.evaluate(() => window.cosmos.open());
     const skyline = sky(page).locator('button[aria-label^="Draw the real hills"]');
     const terrain = credits(page).locator('li[data-credit="terrain"]');
@@ -384,8 +417,7 @@ test.describe("credits section", () => {
       return broken ? route.fulfill({ status: 404 }) : route.continue();
     });
     await openCredits(page);
-    await expect(credits(page)).toContainText("The credits could not be loaded.");
-    await expect(credits(page).getByRole("status"), "the failure is announced").toHaveText(/\S/);
+    await expect(credits(page).getByRole("status"), "the failure and the next step are announced").toHaveText(/could not be loaded.+open it again/);
     await expect(entries(page)).toHaveCount(0);
     broken = false;
     await summary(page).click();
@@ -405,10 +437,9 @@ test.describe("credits section", () => {
     const [skyline, map] = ["Draw the real hills", "Lay the map"].map((label) => sky(page).locator(`button[aria-label^="${label}"]`));
     await expect(said).toBeEmpty();
     await skyline.click();
-    await expect(said).toHaveText(/\S/);
-    const one = await said.textContent();
+    await expect(said).toHaveText(/^The hills could not be loaded.+switch Hills off and on\.$/);
     await map.click();
-    await expect.poll(async () => (await said.textContent()).length, { message: "the second layer is named too" }).toBeGreaterThan(one.length);
+    await expect(said, "the second layer is named too").toHaveText(/switch Hills off and on.+map could not be loaded.+switch Map off and on/);
     await page.evaluate(() => (window.cosmos.settings = { mode: "colors" }));
     await expect(said, "without a drawn sky nothing is tried").toBeEmpty();
     await page.evaluate(() => (window.cosmos.explore(), window.cosmos.open()));
@@ -420,6 +451,37 @@ test.describe("credits section", () => {
     await skyline.click();
     await map.click();
     await expect(said).toBeEmpty();
+  });
+
+  const wholeSection = async (page) => {
+    await page.setViewportSize({ width: 1280, height: 2400 });
+    await openSky(page);
+    await flatTiles(page);
+    await pin(page, { ...BERLIN, tiles: TILES });
+    await page.evaluate(() => (window.cosmos.settings = { skyline: "on", map: "on" }));
+    await page.evaluate(() => window.cosmos.open());
+    await summary(page).press("Enter");
+    await expect(entries(page).locator("ul"), "a source that asks for notices shows them").not.toHaveCount(0);
+    expect(await sky(page).locator(".panel").evaluate((panel) => panel.scrollHeight - panel.clientHeight), "the whole panel is on the screen").toBe(0);
+  };
+
+  test("the text of the opened section holds 4.5:1 and the focus rings of its links 3:1 at noon, dusk and night", async ({ page }) => {
+    test.slow();
+    await wholeSection(page);
+    for (const [moment, time] of HOURS) {
+      await pin(page, { time });
+      const { texts, rings, weak } = await contrastsOf(page, "details.credits", credits(page).getByRole("link"));
+      expect(texts).toBeGreaterThan(20);
+      expect(rings).toBeGreaterThan(20);
+      expect(weak, moment).toEqual([]);
+    }
+  });
+
+  test("Tab walks every control of the panel, those of the opened section included, from top to bottom and from left to right", async ({ page }) => {
+    await wholeSection(page);
+    const { visited, seen } = await tabWalk(page, sky(page).locator(".panel :is(button, summary, a):visible"));
+    expect(seen.length).toBeGreaterThan(40);
+    expect(visited).toEqual(seen);
   });
 
   test("under a self-only CSP the open section reports no violation", async ({ page }) => {

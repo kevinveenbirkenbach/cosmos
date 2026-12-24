@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, FULL, sky, paintsOf, pin, settle, repaint, probe, childFrame, refused } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, FULL, sky, paintsOf, pin, settle, repaint, probe, childFrame, refused, recordTexts, freshTexts } = require("./_cosmos");
 
 const TILES = `${appBaseUrl}/slots-fixture`;
 const TILE = /\/slots-fixture\//;
@@ -11,6 +11,7 @@ const BLUE = [0, 0, 255];
 const STARS = [900, 60];
 const GROUND = [900, 760];
 const LEFT_GROUND = [200, 760];
+const STRIP = { x: 0, y: 600, width: 1280, height: 200 };
 // Exception: the globe in the header of the page still turns while the first pictures are taken.
 const BELOW_HEADER = { x: 0, y: 120, width: 1280, height: 680 };
 
@@ -179,6 +180,57 @@ test.describe("layers of the page in the sky", () => {
     const frame = await childFrame(page);
     await put(frame, "near", "background: rgb(0 0 255)");
     expect(await shown(frame, "near"), "in a frame").toBe(false);
+  });
+
+  test("a picture is cut to fit unless the page fits it otherwise, transform moves it, and nothing blends out of its slot", async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => {
+      const picture = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><path fill="#00f" d="M0 0h100v100H0z"/><path fill="red" d="M0 0h100v10H0z"/></svg>');
+      document.head.insertAdjacentHTML("beforeend", "<style>.whole { object-fit: contain; } .aside { transform: translateX(50%); } .mixed { mix-blend-mode: multiply; z-index: 9; }</style>");
+      document.querySelector("cosmos-sky").insertAdjacentHTML("beforeend", `<img id="picture" slot="near" alt="" src="data:image/svg+xml,${picture}">`);
+      return document.getElementById("picture").decode();
+    });
+    const styled = async (name) => {
+      await page.evaluate((value) => (document.getElementById("picture").className = value), name);
+      await settle(page);
+      return [await pixel(page, LEFT_GROUND), await pixel(page, GROUND)];
+    };
+    expect(await styled(""), "it fills the window").toEqual([BLUE, BLUE]);
+    expect(await pixel(page, STARS), "its red top is cut, not squeezed in").toEqual(BLUE);
+    const [beside, inside] = await styled("whole");
+    expect(inside, "whole in the middle").toEqual(BLUE);
+    expect(beside, "with the ground beside it").not.toEqual(BLUE);
+    expect(await styled("aside"), "half a window to the right").toEqual([beside, BLUE]);
+    expect(await styled("mixed"), "blended with nothing behind the slot").toEqual([BLUE, BLUE]);
+    await put(page, "ground", "background: rgb(255 0 0); z-index: 99");
+    expect(await styled(""), "no z-index leaves its slot").toEqual([BLUE, BLUE]);
+  });
+
+  test("a ground hidden by the page leaves none, and one without its slot attribute gives the own ground back", async ({ page }) => {
+    await open(page);
+    const own = await pixel(page, GROUND);
+    await put(page, "ground", "background: rgb(0 128 0)");
+    await page.evaluate(() => (document.getElementById("guest-ground").style.display = "none"));
+    await settle(page);
+    const empty = await pixel(page, GROUND);
+    expect([own, GREEN]).not.toContainEqual(empty);
+    await page.evaluate(() => {
+      document.getElementById("guest-ground").style.display = "";
+      document.getElementById("guest-ground").removeAttribute("slot");
+    });
+    await expect.poll(() => pixel(page, GROUND)).toEqual(own);
+  });
+
+  test("a ground of the page also covers the compass letters and star names behind it", async ({ page }) => {
+    await recordTexts(page);
+    await open(page, { time: MOMENTS.night, labels: "always", azimuth: "180" });
+    const low = (await freshTexts(page)).filter(({ y }) => y > STRIP.y);
+    const letters = low.filter(({ text }) => /^[NESW]{1,2}$/.test(text));
+    expect(letters.length, "compass letters stand there").toBeGreaterThan(0);
+    expect(low.length - letters.length, "star names stand there").toBeGreaterThan(0);
+    await put(page, "ground", "background: rgb(0 128 0)");
+    const painted = await shot(page, STRIP);
+    expect(painted.filter((value, index) => index % 4 < 3 && value !== GREEN[index % 4]).length).toBe(0);
   });
 
   test("the second canvas goes with the child in the air, also while the sky is not drawn", async ({ page }) => {

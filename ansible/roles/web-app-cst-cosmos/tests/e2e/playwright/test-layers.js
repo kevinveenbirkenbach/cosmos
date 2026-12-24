@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, panelOpen, textContrasts, glyphContrasts, ringContrasts, pin, settle, recordTexts, freshTexts, gotoOnion } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, panelOpen, contrastsOf, glyphContrasts, pin, settle, recordTexts, freshTexts, gotoOnion } = require("./_cosmos");
 
 const JUPITER_HIGH = "2026-12-22T03:00:00Z";
 const BODIES = ["sun", "moon", "stars", "mercury", "venus", "mars", "jupiter", "saturn"];
@@ -164,11 +164,11 @@ test.describe("sky layers", () => {
     await pinned(page, MOMENTS.noon);
     const check = async (moment) => {
       await page.evaluate(() => window.cosmos.open());
-      const texts = await textContrasts(page, ".panel");
-      expect(texts.length).toBeGreaterThan(15);
-      expect(texts.filter(({ ratio }) => ratio < 4.5), `text, ${moment}`).toEqual([]);
+      const { texts, rings, weak } = await contrastsOf(page, ".panel", sky(page).locator(".panel :is(button, summary):visible"));
+      expect(texts).toBeGreaterThan(15);
+      expect(rings).toBeGreaterThan(40);
+      expect(weak, `text and rings, ${moment}`).toEqual([]);
       expect((await glyphContrasts(page, ".panel button")).filter(({ ratio }) => ratio < 3), `signs, ${moment}`).toEqual([]);
-      expect((await ringContrasts(page, sky(page).locator(".panel :is(button, summary):visible"))).filter(({ ratio }) => ratio < 3), `rings, ${moment}`).toEqual([]);
     };
     for (const [moment, time] of HOURS) {
       await pin(page, { time });
@@ -185,7 +185,7 @@ test.describe("sky layers", () => {
     const said = group(page, "Sky").getByRole("status");
     await expect(said).toBeEmpty();
     await toggle(page, "constellations").click();
-    await expect(said).toHaveText(/\S/);
+    await expect(said).toHaveText(/constellations could not be loaded.+Reload the page/);
     await toggle(page, "constellations").click();
     await expect(said, "the message goes with its layer").toBeEmpty();
   });
@@ -256,6 +256,23 @@ test.describe("sky layers", () => {
     await expect(toggle(page, "planetPaths")).toHaveAttribute("aria-pressed", "mixed");
     await toggle(page, "planetPaths").click();
     await expect(toggle(page, "planetPaths")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("a planet with its path on is drawn with the planets off, and the planets carry their symbol while labels are always", async ({ page }) => {
+    await recordTexts(page);
+    await pinned(page, JUPITER_HIGH);
+    await pin(page, { azimuth: "180", altitude: "45" });
+    const texts = async () => (await freshTexts(page)).map(({ text }) => text.replace(/\ufe0e/g, ""));
+    const symbols = async () => (await texts()).filter((text) => /^[☿♀♂♃♄]$/.test(text));
+    await settingsTo(page, { planets: "off", paths: ["jupiter"] });
+    await settle(page);
+    expect(await page.evaluate(() => document.querySelector("cosmos-sky").bodies.map(({ planet }) => planet))).toEqual(["jupiter"]);
+    expect(await symbols()).toEqual([]);
+    await settingsTo(page, { planets: "on", labels: "always" });
+    await expect.poll(texts, "the star names are there and take their places first").toContain("Regulus");
+    expect(await symbols()).toContain("♂");
+    await settingsTo(page, { labels: "never" });
+    expect(await symbols()).toEqual([]);
   });
 
   test("paths, planets and stars by day each change the sky and leave screenshots for review", async ({ page }, testInfo) => {
