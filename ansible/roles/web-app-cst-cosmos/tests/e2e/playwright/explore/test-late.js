@@ -1,6 +1,14 @@
 const { test, expect } = require("@playwright/test");
 const { PANEL, notice, loading, full, held, opener, openingSettings, missing, sky, panelOpen, openSky, repaint } = require("../_cosmos");
 
+const typingMeanwhile = async (page) => {
+  const gate = await openingSettings(page);
+  await page.evaluate(() => document.getElementById("opener").insertAdjacentHTML("afterend", '<input id="field">'));
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("Dear");
+  return gate;
+};
+
 test("a menu of the page that starts the first explore mode is open afterwards and has the focus again", async ({ page }) => {
   await openSky(page);
   await page.evaluate(() => {
@@ -16,10 +24,7 @@ test("a menu of the page that starts the first explore mode is open afterwards a
 });
 
 test("a panel that arrives late leaves the focus in the field the visitor went on to", async ({ page }) => {
-  const gate = await openingSettings(page);
-  await page.evaluate(() => document.getElementById("opener").insertAdjacentHTML("afterend", '<input id="field">'));
-  await page.keyboard.press("Tab");
-  await page.keyboard.type("Dear");
+  const gate = await typingMeanwhile(page);
   gate.open();
   await expect(loading(page)).toHaveCount(0);
   await page.keyboard.type(" Sir");
@@ -41,10 +46,7 @@ test("a panel that arrives late leaves the focus in the field the visitor was in
 });
 
 test("settings opened again after a visitor closed the first try and typed come on the second", async ({ page }) => {
-  const gate = await openingSettings(page);
-  await page.evaluate(() => document.getElementById("opener").insertAdjacentHTML("afterend", '<input id="field">'));
-  await page.keyboard.press("Tab");
-  await page.keyboard.type("Dear");
+  const gate = await typingMeanwhile(page);
   await page.evaluate(() => (window.cosmos.close(), void window.cosmos.open()));
   gate.open();
   await expect(full(page)).toBeFocused();
