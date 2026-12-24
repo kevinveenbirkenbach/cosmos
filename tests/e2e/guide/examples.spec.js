@@ -188,7 +188,7 @@ test.describe("the content policies of docs/embedding.md", () => {
       const url = new URL(route.request().url());
       const { cookie, referer } = await route.request().allHeaders();
       asked.push({ host: url.hostname, cookie, referer });
-      if (url.hostname.endsWith("wikimedia.org")) {
+      if (url.hostname.endsWith(".wikimedia.org")) {
         return route.fulfill({ contentType: "image/svg+xml", headers: { "access-control-allow-origin": "*" }, body: PICTURE });
       }
       const item = url.searchParams.get("ids");
