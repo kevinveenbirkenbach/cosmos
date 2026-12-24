@@ -37,7 +37,8 @@ anonymous request with 403.
    writing the same line format, `<result> <file> > <test name>` with the
    result `pass`, `fail` or `skip`. The default console reporters stay, so
    the job logs keep their output. Amended by 015, decision 8: an end-to-end
-   line reads `<result> [<browser>] <file> > <test name>`.
+   line reads `<result> [<browser>] <file> > <test name>`. Amended by 012,
+   decision 10: the `test` job adds the Python tests of `tools/core/`.
 4. **Untrusted artifact**: `test-list.yml` never checks out or runs code of
    the tested commit; it runs its own script from `main`, treats the
    artifact as text, drops control characters other than the line feed,
@@ -107,12 +108,13 @@ flowchart TD
   head commit, `curl -s
   https://api.github.com/repos/kevinveenbirkenbach/cosmos/commits/<head>/check-runs`
   without a token lists a check run `test-list` with conclusion `neutral`.
-- [x] Its `output.text` holds one line for every test of the `test` and
-  `e2e` jobs of that run, unit tests first (amended by 015, decision 8: the
-  lines of each browser stand in a check run of their own): the line count equals the
-  test counts `node --test` and `npx playwright test --list` report in a
-  local checkout of `refs/pull/<n>/merge`, the commit that run tested, and
-  the title counts the same lines.
+- [ ] Its `output.text` holds one line for every test of the `test` and `e2e`
+  jobs of that run, unit tests first (amended by 015, decision 8: the lines of
+  each browser stand in a check run of their own, and by 012, decision 10: the
+  Python tests of `tools/core/` follow): the line count equals the test counts
+  `node --test`, `python3 -m tools.core.tests <list>` and `npx playwright test
+  --list` report in a local checkout of `refs/pull/<n>/merge`, the commit that
+  run tested, and the title counts the same lines.
 - [x] A list longer than 65535 characters is clipped and ends with a line
   naming the number of dropped lines.
 - [ ] A cancelled CI run leaves no `test-list` check run and no failed
