@@ -1,5 +1,5 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {centuries, horizontal, lowered, moon, precess, sidereal, star, sun} from "./astro.js";
+import {centuries, horizontal, lowered, moon, precess, sidereal, starsAt, sun} from "./astro.js";
 import {DATA} from "../upstream/data.js";
 import {DAY_MS, MINUTE, sin} from "./math.js";
 import {PLANETS, planet, planetNamed} from "./planets.js";
@@ -94,12 +94,16 @@ export function longPath(name, ms, where) {
   return {name, kind: "long", points, marks: []};
 }
 
-export function starCircle(index, ms, where) {
-  const entry = DATA.stars[index];
-  const points = Array.from({length: CIRCLE + 1}, (_, step) => {
+function circleMoments(ms, where) {
+  return Array.from({length: CIRCLE + 1}, (_, step) => {
     const at = ms + (step / CIRCLE - 0.5) * SIDEREAL_DAY;
-    return {ms: at, ra: entry[0], dec: entry[1], ...star(entry, at, where.latitude, where.longitude)};
+    return {at, locate: starsAt(at, where.latitude, where.longitude)};
   });
+}
+
+export function starCircle(index, moments) {
+  const entry = DATA.stars[index];
+  const points = moments.map(({at, locate}) => ({ms: at, ra: entry[0], dec: entry[1], ...locate(entry)}));
   return {name: "stars", kind: "day", index, points, marks: []};
 }
 
@@ -110,7 +114,8 @@ export function pathStars(picked) {
 export function skyPaths({paths, span, picked}, ms, where, full) {
   return paths.flatMap((name) => {
     if (name === "stars") {
-      return pathStars(picked).map((index) => starCircle(index, ms, where));
+      const moments = circleMoments(ms, where);
+      return pathStars(picked).map((index) => starCircle(index, moments));
     }
     return [span === "long" ? longPath(name, ms, where) : dayPath(name, ms, where, full)];
   });

@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
-const { gotoOnion } = require("./personas");
-const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, pin, openStarCard, contrastsOf } = require("./_cosmos");
+const { gotoOnion } = require("../personas");
+const { resolveTimeout } = require("../timeouts");
+const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, pin, openStarCard, contrastsOf } = require("../_cosmos");
 
 const PICTURE_HOSTS = ["upload.wikimedia.org", "thumb.wikimedia.org"];
 const THUMBNAIL = "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Canis_Major_constellation_map.svg/330px-Canis_Major_constellation_map.svg.png";

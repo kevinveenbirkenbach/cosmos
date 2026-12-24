@@ -116,6 +116,7 @@ test.describe("the page of somebody who has read only the guide", () => {
     await expect.poll(() => dialogOpen(page)).toBe(false);
     await press(page, { key: "ؤ", code: "KeyC" });
     expect(await panelOpen(page)).toBe(true);
+    await expect(sky(page).getByRole("button", { name: "Show the full sky" })).toBeFocused();
     await settle(page);
     const { left, right, close, name } = await sky(page).locator(".panel").evaluate((panel) => {
       const box = (node) => node.getBoundingClientRect();

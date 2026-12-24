@@ -13,7 +13,13 @@ export const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
 export const asin = (value) => Math.asin(clamp(value, -1, 1)) / RAD;
 export const acos = (value) => Math.acos(clamp(value, -1, 1)) / RAD;
 export const atan2 = (y, x) => Math.atan2(y, x) / RAD;
-export const wrap = (deg) => ((deg % 360) + 360) % 360;
+export const wrap = (deg) => {
+  if (!(deg > -360 && deg < 360)) {
+    return ((deg % 360) + 360) % 360;
+  }
+  const up = deg + 360;
+  return up < 360 ? up : up < 720 ? up - 360 : 0;
+};
 export const signed = (deg) => wrap(deg + 180) - 180;
 export const finite = (value) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
 export const keysLabel = (hotkey) => String(hotkey).split("+").map((part) => part.trim()).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join("+");

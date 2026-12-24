@@ -1,5 +1,5 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {css, mix, moon, star, starlight, sun} from "./astro/astro.js";
+import {css, mix, moon, starlight, starsAbove, starsAt, sun} from "./astro/astro.js";
 import {DATA} from "./upstream/data.js";
 import {DAY, dayDot, dayInk, glow, nameInk, paintFigures, paintPaths, paintPlanets, skyBehind} from "./layers.js";
 import {RAD, asin, atan2, clamp, cos, finite, sin, wrap} from "./astro/math.js";
@@ -13,6 +13,7 @@ export const FOV = {min: 20, max: 180};
 export const VIEW_ATTRIBUTES = ["azimuth", "altitude", "fov"];
 export const GROUND = {size: 512, scale: 2};
 export const REGION_RETRY_MS = 60000;
+const RIM = 0.5;
 export const FLAT = Object.freeze({profile: null, map: null});
 
 export const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -50,18 +51,69 @@ export function zoomView(view, factor) {
   return {...view, fov: clamp(view.fov * factor, FOV.min, FOV.max)};
 }
 
+export function inPanel(event) {
+  const over = event.composedPath()[0]?.closest?.(".panel");
+  return Boolean(over) && over.scrollHeight > over.clientHeight;
+}
+
+export class Waiting {
+  view;
+  hooks;
+
+  constructor(start, hooks) {
+    this.hooks = hooks;
+    this.view = dragView({...EXPLORE, azimuth: start.azimuth, altitude: Math.max(start.altitude, 10)}, 0, 0, 1, hooks.horizon());
+    document.addEventListener("keydown", this.#key);
+    document.addEventListener("click", hooks.wait);
+    document.addEventListener("wheel", this.#wheel, {passive: false});
+  }
+
+  stop() {
+    document.removeEventListener("keydown", this.#key);
+    document.removeEventListener("click", this.hooks.wait);
+    document.removeEventListener("wheel", this.#wheel);
+  }
+
+  grow(sky, Explorer) {
+    try {
+      const explorer = new Explorer(sky, this.view, this.hooks);
+      this.stop();
+      return explorer;
+    } catch (error) {
+      console.warn("cosmos: the controls for exploring do not fit this page", error);
+      return null;
+    }
+  }
+
+  clamp(horizon) {
+    this.view = dragView(this.view, 0, 0, 1, horizon);
+  }
+
+  #wheel = (event) => inPanel(event) || event.preventDefault();
+
+  #key = (event) => {
+    if (event.key?.startsWith("Arrow")) {
+      event.preventDefault();
+    } else if (event.key === "Escape" && !this.hooks.busy()) {
+      event.preventDefault();
+      this.hooks.leave();
+    }
+  };
+}
+
 export function lens(view, width, height) {
   const ky = view.square ? height / view.fov : ((REACH * view.anchor * height) / 90) * (180 / view.fov);
   return {matrix: rotation(-view.azimuth, -view.altitude), kx: view.square ? ky : width / view.fov, ky, cx: width / 2, cy: view.anchor * height, width, height, view};
 }
 
 export function place(sight, alt, az) {
+  const m = sight.matrix;
   const flat = cos(alt);
-  const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = sight.matrix;
-  const point = {x: sin(az) * flat, y: -sin(alt), z: cos(az) * flat};
-  const turned = {x: m0 * point.x + m1 * point.y + m2 * point.z, y: m3 * point.x + m4 * point.y + m5 * point.z, z: m6 * point.x + m7 * point.y + m8 * point.z};
-  const lon = atan2(turned.x, turned.z);
-  const lat = asin(-turned.y);
+  const x = sin(az) * flat;
+  const y = -sin(alt);
+  const z = cos(az) * flat;
+  const lon = atan2(m[0] * x + m[1] * y + m[2] * z, m[6] * x + m[7] * y + m[8] * z);
+  const lat = asin(-(m[3] * x + m[4] * y + m[5] * z));
   return {x: sight.cx + sight.kx * lon, y: sight.cy - sight.ky * lat, lon, lat};
 }
 
@@ -82,17 +134,22 @@ export function ridge(profile, azimuth) {
 }
 
 export function behind(profile, alt, az) {
-  return alt <= ridge(profile, az) + 0.5;
+  return alt <= ridge(profile, az) + RIM;
+}
+
+function lowest(profile) {
+  return (profile ? Math.min(...profile) : 0) + RIM;
 }
 
 export function unplace(sight, x, y) {
   const lon = (x - sight.cx) / sight.kx;
   const lat = (sight.cy - y) / sight.ky;
   const flat = cos(lat);
-  const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = sight.matrix;
-  const turned = {x: sin(lon) * flat, y: -sin(lat), z: cos(lon) * flat};
-  const point = {x: m0 * turned.x + m3 * turned.y + m6 * turned.z, y: m1 * turned.x + m4 * turned.y + m7 * turned.z, z: m2 * turned.x + m5 * turned.y + m8 * turned.z};
-  return {alt: asin(-point.y), az: wrap(atan2(point.x, point.z))};
+  return turnedBack(sight.matrix, sin(lon) * flat, -sin(lat), cos(lon) * flat);
+}
+
+function turnedBack(m, x, y, z) {
+  return {alt: asin(-(m[1] * x + m[4] * y + m[7] * z)), az: wrap(atan2(m[0] * x + m[3] * y + m[6] * z, m[2] * x + m[5] * y + m[8] * z))};
 }
 
 export function groundAt(profile, alt, az, size) {
@@ -197,7 +254,7 @@ export function sceneOf({view, bare, width, height, land}) {
     at: (alt, az) => place(sight, alt, az),
     inside: (spot, margin) => spot.x >= -margin && spot.x <= width + margin && spot.y >= -margin && spot.y <= height + margin,
     reach: view.square ? (width / sight.kx) / 2 + 10 : view.fov / 2 + 10,
-    clearance: (alt, az) => (bare ? alt : alt - ridge(profile, az) - 0.5),
+    clearance: (alt, az) => (bare ? alt : alt - ridge(profile, az) - RIM),
   };
 }
 
@@ -223,6 +280,35 @@ export function backdrop({sight, profile, bare, air}, low, look, map) {
     const from = (Math.min(map.height - 1, Math.floor(tile.v)) * map.width + Math.min(map.width - 1, Math.floor(tile.u))) * 4;
     return mix(ground, map.data.subarray(from, from + 3), map.data[from + 3] / 255);
   };
+}
+
+function paintStars(paint, scene, {ms, where, shine, day}) {
+  const {profile, bare, dim, at, inside, reach} = scene;
+  const locate = starsAt(ms, where.latitude, where.longitude);
+  const above = starsAbove(bare ? -90 : lowest(profile), ms, where);
+  const points = [];
+  paint.fillStyle = "#ffffff";
+  for (const [index, entry] of DATA.stars.entries()) {
+    const spot = above(entry) && locate(entry);
+    if (!spot || (!bare && behind(profile, spot.alt, spot.az))) {
+      continue;
+    }
+    const point = at(spot.alt, spot.az);
+    if (Math.abs(point.lon) <= reach && inside(point, 4)) {
+      const {alpha, radius} = glow(spot.mag);
+      if (day) {
+        dayDot(paint, point, radius, "#ffffff", alpha * Math.max(shine, DAY.fill) * dim(spot.alt), dayInk(scene.sky(point)));
+      } else {
+        paint.globalAlpha = shine * alpha * dim(spot.alt);
+        paint.beginPath();
+        paint.arc(point.x, point.y, radius, 0, Math.PI * 2);
+        paint.fill();
+      }
+      points.push({index, x: point.x, y: point.y, mag: spot.mag});
+    }
+  }
+  paint.globalAlpha = 1;
+  return points;
 }
 
 export function paintSky(paint, {ms, where, look, view, turned, bare, guest, width, height, land, layers, front}) {
@@ -257,30 +343,7 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, guest, wid
     paintPaths(paint, scene, layers.paths, ms);
   }
   const figures = layers && layers.figures && (shine > 0 || day) ? paintFigures(paint, scene, layers.figures, {ms, where, shine, day}) : [];
-  const points = [];
-  if (shine > 0 || day) {
-    paint.fillStyle = "#ffffff";
-    for (const [index, entry] of DATA.stars.entries()) {
-      const spot = star(entry, ms, where.latitude, where.longitude);
-      if (!bare && behind(profile, spot.alt, spot.az)) {
-        continue;
-      }
-      const point = at(spot.alt, spot.az);
-      if (Math.abs(point.lon) <= reach && inside(point, 4)) {
-        const {alpha, radius} = glow(spot.mag);
-        if (day) {
-          dayDot(paint, point, radius, "#ffffff", alpha * Math.max(shine, DAY.fill) * dim(spot.alt), dayInk(scene.sky(point)));
-        } else {
-          paint.globalAlpha = shine * alpha * dim(spot.alt);
-          paint.beginPath();
-          paint.arc(point.x, point.y, radius, 0, Math.PI * 2);
-          paint.fill();
-        }
-        points.push({index, x: point.x, y: point.y, mag: spot.mag});
-      }
-    }
-    paint.globalAlpha = 1;
-  }
+  const points = shine > 0 || day ? paintStars(paint, scene, {ms, where, shine, day}) : [];
   const planets = layers && layers.planets.length ? paintPlanets(paint, scene, layers.planets, {ms, where, shine, day}) : [];
   const sunAt = at(light.alt, light.az);
   paint.globalAlpha = dim(light.alt);
@@ -335,27 +398,40 @@ export function paintGround(paint, sight, low, look, land) {
   paint.closePath();
   paint.fill();
   if (map) {
-    paintMap(paint, sight, map, profile);
+    paintMap(paint, sight, land);
   }
 }
 
-export function paintMap(paint, sight, map, profile) {
+export function paintMap(paint, sight, land) {
   const [width, height] = [Math.ceil(sight.width / GROUND.scale), Math.ceil(sight.height / GROUND.scale)];
+  const key = [...sight.matrix, sight.kx, sight.ky, sight.cx, sight.cy, width, height].join("|");
+  const {map, profile, laid} = land;
+  if (laid?.key !== key || laid.map !== map || laid.profile !== profile) {
+    land.laid = {key, map, profile, image: layMap(sight, land, new ImageData(width, height))};
+  }
   const layer = scratch(width, height);
-  const image = new ImageData(width, height);
+  layer.getContext("2d").putImageData(land.laid.image, 0, 0);
+  paint.drawImage(layer, 0, 0, width, height, 0, 0, width * GROUND.scale, height * GROUND.scale);
+}
+
+function layMap(sight, {map, profile}, image) {
+  const {width, height} = image;
+  const [drawn, source] = [new Uint32Array(image.data.buffer), new Uint32Array(map.data.buffer)];
+  const across = Float64Array.from({length: width}, (_, column) => ((column + 0.5) * GROUND.scale - sight.cx) / sight.kx);
+  const [sines, cosines] = [across.map(sin), across.map(cos)];
   const highest = Math.min(...Array.from({length: 360}, (_, az) => place(sight, ridge(profile, az), az).y));
   for (let row = Math.max(0, Math.floor(highest / GROUND.scale) - 2); row < height; row += 1) {
+    const lat = (sight.cy - (row + 0.5) * GROUND.scale) / sight.ky;
+    const [flat, down] = [cos(lat), -sin(lat)];
     for (let column = 0; column < width; column += 1) {
-      const {alt, az} = unplace(sight, (column + 0.5) * GROUND.scale, (row + 0.5) * GROUND.scale);
+      const {alt, az} = turnedBack(sight.matrix, sines[column] * flat, down, cosines[column] * flat);
       const spot = groundAt(profile, alt, az, map.width);
       if (spot) {
-        const from = (Math.min(map.height - 1, Math.floor(spot.v)) * map.width + Math.min(map.width - 1, Math.floor(spot.u))) * 4;
-        image.data.set(map.data.subarray(from, from + 4), (row * width + column) * 4);
+        drawn[row * width + column] = source[Math.min(map.height - 1, Math.floor(spot.v)) * map.width + Math.min(map.width - 1, Math.floor(spot.u))];
       }
     }
   }
-  layer.getContext("2d").putImageData(image, 0, 0);
-  paint.drawImage(layer, 0, 0, width, height, 0, 0, width * GROUND.scale, height * GROUND.scale);
+  return image;
 }
 
 let layerCanvas = null;

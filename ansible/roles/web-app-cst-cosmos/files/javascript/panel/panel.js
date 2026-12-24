@@ -2,7 +2,7 @@
 import {element, focused, icon, keyed} from "../dom.js";
 import {PLANET_NAMES} from "../astro/planets.js";
 import {CreditList} from "./credits.js";
-import {typing} from "../prefs.js";
+import {TOLD, typing} from "../prefs.js";
 
 const TAPS = 5;
 const TAP_SPAN_MS = 3000;
@@ -19,6 +19,7 @@ export const SAID = {
   skyline: "The hills could not be loaded. Cosmos tries again in a minute; to try at once, switch Hills off and on.",
   map: "The map could not be loaded. Cosmos tries again in a minute; to try at once, switch Map off and on.",
   figures: "The constellations could not be loaded. Reload the page to try again.",
+  explore: TOLD.explore.failed,
 };
 
 export function taps(times, now) {
@@ -180,6 +181,11 @@ export class Panel {
       this.#opener = focused();
       this.node.showPopover();
     }
+  }
+
+  handBack(node) {
+    this.#opener = node;
+    return focused();
   }
 
   hide() {

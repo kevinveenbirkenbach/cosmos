@@ -1,6 +1,7 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {finite} from "./astro/math.js";
 import {PLANET_NAMES} from "./astro/planets.js";
+import {element, focused, icon} from "./dom.js";
 
 export const HOTKEY = "alt+shift+c";
 export const EXPLORE_HOTKEY = "alt+shift+x";
@@ -15,6 +16,12 @@ export const PREFS = {mode: MODES, orientation: SWITCHES, horizon: SWITCHES, lab
 export const SETS = {paths: PATHS};
 export const LAYERS = Object.freeze({planets: "off", paths: Object.freeze([]), span: "day", daystars: "off", constellations: "off"});
 export const LANDSCAPE = ["skyline", "map"];
+const PATIENCE_MS = 300;
+const PAUSE_MS = 60000;
+export const TOLD = {
+  settings: {loading: "The Cosmos settings are loading.", failed: "The Cosmos settings could not be loaded. Open them again, or reload the page.", source: {text: "All sources and licence texts", href: "https://github.com/kevinveenbirkenbach/cosmos/blob/main/NOTICE.md"}},
+  explore: {loading: "The controls for exploring the sky are loading.", failed: "The controls for exploring the sky could not be loaded. Try again, or reload the page."},
+};
 
 export function setOf(value, allowed) {
   const parts = Array.isArray(value) ? value : typeof value === "string" ? value.split(".") : null;
@@ -57,6 +64,14 @@ export function layerPressed({planets, daystars, paths, span, constellations}) {
   };
 }
 
+export function pressedKeys(settings) {
+  return {
+    ...Object.fromEntries([...MODES.map((name) => [name, name === settings.mode]), ...LABELS.map((name) => [name, name === settings.labels])]),
+    ...Object.fromEntries(["horizon", "wiki", "orientation", ...LANDSCAPE].map((name) => [name, settings[name] === "on"])),
+    ...layerPressed(settings),
+  };
+}
+
 export function skyAttributes(config) {
   const attributes = {};
   if (config.cookieDomain) {
@@ -93,9 +108,38 @@ export function typing(target) {
   return Boolean(target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)));
 }
 
+let held = null;
+let parsed = null;
+let unsaved = "";
+
+export function cookieNow() {
+  try {
+    return held === null ? document.cookie : held;
+  } catch {
+    return unsaved;
+  }
+}
+
+export function holdCookie(run) {
+  const outer = held;
+  held = cookieNow();
+  try {
+    return run();
+  } finally {
+    held = outer;
+  }
+}
+
 export function readPrefs(cookie) {
-  const raw = String(cookie || "").split(/;\s*/).find((part) => part.startsWith(`${COOKIE}=`));
-  const params = new URLSearchParams(raw ? raw.slice(COOKIE.length + 1) : "");
+  const own = String(cookie || "").split(/;\s*/).find((part) => part.startsWith(`${COOKIE}=`)) || "";
+  if (parsed?.own !== own) {
+    parsed = {own, prefs: parsePrefs(own)};
+  }
+  return Object.fromEntries(Object.entries(parsed.prefs).map(([name, value]) => [name, Array.isArray(value) ? [...value] : value]));
+}
+
+function parsePrefs(own) {
+  const params = new URLSearchParams(own.slice(COOKIE.length + 1));
   const prefs = {};
   for (const [name, allowed] of Object.entries(PREFS)) {
     if (allowed.includes(params.get(name))) {
@@ -127,16 +171,6 @@ export function prefsCookie(prefs, domain, secure) {
   return [`${COOKIE}=${params}`, "Path=/", "Max-Age=31536000", "SameSite=Lax", ...(domain ? [`Domain=${domain}`] : []), ...(secure ? ["Secure"] : [])].join("; ");
 }
 
-let unsaved = "";
-
-export function keptPrefs() {
-  try {
-    return document.cookie;
-  } catch {
-    return unsaved;
-  }
-}
-
 export function keepPrefs(cookie) {
   try {
     document.cookie = cookie;
@@ -145,7 +179,7 @@ export function keepPrefs(cookie) {
   }
 }
 
-export function storedPlace() {
+function storedPlace() {
   try {
     const value = JSON.parse(localStorage.getItem(PLACE_KEY));
     return value && finite(value.latitude) && finite(value.longitude) && Math.abs(value.latitude) <= 90 && Math.abs(value.longitude) <= 180 ? value : null;
@@ -154,7 +188,7 @@ export function storedPlace() {
   }
 }
 
-export function placeForgotten() {
+function placeForgotten() {
   try {
     return localStorage.getItem(PLACE_KEY) === "null";
   } catch {
@@ -162,10 +196,205 @@ export function placeForgotten() {
   }
 }
 
-export function keepPlace(value) {
+function keepPlace(value) {
   try {
     localStorage.setItem(PLACE_KEY, JSON.stringify(value));
   } catch {
     return;
+  }
+}
+
+export class Gps {
+  place = null;
+  #found;
+  #replaced;
+  #turn = 0;
+
+  constructor(found, replaced) {
+    this.#found = found;
+    this.#replaced = replaced;
+  }
+
+  follow(on) {
+    window[on ? "addEventListener" : "removeEventListener"]("storage", this.#onStorage);
+    if (on) {
+      this.place = storedPlace();
+    }
+  }
+
+  forget() {
+    keepPlace(null);
+    this.#replace(null);
+  }
+
+  #onStorage = ({key}) => {
+    if (key === PLACE_KEY || key === null) {
+      this.#replace(storedPlace());
+    }
+  };
+
+  #replace(place) {
+    this.#turn += 1;
+    this.place = place;
+    this.#replaced();
+  }
+
+  async locateIfGranted() {
+    if (this.place || !navigator.permissions || !navigator.geolocation) {
+      return;
+    }
+    const state = await navigator.permissions.query({name: "geolocation"}).then((status) => status.state, () => "unknown");
+    if (state === "granted" && !placeForgotten()) {
+      this.locate(() => null);
+    }
+  }
+
+  locate(tell) {
+    const turn = this.#turn;
+    const unlessReplaced = (answer) => (value) => turn === this.#turn && answer(value);
+    tell(navigator.geolocation ? "asking" : "lost");
+    navigator.geolocation?.getCurrentPosition(unlessReplaced((position) => {
+      this.place = {latitude: Math.round(position.coords.latitude * 100) / 100, longitude: Math.round(position.coords.longitude * 100) / 100};
+      keepPlace(this.place);
+      this.#found(tell);
+    }), unlessReplaced((error) => tell(error.code !== 1 ? "lost" : isSecureContext ? "blocked" : "insecure")), {maximumAge: 3600000, timeout: 15000});
+  }
+}
+
+export class Later {
+  module = null;
+  #load;
+  #loading = null;
+  #name;
+  #failedAt = -Infinity;
+
+  constructor(name, load) {
+    this.#name = name;
+    this.#load = load;
+  }
+
+  get failed() {
+    return !this.module && Number.isFinite(this.#failedAt);
+  }
+
+  get rested() {
+    return Date.now() - this.#failedAt >= PAUSE_MS;
+  }
+
+  get() {
+    if (!this.#loading) {
+      this.#loading = this.#load().then((module) => (this.module = module), (error) => {
+        this.#loading = null;
+        this.#failedAt = Date.now();
+        console.warn(`cosmos: ${this.#name} could not be loaded`, error);
+        return null;
+      });
+    }
+    return this.#loading;
+  }
+}
+
+export function leaveButton(leave) {
+  const button = element("button", {type: "button", class: "leave", title: "Leave the sky (Esc)", "aria-label": "Leave the sky (Esc)"}, icon("close"));
+  button.addEventListener("click", leave);
+  return button;
+}
+
+export function focusAnew(node) {
+  if (focused() === node) {
+    node.blur();
+    node.focus({preventScroll: true});
+  }
+}
+
+export class Notice {
+  #root;
+  #node = null;
+  #line = null;
+  #hidden = null;
+  #text = "";
+
+  constructor(root) {
+    this.#root = root;
+  }
+
+  get text() {
+    return this.#node ? this.#text : "";
+  }
+
+  say(text) {
+    if (this.text === text) {
+      return;
+    }
+    if (!this.#node) {
+      this.#node = this.#build(text === TOLD.explore.loading ? "manual" : "auto");
+      this.#root.append(this.#node);
+      this.#node.showPopover?.();
+    } else if (text !== TOLD.explore.loading) {
+      this.#lighten();
+    }
+    this.#line.nextElementSibling?.remove();
+    this.#hidden?.cancel();
+    this.#text = text;
+    this.#line.textContent = text;
+  }
+
+  async until(later, {loading, failed, source}) {
+    const first = !this.#node;
+    this.say(loading);
+    if (first) {
+      const line = this.#line;
+      line.textContent = "";
+      this.#hidden = this.#node.animate({opacity: [0, 0]}, PATIENCE_MS);
+      this.#hidden.onfinish = () => (line.textContent = loading);
+    }
+    let typed = false;
+    const listen = (event) => (typed ||= !["checkbox", "radio"].includes(event.composedPath()[0].type));
+    document.addEventListener("input", listen, true);
+    const module = await later.get();
+    document.removeEventListener("input", listen, true);
+    if (this.text !== loading) {
+      return null;
+    }
+    if (module || !failed) {
+      this.hide();
+      return typed && typing(focused()) ? null : module;
+    }
+    this.say(failed);
+    if (source) {
+      this.#node.append(element("p", {}, element("a", {class: "alone", href: source.href, target: "_blank", rel: "noopener noreferrer"}, source.text)));
+    }
+    return null;
+  }
+
+  hide() {
+    const node = this.#node;
+    if (node) {
+      this.#node = null;
+      node.hidePopover?.();
+      node.remove();
+    }
+  }
+
+  #lighten() {
+    const node = this.#node;
+    if (node.popover === "manual") {
+      node.popover = "auto";
+      this.#node = node;
+      node.showPopover();
+    }
+  }
+
+  #build(popover) {
+    this.#line = element("p", {class: "said", role: "status"});
+    const node = element("div", {class: "panel card", popover}, element("header", {role: "presentation"}, element("strong", {}, "Cosmos")), this.#line);
+    Object.entries({"--x": "100vw", "--y": "100vh"}).forEach(([name, value]) => node.style.setProperty(name, value));
+    node.addEventListener("beforetoggle", (event) => {
+      if (event.newState === "closed" && this.#node === node) {
+        this.#node = null;
+      }
+    });
+    node.addEventListener("toggle", (event) => event.newState === "closed" && node.remove());
+    return node;
   }
 }

@@ -64,7 +64,7 @@ flowchart TD
 
 ### Measured
 
-- [ ] The pull request holds one table with the seven measurements of
+- [ ] The pull request holds one table with the six measurements of
   decision 1: median and spread before and after, runs and machine named.
 - [ ] Every kept change shows a gain of at least 5 percent that is larger
   than the spread of both series.
@@ -102,3 +102,24 @@ flowchart TD
 - Integration: n/a: the change stays inside one library without a service.
 - E2E: the criteria above run in the Playwright suite of the role; the
   measurements themselves run by hand and stay out of CI.
+- Measuring plan: one machine, Chromium, the processor slowed down four
+  times, at least five runs before and after, median and spread.
+  - Load at 390 by 844 with a round trip of 150 ms and 1.6 Mbit/s, over
+    HTTP/2 with gzip as core serves it: requests, bytes, script time, time to
+    the first painted sky.
+  - One repaint at rest at noon, dusk and night in three window sizes: plain,
+    with every layer, with skyline and map.
+  - Five seconds of dragging in the explore mode: time per frame, frames over
+    16.7 ms, script per frame.
+  - The globe: script and repaints at two sizes.
+  - One idle minute: processor time in a visible and in a hidden tab.
+  - Memory after opening and closing the panel and the explore mode twenty
+    times.
+- The first sky needs these sixteen modules, and `cosmos.js` names each of
+  them itself, so a slow line waits once after it: `astro/astro.js`,
+  `astro/math.js`, `astro/paths.js`, `astro/planets.js`, `cosmos.js`,
+  `dom.js`, `explore/phone.js`, `globe/element.js`, `globe/model.js`,
+  `globe/shared.js`, `layers.js`, `panel/credits.js`, `prefs.js`, `sky.js`,
+  `upstream/data.js` and `view.js`. The first use of the panel asks for
+  `panel/panel.js`; the first use of the explore mode, or star names set to
+  always, asks for that one, `explore/explore.js` and `explore/card.js`.

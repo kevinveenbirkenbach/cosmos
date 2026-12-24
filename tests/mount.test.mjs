@@ -16,7 +16,7 @@ test("under webcomponents-lite 0.7 the mounted sky keeps its class and refreshes
   assert.ok(sky instanceof library.CosmosSky);
   assert.equal(sky.getAttribute("mode"), "off");
   assert.equal(root.getAttribute("data-cosmos-mode"), "off");
-  sky.open();
+  await sky.open();
   const globe = find(sky.shadowRoot, "cosmos-globe");
   assert.ok(globe, "the settings panel has a globe");
   assert.ok(globe instanceof library.CosmosGlobe);
