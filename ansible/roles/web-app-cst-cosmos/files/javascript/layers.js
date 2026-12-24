@@ -6,7 +6,7 @@ import {COLORS, RISING, locator, longPath, passage, skyPaths} from "./astro/path
 import {PLANET_NAMES, planet, planetNamed} from "./astro/planets.js";
 
 export const LINE = {alpha: 0.4, width: 1, dash: [5, 4], below: [1, 3], dim: 0.4, mark: 1.4};
-export const DAY = {contrast: 3, fill: 0.55, outline: 1};
+export const DAY = {contrast: 3, fill: 0.55, outline: 1, soft: 5};
 export const SYMBOL = {font: "500 12px system-ui, sans-serif", gap: 6, height: 14};
 export const FIGURES = {line: [138, 160, 204], zodiac: [200, 152, 255], alpha: 0.55, ecliptic: 0.3, width: 1.2, label: 0.6, font: "italic 500 11px system-ui, sans-serif", height: 13};
 export const SPELLED = {Bootes: "Boötes"};
@@ -31,6 +31,13 @@ export function tintInk(sky, base) {
 
 export function dayInk(sky) {
   return tintInk(sky, sky);
+}
+
+export function nameInk(back, alpha) {
+  if (contrast(mix(back, WHITE, alpha), back) >= DAY.soft) {
+    return `rgb(255 255 255 / ${alpha})`;
+  }
+  return css(contrast(BLACK, back) >= contrast(WHITE, back) ? BLACK : WHITE);
 }
 
 function centroid(vertices) {
@@ -60,13 +67,16 @@ export function skyBehind(look, top, bottom, spot) {
 }
 
 export class Overlay {
+  failed = false;
   #cache = null;
   #figures = null;
   #loading = null;
   #loaded;
+  #told;
 
-  constructor(loaded) {
+  constructor(loaded, told = null) {
     this.#loaded = loaded;
+    this.#told = told;
   }
 
   layers({planets, daystars, paths, span, constellations}, picked, ms, where, bare) {
@@ -91,9 +101,13 @@ export class Overlay {
     if (!this.#loading) {
       this.#loading = import("./upstream/constellations.js").then((module) => {
         this.#figures = figureSet(module.CONSTELLATIONS);
+        this.failed = false;
         this.#loaded();
+        this.#told?.();
       }, (error) => {
         this.#loading = null;
+        this.failed = true;
+        this.#told?.();
         console.warn("cosmos: the constellation figures failed to load", error);
       });
     }

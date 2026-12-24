@@ -1,8 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {NAMES} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/names.js";
-import {contrast, mix, skyAt} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
-import {DAY, Overlay, dayInk} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
+import {WHITE, contrast, mix, skyAt} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
+import {DAY, Overlay, dayInk, nameInk} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
 import {layerPrefs} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
 import {BERLIN, NIGHT, NOON, OFF, draw, rgb, skyAround} from "../fixtures/canvas.mjs";
 
@@ -65,4 +65,20 @@ test("planets are drawn only when asked for, at night like stars", () => {
   assert.ok(drawn.length > 0);
   assert.ok(drawn.every(({planet}) => ["jupiter", "saturn"].includes(planet)));
   assert.deepEqual(draw(NOON, {...OFF, planets: ["venus"]}, true).drawn.planets, [], "by day a planet hides like a star");
+});
+
+test("a name in the sky holds 4.5:1 at every height of the sun, and stays a soft white at night", () => {
+  for (const alpha of [0.6, 0.8]) {
+    const soft = `rgb(255 255 255 / ${alpha})`;
+    for (let alt = -20; alt <= 60; alt += 0.25) {
+      const {top, bottom} = skyAt(alt);
+      for (const share of [0, 0.5, 1]) {
+        const back = mix(top, bottom, share);
+        const ink = nameInk(back, alpha);
+        const seen = ink === soft ? mix(back, WHITE, alpha) : rgb(ink);
+        assert.ok(contrast(seen, back) >= 4.5, `sun at ${alt}, share ${share}: ${contrast(seen, back)}`);
+        assert.ok(alt > -18 || ink === soft, "the night keeps its look");
+      }
+    }
+  }
 });

@@ -32,10 +32,11 @@ function at(vertex, ms) {
 async function figured(ms, cookie) {
   let ready = null;
   const loaded = new Promise((resolve) => (ready = resolve));
-  const overlay = new Overlay(() => ready());
+  const overlay = new Overlay(() => null, () => ready());
   const prefs = layerPrefs(`cosmos=${cookie}`);
   assert.equal(overlay.layers(prefs, null, ms, BERLIN, false).figures, null, "nothing to draw before the line file arrives");
   await loaded;
+  assert.equal(overlay.failed, false, "a file that arrived is not reported as missing");
   return overlay.layers(prefs, null, ms, BERLIN, false);
 }
 

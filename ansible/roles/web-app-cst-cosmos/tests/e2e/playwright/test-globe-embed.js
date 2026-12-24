@@ -89,6 +89,17 @@ test.describe("globe embedding", () => {
       expect(afterRemoval, "the globe stops being a button the moment the sky leaves, before the mount brings it back").toBeNull();
     });
 
+    test("a page that loses its body while the visitor explores shows its next one", async ({ page }) => {
+      await probe(page, FULL, "<main></main>", { config: {} });
+      await page.evaluate(() => {
+        window.cosmos.explore();
+        document.body.remove();
+        document.documentElement.append(document.createElement("body"));
+        document.body.insertAdjacentHTML("beforeend", '<p id="next">The next page</p>');
+      });
+      await expect(page.locator("#next")).toBeVisible();
+    });
+
     test("label names the globe and a page's own role and tabindex stay", async ({ page }) => {
       await probe(page, FULL, `<cosmos-sky></cosmos-sky><cosmos-globe id="l" label="Himmel"></cosmos-globe><cosmos-globe id="r" role="img" tabindex="-1"></cosmos-globe>`);
       await expect(page.locator("#l")).toHaveAttribute("title", "Himmel");

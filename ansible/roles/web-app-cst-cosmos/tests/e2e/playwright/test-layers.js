@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, sky, pin, settle, recordTexts, freshTexts, gotoOnion } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, panelOpen, textContrasts, glyphContrasts, ringContrasts, pin, settle, recordTexts, freshTexts, gotoOnion } = require("./_cosmos");
 
 const JUPITER_HIGH = "2026-12-22T03:00:00Z";
 const BODIES = ["sun", "moon", "stars", "mercury", "venus", "mars", "jupiter", "saturn"];
@@ -125,6 +125,69 @@ test.describe("sky layers", () => {
     await planets.click();
     await expect(planets).toHaveAttribute("aria-pressed", "false");
     expect(await paths(), "no planet, and the sun stays").toEqual(["sun"]);
+  });
+
+  test("off, mixed and on differ by more than their colour", async ({ page }) => {
+    await pinned(page, MOMENTS.night);
+    await page.evaluate(() => window.cosmos.open());
+    const shape = () =>
+      toggle(page, "planetPaths").evaluate((node) => {
+        const style = getComputedStyle(node);
+        const names = [...style].filter((name) => !/color|background|size|origin/.test(name));
+        return JSON.stringify(names.map((name) => [name, style.getPropertyValue(name)]).filter(([, value]) => !/rgb|color/.test(value)));
+      });
+    const seen = [];
+    for (const [paths, state] of [[[], "false"], [["mars"], "mixed"], [["mercury", "venus", "mars", "jupiter", "saturn"], "true"]]) {
+      await settingsTo(page, { paths });
+      await expect(toggle(page, "planetPaths")).toHaveAttribute("aria-pressed", state);
+      seen.push(await shape());
+    }
+    expect(new Set(seen).size).toBe(3);
+  });
+
+  test("every group of the panel shows the name it has for a screen reader, and every button a word of its own label", async ({ page }) => {
+    await pinned(page, MOMENTS.night);
+    await pin(page, { tiles: `${appBaseUrl}/no-tiles` });
+    await page.evaluate(() => window.cosmos.open());
+    const groups = await sky(page).locator('.panel [role="group"]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")));
+    expect(groups.length).toBeGreaterThan(4);
+    for (const name of groups) {
+      await expect(group(page, name).getByText(name, { exact: true }).first()).toBeVisible();
+    }
+    const words = await sky(page).locator('.panel [role="group"] button').evaluateAll((nodes) => nodes.filter((node) => node.checkVisibility()).map((node) => [node.getAttribute("aria-label").toLowerCase(), node.parentElement.innerText.trim().toLowerCase()]));
+    expect(words.length).toBeGreaterThan(15);
+    expect(words.filter(([label, word]) => !word || !label.includes(word))).toEqual([]);
+  });
+
+  test("text, signs and focus rings of the panel hold their contrast at noon, dusk and night, and switched off", async ({ page }) => {
+    test.slow();
+    await pinned(page, MOMENTS.noon);
+    const check = async (moment) => {
+      await page.evaluate(() => window.cosmos.open());
+      const texts = await textContrasts(page, ".panel");
+      expect(texts.length).toBeGreaterThan(15);
+      expect(texts.filter(({ ratio }) => ratio < 4.5), `text, ${moment}`).toEqual([]);
+      expect((await glyphContrasts(page, ".panel button")).filter(({ ratio }) => ratio < 3), `signs, ${moment}`).toEqual([]);
+      expect((await ringContrasts(page, sky(page).locator(".panel :is(button, summary):visible"))).filter(({ ratio }) => ratio < 3), `rings, ${moment}`).toEqual([]);
+    };
+    for (const [moment, time] of HOURS) {
+      await pin(page, { time });
+      await check(moment);
+    }
+    await settingsTo(page, { mode: "off" });
+    await check("off");
+  });
+
+  test("constellations that cannot be loaded are named in an announced element beside their switch", async ({ page }) => {
+    await page.route(/\/upstream\/constellations\.js(\?|$)/, (route) => route.fulfill({ status: 404 }));
+    await pinned(page, MOMENTS.night);
+    await page.evaluate(() => window.cosmos.open());
+    const said = group(page, "Sky").getByRole("status");
+    await expect(said).toBeEmpty();
+    await toggle(page, "constellations").click();
+    await expect(said).toHaveText(/\S/);
+    await toggle(page, "constellations").click();
+    await expect(said, "the message goes with its layer").toBeEmpty();
   });
 
   test("the Sky and Paths rows show in the full mode only", async ({ page }) => {
@@ -309,4 +372,14 @@ test.describe("sky layers", () => {
     expect(await names(), "no cookie beyond the cosmos cookie").toEqual(cookies);
     expect(await cosmosCookie(page)).toContain("planets=on");
   });
+});
+
+test("a click into a field of the page closes the panel and leaves the focus in that field", async ({ page }) => {
+  await gotoOnion(page, `${appBaseUrl}/`);
+  await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", '<input id="probe-field">'));
+  await page.locator("[data-cosmos-open]").click();
+  await page.locator("#probe-field").click();
+  await expect.poll(() => panelOpen(page)).toBe(false);
+  await page.keyboard.type("hello");
+  await expect(page.locator("#probe-field")).toHaveValue("hello");
 });

@@ -33,18 +33,19 @@ mode_off: Switch the cosmos off
 orientation: "Follow the phone: the sky turns with it"
 locate: Use the precise location of this device
 forget: Forget the precise location and use the timezone
-group_explore: Explore
 explore: "Explore the sky: look around in every direction"
 explore_leave: Leave the sky
+explore_name: "Sky: the arrow keys turn it, plus and minus zoom, Enter names the star in the middle, Escape leaves"
 horizon: Show the horizon and the ground
 hint_explore: Shortcut to explore the sky
 group_names: Star names
 names_never: Never write star names
 names_click: Name a star when I click it while exploring
-names_always: Write the names of the brightest stars
+names_always: Always write the names of the brightest stars
 wiki: "Load a summary and a picture from Wikipedia when a star card opens; this sends your IP address to Wikimedia in the USA"
 note_wiki: "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA."
 card_close: Close the star card
+card_unnamed: Star
 card_designation: Designation
 card_constellation: Constellation
 card_magnitude: Magnitude
@@ -52,12 +53,13 @@ card_spectral: Spectral type
 card_distance: Distance
 card_distance_value: "about {distance} light years"
 card_link: Read more on Wikipedia
+card_failed: Wikipedia did not answer. Close this card and pick the star again to retry.
 card_text_credit: "Text: Wikipedia, CC BY-SA 4.0"
 card_picture_credit: "Picture: {author}, {licence}"
 credits: Credits
 credits_thanks: With thanks
 credits_notice: All sources and licence texts
-credits_failed: The credits could not be loaded.
+credits_failed: The credits could not be loaded. Close this section and open it again to retry.
 credit_cosmos: Library
 credit_stars: Bright stars
 credit_names: Star names
@@ -76,7 +78,8 @@ skyline: Draw the real hills and mountains around this place on the horizon
 map: Lay the map of this region on the ground below the horizon
 group_sky: Sky
 planets: Draw the planets Mercury, Venus, Mars, Jupiter and Saturn
-daystars: Keep stars and planets visible by day, dimmed with a dark outline
+constellations: "Draw the 88 constellations as stick figures with their Latin names, the zodiac highlighted along the ecliptic"
+daystars: Keep stars, planets and constellation lines visible by day, dimmed with a dark outline
 group_paths: Paths
 path_sun: Draw the path of the sun
 path_moon: Draw the path of the moon
@@ -105,3 +108,36 @@ roll_crawl_2: "Joining the dots has been entrusted to SKY & TELESCOPE, Paul KRIZ
 roll_crawl_3: "Meanwhile, on the home planet, NATURAL EARTH has drawn the coasts, NASA's BLACK MARBLE has lit the cities, and the keepers of the TZ DATABASE have settled what time it is. MAPZEN and eleven surveys from the Arctic to New Zealand raised the hills, OPENSTREETMAP mapped the ground, WIKIPEDIA supplied the small print. Kevin VEEN-BIRKENBACH, who only did the wiring, now faces the most dangerous mission in software: giving proper credit..."
 roll_by: "by"
 roll_notice: "Read the full notice"
+key_full: Full
+key_colors: Colors
+key_off: "Off"
+key_explore: Explore
+key_orientation: Follow
+key_locate: Location
+key_forget: Forget
+key_never: Never
+key_click: Click
+key_always: Always
+key_wiki: Wikipedia
+key_horizon: Horizon
+key_skyline: Hills
+key_map: Map
+key_planets: Planets
+key_constellations: Constellations
+key_daystars: By day
+key_path_sun: Sun
+key_path_moon: Moon
+key_path_planets: Planets
+key_path_stars: Stars
+key_path_span: Long
+key_planet_path: Path
+said_asking: "Asking this device for its location."
+said_blocked: "The browser did not share your location. Allow it for this site in the browser settings, then press Location again."
+said_insecure: "This page came without HTTPS, so the browser shares no location with it. Open it over HTTPS if you can; until then the sky stays where it is."
+said_lost: "This device could not find its location. Press Location to try again."
+said_pinned: "This page sets the place itself, so its sky stays there."
+said_motion: "The browser did not share the motion sensors. Allow them for this site in the browser settings or reload the page, then press Follow again."
+said_names: "The star names could not be loaded. Reload the page to try again."
+said_skyline: "The hills could not be loaded. Cosmos tries again in a minute; to try at once, switch Hills off and on."
+said_map: "The map could not be loaded. Cosmos tries again in a minute; to try at once, switch Map off and on."
+said_figures: "The constellations could not be loaded. Reload the page to try again."

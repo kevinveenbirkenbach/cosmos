@@ -23,11 +23,11 @@ export class Phone {
   }
 
   get able() {
-    return "DeviceOrientationEvent" in window && matchMedia("(pointer: coarse)").matches && window.top === window;
+    return "DeviceOrientationEvent" in window && matchMedia("(pointer: coarse) and (prefers-reduced-motion: no-preference)").matches && window.top === window;
   }
 
   sync(wanted, shown, connected) {
-    const able = this.able && !matchMedia("(prefers-reduced-motion: reduce)").matches && shown && wanted !== "off";
+    const able = this.able && shown && wanted !== "off";
     const allowed = able && wanted !== "on" ? sensorsGranted() : Promise.resolve(able);
     return allowed.then((on) => this.follow(on && connected()));
   }
@@ -52,6 +52,10 @@ export class Phone {
   }
 
   #turn = (event) => {
+    if (!this.able) {
+      this.follow(false);
+      return;
+    }
     if (event.alpha === null || event.beta === null || event.gamma === null) {
       return;
     }

@@ -51,6 +51,24 @@ export function icon(name) {
   return element("svg", {viewBox: "0 0 16 16", "aria-hidden": "true", focusable: "false"}, ...ICONS[name].map((d) => element("path", {d})));
 }
 
+export function keyed(button, word) {
+  return element("label", {class: "key"}, button, element("span", {"aria-hidden": "true"}, word));
+}
+
+export function focused() {
+  let node = document.activeElement;
+  while (node?.shadowRoot?.activeElement) {
+    node = node.shadowRoot.activeElement;
+  }
+  return node;
+}
+
+export function refocus(node) {
+  if (node instanceof HTMLElement && node.isConnected) {
+    node.focus({preventScroll: true});
+  }
+}
+
 export function sheet(text) {
   const styles = new CSSStyleSheet();
   styles.replaceSync(text);
@@ -102,19 +120,30 @@ export function paintDocument(look) {
 const FADED = "html[data-cosmos-explore] :is(body, body :has(cosmos-sky)) > :not(cosmos-sky, :has(cosmos-sky))";
 
 export const FADE_CSS = `
-${FADED} { opacity: 0 !important; pointer-events: none !important; transition: opacity 300ms ease; }
+${FADED} { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: 300ms ease; transition-property: opacity, visibility; }
 @media (prefers-reduced-motion: reduce) { ${FADED} { transition: none; } }
 `;
 
 let fadeSheet = null;
+let stillSheet = null;
 
 export function fadePage(on) {
   if (!fadeSheet) {
     fadeSheet = sheet(FADE_CSS);
+    stillSheet = sheet("body, body :not(cosmos-sky *) { transition: none !important; }");
   }
   const others = document.adoptedStyleSheets.filter((styles) => styles !== fadeSheet);
-  document.adoptedStyleSheets = on ? [...others, fadeSheet] : others;
-  document.documentElement.toggleAttribute("data-cosmos-explore", on);
+  if (on) {
+    document.adoptedStyleSheets = [...others, fadeSheet];
+    document.documentElement.toggleAttribute("data-cosmos-explore", true);
+    return;
+  }
+  document.adoptedStyleSheets = [...others, fadeSheet, stillSheet];
+  document.documentElement.getBoundingClientRect();
+  document.adoptedStyleSheets = [...others, stillSheet];
+  document.documentElement.toggleAttribute("data-cosmos-explore", false);
+  document.documentElement.getBoundingClientRect();
+  document.adoptedStyleSheets = others;
 }
 
 export function sensorsGranted() {
@@ -140,56 +169,78 @@ export function surfacesCleared() {
 
 export const SKY_CSS = `
 :host { position: fixed; inset: 0; z-index: -1; display: block; pointer-events: none; contain: strict; }
+.panel, .leave, .map-line { --plate: color-mix(in srgb, var(--cosmos-sky-top, Canvas) 20%, var(--base, Canvas)); --gap: min(1rem, 4vw); --key: min(2.4rem, 15vw);
+  --edge-top: max(var(--gap), env(safe-area-inset-top)); --edge-right: max(var(--gap), env(safe-area-inset-right));
+  --edge-bottom: max(var(--gap), 16px + env(safe-area-inset-bottom, 0px)); --edge-left: max(var(--gap), env(safe-area-inset-left)); }
+@media (pointer: coarse) { .panel, .leave { --key: max(44px, min(2.75rem, 15vw)); } }
 .layer { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 slot.layer { isolation: isolate; }
 ::slotted(*) { position: absolute !important; inset: 0 !important; margin: 0 !important; box-sizing: border-box !important; inline-size: 100% !important; block-size: 100% !important;
   min-inline-size: 0 !important; min-block-size: 0 !important; max-inline-size: none !important; max-block-size: none !important; object-fit: cover; }
 .layer[hidden], :host(:is([data-mode="colors"], [data-mode="off"], [data-covered])) :is(.layer, .map-line) { display: none; }
 .map-line { pointer-events: auto; position: fixed; inset: auto env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) auto; margin: 0; padding: 0 0.5em; border: 0; font: 12px/16px system-ui, sans-serif;
-  color: var(--cosmos-text, CanvasText); background: color-mix(in srgb, var(--cosmos-sky-top, Canvas) 20%, var(--base, Canvas)); }
+  color: var(--cosmos-text, CanvasText); background: var(--plate); }
 .map-line:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-:host([data-explore]) { z-index: 2147483647; pointer-events: auto; cursor: grab; touch-action: none; }
+:host([data-explore]) { z-index: 2147483647; pointer-events: auto; cursor: grab; touch-action: none; outline: none; }
 :host([data-explore]:active) { cursor: grabbing; }
-.leave { display: none; position: fixed; inset: 1rem 1rem auto auto; pointer-events: auto; color: var(--cosmos-text, CanvasText); }
+:host([data-explore]:focus-visible)::after { content: ""; position: fixed; inset: 0; pointer-events: none; border: 2px solid #ffffff; outline: 2px solid #000000; outline-offset: -4px; }
+.leave { display: none; position: fixed; inset: var(--edge-top) var(--edge-right) auto auto; pointer-events: auto; color: var(--cosmos-text, CanvasText); }
 :host([data-explore]) .leave { display: inline-grid; }
 :host([data-scheme="light"]) { --base: #ffffff; }
 :host([data-scheme="dark"]) { --base: #000000; }
-.panel { pointer-events: auto; position: fixed; inset: 1rem 1rem auto auto; margin: 0; width: min(22rem, calc(100vw - 2rem)); box-sizing: border-box;
-  padding: 0.9rem; border: 1px solid color-mix(in srgb, var(--cosmos-text, CanvasText) 22%, transparent); border-radius: 1rem;
-  color: var(--cosmos-text, CanvasText); background: color-mix(in srgb, var(--cosmos-sky-top, Canvas) 20%, var(--base, Canvas));
-  backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 18px 48px rgb(0 0 0 / 35%); font: 14px/1.4 system-ui, sans-serif;
-  max-block-size: calc(100dvh - 1rem - max(1rem, 16px + env(safe-area-inset-bottom, 0px))); overflow-y: auto; overscroll-behavior: contain; }
+.panel { pointer-events: auto; position: fixed; inset: var(--edge-top) var(--edge-right) auto auto; margin: 0; box-sizing: border-box;
+  width: min(23rem, calc(100vw - var(--edge-left) - var(--edge-right))); container-type: inline-size;
+  padding: 0 var(--pad) var(--pad); border: 1px solid color-mix(in srgb, var(--cosmos-text, CanvasText) 22%, transparent); border-radius: 1rem;
+  color: var(--cosmos-text, CanvasText); background: var(--plate); --pad: min(0.9rem, 4vw);
+  backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 18px 48px rgb(0 0 0 / 35%); font: max(14px, 0.875rem)/1.4 system-ui, sans-serif; overflow-wrap: anywhere;
+  max-block-size: calc(100dvh - var(--edge-top) - var(--edge-bottom)); overflow-y: auto; overscroll-behavior: contain;
+  scroll-padding-block: calc(var(--key) + 2 * var(--pad)) var(--pad); }
+:host([data-mode="off"]) .panel { color: CanvasText; background: Canvas; border-color: color-mix(in srgb, CanvasText 22%, transparent); }
 .panel::backdrop { background: transparent; }
-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
-header cosmos-globe { --cosmos-globe-size: 28px; touch-action: manipulation; }
-header strong { font-size: 1rem; }
-header .close { margin-inline-start: auto; }
-.note { margin: 0 0 0.7rem; font-size: 0.85rem; opacity: 0.85; }
-.row { display: flex; gap: 0.4rem; margin-bottom: 0.5rem; }
+header { position: sticky; inset-block-start: 0; z-index: 1; display: flex; align-items: center; gap: 0.6rem;
+  margin-inline: calc(-1 * var(--pad)); padding: var(--pad) var(--pad) 0.5rem; background: inherit; }
+header cosmos-globe { --cosmos-globe-size: 28px; flex: none; touch-action: manipulation; }
+header strong { font-size: 1.15em; }
+header .close { flex: none; margin-inline-start: auto; }
+.note { margin: 0 0 0.7rem; font-size: 0.97em; opacity: 0.85; }
+.row { display: grid; grid-template-columns: 5.3em 1fr; column-gap: 0.4rem; margin-block-end: 0.6rem; }
 .row[hidden] { display: none; }
-.credits { margin: 0.6rem 0 0; font-size: 0.75rem; }
-.credits summary { cursor: pointer; font-weight: 600; }
+.key:has(button[hidden]) { display: none; }
+.name { font-size: 0.9em; font-weight: 600; line-height: 1.2; overflow-wrap: normal; align-self: start; min-block-size: var(--key); display: grid; align-content: center; }
+.keys { display: flex; flex-wrap: wrap; gap: 0.4rem 0.3rem; }
+.key { display: inline-grid; justify-items: center; align-content: start; gap: 0.35rem; font-size: 0.83em; line-height: 1.2; cursor: pointer; }
+.said { grid-column: 1 / -1; margin: 0; font-size: 0.92em; }
+.said:not(:empty) { margin-block-start: 0.35rem; padding-inline-start: 0.6rem; border-inline-start: 3px solid currentColor; }
+@container (inline-size < 22.9em) { .row { grid-template-columns: 1fr; } .name { min-block-size: 0; margin-block-end: 0.25rem; } }
+.credits { margin: 0.6rem 0 0; font-size: 0.86em; }
+.credits summary { cursor: pointer; font-weight: 600; padding-block: 0.4rem; min-block-size: 24px; box-sizing: border-box; }
 .credits ul { margin: 0.3rem 0 0; padding-inline-start: 1.1rem; }
 .credits li { margin-block-end: 0.3rem; }
 .credits li ul { opacity: 0.8; }
 .credits strong { display: block; font-weight: 600; }
 .credits p { margin: 0.5rem 0 0; }
-.credits a { color: inherit; }
-button { display: inline-grid; place-items: center; inline-size: 2.4rem; block-size: 2.4rem; padding: 0; border-radius: 0.7rem; cursor: pointer;
-  color: inherit; background: color-mix(in srgb, currentColor 8%, transparent); border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
-button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 22%, transparent); border-color: currentColor; }
-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.credits p:empty { margin: 0; }
+.credits a, .card a { color: inherit; }
+.alone { display: inline-block; padding-block: 0.3rem; min-block-size: 24px; box-sizing: border-box; }
+button { display: inline-grid; place-items: center; inline-size: var(--key); block-size: var(--key); padding: 0; border-radius: 0.7rem; cursor: pointer;
+  color: inherit; background: color-mix(in srgb, currentColor 8%, transparent); border: 1px solid color-mix(in srgb, currentColor 60%, transparent); }
+.leave { background: var(--plate); }
+button[aria-pressed="true"], button[aria-pressed="mixed"] { background: color-mix(in srgb, currentColor 22%, transparent); border-color: currentColor; border-block-end-width: 5px; }
+button[aria-pressed="mixed"] { border-block-end-style: dashed; }
+button:focus-visible, .panel :is(a, summary):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.leave:focus-visible { outline-offset: -5px; }
 button[hidden] { display: none; }
 svg { inline-size: 1.15rem; block-size: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.hint { margin: 0.3rem 0 0; font-size: 0.78rem; opacity: 0.75; }
-.card { inset: 0 auto auto 0; width: min(18rem, calc(100vw - 1rem)); cursor: auto; }
-.card h2 { margin: 0; font-size: 1.05rem; }
-.card dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.7rem; margin: 0 0 0.5rem; font-size: 0.85rem; }
+.hint { margin: 0.3rem 0 0; font-size: 0.9em; opacity: 0.75; }
+@media (hover: none) and (pointer: coarse) { .hint { display: none; } }
+.card { --head: calc(var(--edge-top) + var(--key) + 0.5rem); inset: 0 auto auto 0; width: min(18rem, calc(100vw - var(--edge-left) - var(--edge-right))); max-block-size: calc(100dvh - var(--head) - var(--edge-bottom)); cursor: auto;
+  translate: clamp(var(--edge-left), calc(var(--x) + 14px), calc(100vw - 100% - var(--edge-right))) clamp(var(--head), calc(var(--y) + 14px), calc(100dvh - 100% - var(--edge-bottom))); }
+.card h2 { margin: 0; font-size: 1.2em; }
+.card dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.7rem; margin: 0 0 0.5rem; font-size: 0.97em; }
 .card dt { opacity: 0.75; }
 .card dd { margin: 0; }
-.card a { color: inherit; }
-.card .summary p { margin: 0.5rem 0 0; font-size: 0.82rem; }
-.card .summary .credit { font-size: 0.7rem; opacity: 0.75; }
+.card p { margin: 0.5rem 0 0; font-size: 0.94em; }
+.card .summary .credit { font-size: 0.83em; opacity: 0.75; }
 .card img { display: block; max-inline-size: 100%; max-block-size: 9rem; margin-block-start: 0.5rem; border-radius: 0.5rem; }
 .swatch { display: inline-block; inline-size: 0.7rem; block-size: 0.7rem; margin-inline-end: 0.35rem; border-radius: 50%; vertical-align: -0.05rem; }
 @media (prefers-reduced-transparency: reduce) { .panel { backdrop-filter: none; background: var(--base, Canvas); } }

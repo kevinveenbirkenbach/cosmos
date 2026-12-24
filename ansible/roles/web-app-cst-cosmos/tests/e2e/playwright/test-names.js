@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, sky, pin } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, pin, textContrasts } = require("./_cosmos");
 
 const PICTURE_HOSTS = ["upload.wikimedia.org", "thumb.wikimedia.org"];
 const THUMBNAIL = "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Canis_Major_constellation_map.svg/330px-Canis_Major_constellation_map.svg.png";
@@ -77,6 +77,10 @@ test("the card opens and closes by keyboard and links the article in the page la
   await expect(card(page)).toHaveAttribute("role", "dialog");
   await expect(card(page).locator("a")).toHaveAttribute("href", /\/Special:GoToLinkedPage\/dewiki\/Q\d+$/);
   await expect(card(page).locator("button.close")).toBeFocused();
+  await page.keyboard.press("Alt+Shift+KeyC");
+  await expect(sky(page).locator(".panel:not(.card)")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card(page).locator("button.close"), "the panel gives the focus back to the card").toBeFocused();
   await page.keyboard.press("Tab");
   await expect(card(page).locator("a")).toBeFocused();
   await page.keyboard.press("Shift+Tab");
@@ -88,8 +92,126 @@ test("the card opens and closes by keyboard and links the article in the page la
   await expect(card(page)).not.toContainText("light years");
 });
 
+test("without the star names a pick says so in a card, and the panel says it too", async ({ page }) => {
+  await page.route(/\/upstream\/names\.js(\?|$)/, (route) => route.fulfill({ status: 404 }));
+  await nightSky(page, { labels: "click", wiki: "off" });
+  await page.evaluate(() => window.cosmos.explore());
+  await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").stars.length)).toBeGreaterThan(0);
+  await page.keyboard.press("Enter");
+  await expect(card(page), "the reason is read when the card takes the focus").toHaveAccessibleDescription(/\S/);
+  await expect(card(page).locator("button.close")).toBeFocused();
+  await page.evaluate(() => window.cosmos.leave());
+  await page.evaluate(() => window.cosmos.open());
+  await expect(group(page, "Star names").getByRole("status")).toHaveText(/\S/);
+});
+
+test("the text of the star card holds 4.5:1 at noon, dusk and night", async ({ page }) => {
+  await nightSky(page, { labels: "click", wiki: "off", daystars: "on" });
+  for (const [moment, time] of HOURS) {
+    await pin(page, { time });
+    await page.evaluate(() => window.cosmos.explore());
+    await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").stars.some(({ name }) => name))).toBe(true);
+    await page.keyboard.press("Enter");
+    const texts = await textContrasts(page, ".card");
+    expect(texts.length).toBeGreaterThan(5);
+    expect(texts.filter(({ ratio }) => ratio < 4.5), moment).toEqual([]);
+    await page.evaluate(() => window.cosmos.leave());
+  }
+});
+
+// Exception: on a sky of middle brightness black and white both reach only 4.58:1, and browsers round a colour by up to two steps.
+const READABLE = 4.4;
+
+const drawnContrasts = (page) =>
+  page.evaluate(async () => {
+    const { contrast } = await import("/js/cosmos.js");
+    const seen = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    const dot = new OffscreenCanvas(1, 1).getContext("2d");
+    const over = (back, ink) => {
+      dot.fillStyle = `rgb(${back.join(" ")})`;
+      dot.fillRect(0, 0, 1, 1);
+      dot.fillStyle = ink;
+      dot.fillRect(0, 0, 1, 1);
+      return [...dot.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
+      const width = this.measureText(text).width;
+      const left = this.textAlign === "center" ? x - width / 2 : x;
+      const { data } = this.getImageData(Math.round(left), Math.round(y - 9), Math.ceil(width), 10);
+      const pixels = Array.from({ length: data.length / 4 }, (_, at) => [...data.subarray(at * 4, at * 4 + 3)]);
+      const back = pixels.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2])[Math.floor(pixels.length / 2)];
+      if (left >= 0 && left + width <= innerWidth && y >= 9 && y <= innerHeight) {
+        seen.push({ text, ratio: contrast(over(back, this.fillStyle), back) });
+      }
+      return fillText.call(this, text, x, y, ...rest);
+    };
+    const { paints } = document.querySelector("cosmos-sky");
+    window.cosmos.refresh();
+    await new Promise((done) => {
+      const look = () => (document.querySelector("cosmos-sky").paints > paints ? done() : requestAnimationFrame(look));
+      look();
+    });
+    CanvasRenderingContext2D.prototype.fillText = fillText;
+    return seen;
+  });
+
+test("star names and compass letters stay readable against the drawn sky at noon, dusk and night, with and without the ground", async ({ page }) => {
+  await nightSky(page, { labels: "always", daystars: "on" });
+  await page.evaluate(() => window.cosmos.explore());
+  for (const [moment, time] of HOURS) {
+    for (const horizon of ["on", "off"]) {
+      await pin(page, { ...BERLIN, time });
+      await page.evaluate((value) => (window.cosmos.settings = { horizon: value }), horizon);
+      await expect.poll(async () => (await drawnContrasts(page)).length, { message: "names and letters are drawn" }).toBeGreaterThan(5);
+      expect((await drawnContrasts(page)).filter(({ ratio }) => ratio < READABLE), `${moment}, horizon ${horizon}`).toEqual([]);
+    }
+  }
+});
+
 test.describe("live summary", () => {
   test.use({ bypassCSP: true });
+
+  const WIKIMEDIA = /^https:\/\/(www\.wikidata\.org|[a-z]+\.wikipedia\.org)\/.*/;
+  const lowest = (page) =>
+    page.evaluate(() => {
+      const inside = ({ x, y, name }) => name && x > 20 && x < innerWidth - 20 && y > innerHeight / 3 && y < innerHeight - 10;
+      return document.querySelector("cosmos-sky").stars.filter(inside).sort((a, b) => b.y - a.y)[0];
+    });
+
+  for (const [width, height] of [[1280, 800], [390, 844], [844, 390]]) {
+    test(`at ${width} by ${height} the card stays on the screen when its summary arrives, and off the Leave button`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.route(WIKIMEDIA, (route) => {
+        const item = new URL(route.request().url()).searchParams.get("ids");
+        return route.fulfill({ json: item ? { entities: { [item]: { sitelinks: { enwiki: { title: "Star" } } } } } : { extract: "A long sentence about this star. ".repeat(20) } });
+      });
+      await nightSky(page, { labels: "click", wiki: "on", horizon: "off" });
+      await page.evaluate(() => window.cosmos.explore());
+      await expect.poll(() => lowest(page)).toBeTruthy();
+      const star = await lowest(page);
+      await page.mouse.click(star.x, star.y);
+      await expect(card(page).locator(".summary p").first()).toHaveText(/\S/);
+      const spot = await card(page).evaluate((node) => {
+        const { left, top, right, bottom } = node.getBoundingClientRect();
+        return { inside: left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight, clear: top >= node.getRootNode().querySelector(".leave").getBoundingClientRect().bottom };
+      });
+      expect(spot).toEqual({ inside: true, clear: true });
+      await expect(card(page).locator(".summary"), "the late text is announced").toHaveAttribute("aria-live", "polite");
+      const rest = await card(page).evaluate((node) => node.scrollHeight - node.clientHeight);
+      await card(page).locator("h2").hover();
+      await page.mouse.wheel(0, 100);
+      await expect.poll(() => card(page).evaluate((node) => node.scrollTop > 0), { message: "the wheel scrolls a card that is longer than the screen" }).toBe(rest > 0);
+    });
+  }
+
+  test("a Wikipedia that does not answer is named in the card", async ({ page }) => {
+    await page.route(WIKIMEDIA, (route) => route.abort());
+    await nightSky(page, { labels: "click", wiki: "on" });
+    const sirius = await exploreTo(page, "Sirius");
+    await page.mouse.click(sirius.x, sirius.y);
+    await expect(card(page).locator(".summary")).toHaveText(/\S/);
+  });
 
   for (const lang of ["en", "de"]) {
     test(`wiki on in a page of the language ${lang} asks only Wikidata and that Wikipedia for the summary, without the place`, async ({ page }) => {

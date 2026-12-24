@@ -1,8 +1,7 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {DATA} from "../upstream/data.js";
-import {element, icon} from "../dom.js";
-import {clamp} from "../astro/math.js";
-import {overlaps} from "../layers.js";
+import {element, icon, keyed} from "../dom.js";
+import {nameInk, overlaps} from "../layers.js";
 
 export const RADIUS = {mouse: 16, pen: 16, touch: 24, keyboard: Infinity};
 export const TAP = 5;
@@ -14,6 +13,7 @@ export const SPECTRAL = {O: "#9bb0ff", B: "#aabfff", A: "#cad7ff", F: "#f8f7ff",
 const FETCH = {credentials: "omit", referrerPolicy: "no-referrer", mode: "cors"};
 const TEXT_LICENCE = "https://creativecommons.org/licenses/by-sa/4.0/";
 const PICTURE_HOSTS = ["upload.wikimedia.org", "thumb.wikimedia.org"];
+const UNREAD = "Wikipedia did not answer. Close this card and pick the star again to retry.";
 
 export function reach(kind) {
   return kind in RADIUS ? RADIUS[kind] : RADIUS.mouse;
@@ -54,10 +54,9 @@ export function labelled(point, names, always, picked) {
   return point.index === picked || (always && Boolean(names[point.index][0]) && point.mag <= BRIGHT);
 }
 
-export function paintLabels(paint, points, names, {always, picked}) {
+export function paintLabels(paint, points, names, {always, picked, back}) {
   paint.font = "500 12px system-ui, sans-serif";
   paint.textAlign = "left";
-  paint.fillStyle = "rgb(255 255 255 / 0.8)";
   const boxes = [];
   const shown = points
     .filter((point) => labelled(point, names, always, picked))
@@ -75,6 +74,7 @@ export function paintLabels(paint, points, names, {always, picked}) {
     const open = spots.find((box) => !overlaps(box, boxes));
     const free = open === undefined && point.index === picked ? spots[0] : open;
     if (free) {
+      paint.fillStyle = nameInk(back({x: free.x + width / 2, y: free.y + LABEL.height / 2}), 0.8);
       paint.fillText(text, free.x, free.y + LABEL.height - 3);
       boxes.push(free);
     }
@@ -139,31 +139,44 @@ export function filePage(source) {
   return trusted && parts[1] === "wikipedia" && parts[2] === "commons" && name ? `https://commons.wikimedia.org/wiki/File:${name}` : null;
 }
 
-function credit(href, text) {
-  return element("a", {href, target: "_blank", rel: "noopener noreferrer"}, text);
+function credit(href, text, attributes = {}) {
+  return element("a", {href, target: "_blank", rel: "noopener noreferrer", ...attributes}, text);
 }
 
 function fact(term, ...value) {
   return [element("dt", {}, term), element("dd", {}, ...value)];
 }
 
+function swatch(color) {
+  const node = element("span", {class: "swatch", "aria-hidden": "true"});
+  node.style.background = color;
+  return node;
+}
+
 export class Names {
   list = null;
+  failed = false;
   #load = null;
   #loaded;
+  #told;
 
-  constructor(loaded) {
+  constructor(loaded, told = null) {
     this.#loaded = loaded;
+    this.#told = told;
   }
 
   load() {
     if (!this.#load) {
       this.#load = import("../upstream/names.js").then((module) => {
         this.list = module.NAMES;
+        this.failed = false;
         this.#loaded();
+        this.#told?.();
         return module.NAMES;
       }, (error) => {
         this.#load = null;
+        this.failed = true;
+        this.#told?.();
         console.warn("cosmos: star names failed to load", error);
         return null;
       });
@@ -184,50 +197,46 @@ export class StarCard {
   }
 
   open(point, names, {lang, wiki}) {
-    this.#remove();
     const [name, designation, con, type, parallax, item] = names[point.index];
     const title = name ? name : designation;
     const distance = lightYears(parallax);
-    const swatch = element("span", {class: "swatch", "aria-hidden": "true"});
-    swatch.style.background = spectralColour(type);
-    const close = element("button", {type: "button", class: "close", title: "Close the star card", "aria-label": "Close the star card"}, icon("close"));
-    close.addEventListener("click", () => this.close());
-    const extra = element("div", {class: "summary"});
-    this.#node = element("section", {class: "panel card", role: "dialog", "aria-label": title},
-      element("header", {}, element("h2", {}, title), close),
-      element("dl", {},
+    const extra = element("div", {class: "summary", "aria-live": "polite"});
+    this.#show(point, "Close the star card", title, [title],
+      element("dl", {id: "facts"},
         ...(name ? fact("Designation", designation) : []),
         ...(con ? fact("Constellation", con) : []),
         ...fact("Magnitude", DATA.stars[point.index][2].toFixed(1)),
-        ...(type ? fact("Spectral type", swatch, type) : []),
+        ...(type ? fact("Spectral type", swatch(spectralColour(type)), type) : []),
         ...(distance ? fact("Distance", `about ${distance} light years`) : [])),
-      ...(item ? [credit(articleLink(lang, item), "Read more on Wikipedia")] : []),
+      ...(item ? [credit(articleLink(lang, item), "Read more on Wikipedia", {class: "alone"})] : []),
       extra);
-    this.index = point.index;
-    this.#root.append(this.#node);
-    this.follow([point]);
-    close.focus({preventScroll: true});
     if (wiki && item) {
-      summary(lang, item).then((found) => this.#fill(extra, found), () => null);
+      summary(lang, item).then((found) => this.#fill(extra, found), () => extra.append(element("p", {}, UNREAD)));
     }
   }
 
   openPlanet(point, {label, color, mag, rise, set, path, lang}, toggle) {
-    this.#remove();
-    const swatch = element("span", {class: "swatch", "aria-hidden": "true"});
-    swatch.style.background = `rgb(${color.join(" ")})`;
-    const close = element("button", {type: "button", class: "close", title: "Close the planet card", "aria-label": "Close the planet card"}, icon("close"));
-    close.addEventListener("click", () => this.close());
     const draw = `Draw the path of ${label}`;
     const track = element("button", {type: "button", class: "path", title: draw, "aria-label": draw, "aria-pressed": String(path)}, icon("planetPaths"));
     track.addEventListener("click", () => track.setAttribute("aria-pressed", String(toggle())));
-    this.#node = element("section", {class: "panel card", role: "dialog", "aria-label": label},
-      element("header", {}, element("h2", {}, swatch, label), close),
-      element("dl", {},
+    this.#show(point, "Close the planet card", label, [swatch(`rgb(${color.join(" ")})`), label],
+      element("dl", {id: "facts"},
         ...fact("Magnitude", mag.toFixed(1)),
         ...fact("Rises", clock(rise, lang)),
         ...fact("Sets", clock(set, lang))),
-      track);
+      keyed(track, "Path"));
+  }
+
+  openFailed(point, text) {
+    this.#show(point, "Close the star card", "Star", ["Star"], element("p", {id: "facts"}, text));
+  }
+
+  #show(point, leave, label, heading, ...content) {
+    this.#remove();
+    const close = element("button", {type: "button", class: "close", title: leave, "aria-label": leave}, icon("close"));
+    close.addEventListener("click", () => this.close());
+    this.#node = element("section", {class: "panel card", role: "dialog", "aria-label": label, "aria-describedby": "facts"},
+      element("header", {}, element("h2", {}, ...heading), close), ...content);
     this.index = point.index;
     this.#root.append(this.#node);
     this.follow([point]);
@@ -236,12 +245,10 @@ export class StarCard {
 
   follow(points) {
     const point = points.find((candidate) => candidate.index === this.index);
-    if (!this.#node || !point) {
-      return;
+    if (this.#node && point) {
+      this.#node.style.setProperty("--x", `${point.x}px`);
+      this.#node.style.setProperty("--y", `${point.y}px`);
     }
-    const left = clamp(point.x + 14, 8, window.innerWidth - this.#node.offsetWidth - 8);
-    const top = clamp(point.y + 14, 8, window.innerHeight - this.#node.offsetHeight - 8);
-    this.#node.style.translate = `${left}px ${top}px`;
   }
 
   close() {
@@ -263,12 +270,11 @@ export class StarCard {
     if (!found || !extra.isConnected) {
       return;
     }
-    extra.append(element("p", {}, found.text));
     const credits = element("p", {class: "credit"}, credit(TEXT_LICENCE, "Text: Wikipedia, CC BY-SA 4.0"));
-    if (found.image && found.picture) {
-      extra.append(element("img", {src: found.image, alt: found.title, referrerpolicy: "no-referrer", loading: "lazy"}));
+    const picture = found.image && found.picture ? [element("img", {src: found.image, alt: found.title, referrerpolicy: "no-referrer", loading: "lazy"})] : [];
+    if (picture.length) {
       credits.append(" · ", credit(found.imagePage, `Picture: ${[plain(found.picture.author), found.picture.licence].filter(Boolean).join(", ")}`));
     }
-    extra.append(credits);
+    extra.append(element("p", {}, found.text), ...picture, credits);
   }
 }
