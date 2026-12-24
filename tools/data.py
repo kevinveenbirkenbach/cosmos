@@ -9,9 +9,9 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from tools.constellations import CULTURE_SHA256, CULTURE_URL, MAPPING, figures, module
 from tools.credits import figure_licence, load
-from tools.names import IAU_SHA256, IAU_URL, iau, rows
 from tools.stars import brightest_first
 from tools.stars import load as load_stars
+from tools.stars.names import IAU_SHA256, IAU_URL, iau, rows
 
 LAND_URL = (
     "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/"
