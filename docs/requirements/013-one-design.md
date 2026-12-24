@@ -79,10 +79,10 @@ flowchart TD
 
 ### Seeing
 
-- [ ] Text of the panel, the star card, the explore controls and the
+- [x] Text of the panel, the star card, the explore controls and the
   Credits section holds 4.5:1 against the pixels drawn behind it at noon,
   at dusk and at night (Playwright, sampled canvas).
-- [ ] The focus ring of every control holds 3:1 against its surroundings
+- [x] The focus ring of every control holds 3:1 against its surroundings
   at the same three moments (Playwright).
 - [x] A pressed button differs from an unpressed one by more than its
   colour (Playwright, computed style).
@@ -92,7 +92,7 @@ flowchart TD
 - [ ] Every control is at least 24 x 24 CSS px, and on a touch screen the
   buttons of the group Mode and the Close buttons are at least 44 x 44
   (Playwright).
-- [ ] Tab visits the panel's controls in the order they are seen, from top
+- [x] Tab visits the panel's controls in the order they are seen, from top
   to bottom (Playwright).
 - [x] Each Esc closes exactly one layer: card, explore mode, panel or roll
   (Playwright).
@@ -107,7 +107,7 @@ flowchart TD
 
 ### Failure
 
-- [ ] After a denied location, with a tile service that answers 404 and
+- [x] After a denied location, with a tile service that answers 404 and
   after a failed module load, the panel says what happened and what the
   visitor can do next, in an element that screen readers announce
   (Playwright).

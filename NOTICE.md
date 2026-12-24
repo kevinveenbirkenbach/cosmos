@@ -316,13 +316,13 @@ synthesized in the browser; it embeds no recording.
 - **Name**: horizon, `horizon.mjs`, served as `javascript/upstream/horizon.js`
 - **People**: Kevin Veen-Birkenbach
 - **Pinned file**: <https://github.com/kevinveenbirkenbach/horizon>, ref
-  `v0.1.0`, commit `1cb156dfe92e614c596a5df8cb06fa01b7f9527d` (SHA-256
-  `b2558d6dda01149130da4641b9104ed9977eeb9ce5b3a47d5f3d355735a2eed9`),
+  `v0.2.0`, commit `7c3d5937a9fc24cb5f4252e6ccd3ae93c6bd6477` (SHA-256
+  `a5e5b75960e85a64d799db2820701a5baf65f32e845dd2a48845446d81ea7ea2`),
   recorded in `tools/horizon.lock.json`
 - **URL**: <https://github.com/kevinveenbirkenbach/horizon>
 - **Licence**: MIT
 - **Licence URL**:
-  <https://github.com/kevinveenbirkenbach/horizon/blob/1cb156dfe92e614c596a5df8cb06fa01b7f9527d/LICENSE>
+  <https://github.com/kevinveenbirkenbach/horizon/blob/7c3d5937a9fc24cb5f4252e6ccd3ae93c6bd6477/LICENSE>
 - **Data**: none embedded. With `skyline` or `map` on, the browser fetches
   elevation and map tiles at run time from the page's own `tiles` service; the
   Credits section of the panel then lists the credits horizon returns, Terrain

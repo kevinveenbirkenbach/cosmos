@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/kevinveenbirkenbach/horizon",
-  "ref": "v0.1.0",
-  "commit": "1cb156dfe92e614c596a5df8cb06fa01b7f9527d",
-  "sha256": "b2558d6dda01149130da4641b9104ed9977eeb9ce5b3a47d5f3d355735a2eed9"
+  "ref": "v0.2.0",
+  "commit": "7c3d5937a9fc24cb5f4252e6ccd3ae93c6bd6477",
+  "sha256": "a5e5b75960e85a64d799db2820701a5baf65f32e845dd2a48845446d81ea7ea2"
 }

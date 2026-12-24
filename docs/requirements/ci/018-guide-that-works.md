@@ -66,7 +66,7 @@ flowchart TD
 
 ### Examples
 
-- [ ] A test reads the code blocks of `docs/embedding.md` and runs every one
+- [x] A test reads the code blocks of `docs/embedding.md` and runs every one
   of them in a page.
 - [ ] An example that is broken on purpose turns that test red.
 - [ ] A code block of a new kind, which the test does not know how to run,
@@ -74,24 +74,24 @@ flowchart TD
 
 ### Promises
 
-- [ ] Every attribute, property, event, setting, cookie, hotkey, slot, frame,
+- [x] Every attribute, property, event, setting, cookie, hotkey, slot, frame,
   content policy and colour variable the guide names has a test that fails
   when the promise breaks.
 
 ### Stranger
 
-- [ ] A page under a strict Content Security Policy shows the sky without a
+- [x] A page under a strict Content Security Policy shows the sky without a
   violation.
-- [ ] An app that mounts and removes the sky several times leaves one sky
+- [x] An app that mounts and removes the sky several times leaves one sky
   while it is mounted, and none and no hotkey after it.
-- [ ] A page inside a frame gets the colours and draws nothing until the
+- [x] A page inside a frame gets the colours and draws nothing until the
   visitor explores.
-- [ ] A page written from right to left, with a dialog and shortcuts of its
+- [x] A page written from right to left, with a dialog and shortcuts of its
   own, keeps both and shows the sky.
 
 ### Text
 
-- [ ] `docs/embedding.md` is at most ten percent longer than before
+- [x] `docs/embedding.md` is at most ten percent longer than before
   (`wc -m`).
 
 ### Tests
