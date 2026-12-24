@@ -20,6 +20,8 @@ export const SKY = [
   [30, "#4e89d5", "#b4d2f1"],
   [90, "#3f7fd8", "#a9cbef"],
 ];
+const DRIFT_PER_CENTURY = 2;
+const MARGIN = 0.1;
 export const STAGES = [[-18, "night"], [-12, "astronomical"], [-6, "nautical"], [0, "civil"], [6, "golden"], [Infinity, "day"]];
 
 export function julian(ms) {
@@ -48,22 +50,35 @@ export function equatorial(lambda, beta, eps) {
   };
 }
 
-export function precess(ra, dec, t) {
+function precession(t) {
   const zeta = (t * (2306.2181 + t * (0.30188 + t * 0.017998))) / 3600;
   const z = (t * (2306.2181 + t * (1.09468 + t * 0.018203))) / 3600;
   const theta = (t * (2004.3109 - t * (0.42665 + t * 0.041833))) / 3600;
-  const along = cos(dec) * cos(ra + zeta);
-  return {
-    ra: wrap(z + atan2(cos(dec) * sin(ra + zeta), cos(theta) * along - sin(theta) * sin(dec))),
-    dec: asin(sin(theta) * along + cos(theta) * sin(dec)),
+  const sinTheta = sin(theta);
+  const cosTheta = cos(theta);
+  return (ra, dec) => {
+    const sinDec = sin(dec);
+    const cosDec = cos(dec);
+    const along = cosDec * cos(ra + zeta);
+    return {ra: wrap(z + atan2(cosDec * sin(ra + zeta), cosTheta * along - sinTheta * sinDec)), dec: asin(sinTheta * along + cosTheta * sinDec)};
+  };
+}
+
+export function precess(ra, dec, t) {
+  return precession(t)(ra, dec);
+}
+
+function horizonOf(lat) {
+  const sinLat = sin(lat);
+  const cosLat = cos(lat);
+  return (ha, dec) => {
+    const cosHa = cos(ha);
+    return {alt: asin(sinLat * sin(dec) + cosLat * cos(dec) * cosHa), az: wrap(atan2(sin(ha), cosHa * sinLat - tan(dec) * cosLat) + 180)};
   };
 }
 
 export function horizontal(ha, dec, lat) {
-  return {
-    alt: asin(sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(ha)),
-    az: wrap(atan2(sin(ha), cos(ha) * sin(lat) - tan(dec) * cos(lat)) + 180),
-  };
+  return horizonOf(lat)(ha, dec);
 }
 
 export function lowered(alt, distance) {
@@ -114,10 +129,27 @@ export function moon(ms, lat, lon) {
   };
 }
 
+export function starsAt(ms, lat, lon) {
+  const current = precession(centuries(ms));
+  const seen = horizonOf(lat);
+  const turn = sidereal(ms) + lon;
+  return ([ra, dec, mag]) => {
+    const now = current(ra, dec);
+    const {alt, az} = seen(turn - now.ra, now.dec);
+    return {alt, az, mag};
+  };
+}
+
+export function starsAbove(lowest, ms, {latitude, longitude}) {
+  const edge = lowest - MARGIN - DRIFT_PER_CENTURY * Math.abs(centuries(ms));
+  const least = edge > -90 ? sin(edge) : -Infinity;
+  const turn = sidereal(ms) + longitude;
+  const [sinLat, cosLat] = [sin(latitude), cos(latitude)];
+  return ([ra, dec]) => sinLat * sin(dec) + cosLat * cos(dec) * cos(turn - ra) >= least;
+}
+
 export function star(entry, ms, lat, lon) {
-  const [ra, dec, mag] = entry;
-  const now = precess(ra, dec, centuries(ms));
-  return {...horizontal(sidereal(ms) + lon - now.ra, now.dec, lat), mag};
+  return starsAt(ms, lat, lon)(entry);
 }
 
 export function subsolar(ms) {
@@ -179,6 +211,10 @@ export function tones(ms, latitude, longitude, colors) {
   const custom = Boolean(colors) && COLOR.test(colors.top || "") && COLOR.test(colors.bottom || "");
   const {top, bottom} = custom ? {top: hex(colors.top), bottom: hex(colors.bottom)} : skyAt(light.alt);
   return {top, bottom, ...textFor(top, bottom), stage: stage(light.alt), altitude: light.alt};
+}
+
+export function zoneNow() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
 export function zonePlace(zone, fallback) {

@@ -11,6 +11,7 @@ const SELF_ONLY_CSP = { "Content-Security-Policy": "default-src 'self'; script-s
 
 const sky = (page) => page.locator("cosmos-sky");
 const panelOpen = (page) => page.evaluate(() => document.querySelector("cosmos-sky").settings.open);
+const panelShown = (page) => expect(sky(page).getByRole("group", { name: "Mode", exact: true })).toBeVisible();
 const paintsOf = (page) => page.evaluate(() => document.querySelector("cosmos-sky").paints);
 const pin = (page, attributes) =>
   page.evaluate((values) => {
@@ -136,7 +137,7 @@ const dataUrl = (page, id) => page.evaluate((name) => document.getElementById(na
 const box = (page, selector) => page.locator(selector).boundingBox();
 const styledGlobes = (page) => page.evaluate(() => Array.from(document.querySelectorAll("cosmos-globe")).filter((node) => node.hasAttribute("style")).length);
 const libraryName = (url) => new URL(url).pathname.split("/js/").pop();
-const IMPORT = /^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\bimport\("([^"]+)"\)/gm;
+const IMPORT = /^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\b(?:import|late)\("([^"]+)"\)/gm;
 const importClosure = async (request, entry) => {
   const seen = new Set();
   const visit = async (url) => {
@@ -353,4 +354,44 @@ const edgeRow = (page) =>
     return canvas.height;
   });
 
-module.exports = { refused, pickStar, HOURS, group, visibleTexts, glyphContrasts, ringContrasts, contrastsOf, tabWalk, appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, openStarCard, settledSky, clockedSky, settle, repaint, recordTexts, freshTexts, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame, solid, tileOf, centreOf, edgeRow };
+const PANEL = /\/panel\/panel\.js(\?|$)/;
+const notice = (page) => sky(page).getByRole("status").filter({ hasText: "could not be loaded" });
+const loading = (page) => sky(page).getByRole("status").filter({ hasText: "loading" });
+const full = (page) => sky(page).getByRole("button", { name: "Show the full sky" });
+const requestsOf = (page) => {
+  const names = [];
+  page.on("request", (request) => request.url().includes("/js/") && names.push(libraryName(request.url())));
+  return names;
+};
+const held = async (page, files, answer) => {
+  const gate = {};
+  gate.opened = new Promise((resolve) => (gate.open = resolve));
+  await page.route(files, async (route) => {
+    await gate.opened;
+    await (answer ? route.fulfill(answer) : route.continue());
+  });
+  return gate;
+};
+const opener = (page) =>
+  page.evaluate(() => {
+    document.body.insertAdjacentHTML("afterbegin", '<button id="opener" data-cosmos-open>Open the sky</button>');
+    document.getElementById("opener").focus();
+  });
+const openingSettings = async (page) => {
+  const gate = await held(page, PANEL);
+  await openSky(page);
+  await opener(page);
+  await page.locator("#opener").click();
+  await expect(loading(page)).toHaveCount(1);
+  return gate;
+};
+const missing = async (page, name) => {
+  const file = new RegExp(`/${name.replace(".", "\\.")}(\\?|$)`);
+  await page.route(file, (route) => route.fulfill({ status: 404 }));
+  const names = requestsOf(page);
+  await openSky(page);
+  await opener(page);
+  return { back: () => page.unroute(file), asked: () => names.filter((entry) => entry === name).length };
+};
+
+module.exports = { PANEL, notice, loading, full, held, opener, openingSettings, missing, requestsOf, refused, pickStar, HOURS, group, visibleTexts, glyphContrasts, ringContrasts, contrastsOf, tabWalk, appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, openStarCard, settledSky, clockedSky, settle, repaint, recordTexts, freshTexts, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame, solid, tileOf, centreOf, edgeRow, panelShown };

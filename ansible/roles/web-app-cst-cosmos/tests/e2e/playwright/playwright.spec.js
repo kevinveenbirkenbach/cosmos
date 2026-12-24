@@ -12,7 +12,7 @@ const {
 } = require("./personas");
 test.use({ ignoreHTTPSErrors: true });
 
-const { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, settledSky, clockedSky, repaint, tabWalk, servePage, recordCspViolations, cspViolations, childFrame } = require("./_cosmos");
+const { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, settledSky, clockedSky, repaint, tabWalk, servePage, recordCspViolations, cspViolations, childFrame, panelShown } = require("./_cosmos");
 
 const canonicalDomain = requireDotenvValue(process.env.CANONICAL_DOMAIN, "CANONICAL_DOMAIN");
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
@@ -120,7 +120,7 @@ test("a background on body keeps the stars hidden until the page clears it", asy
 test("Alt+Shift+C toggles the panel, Esc closes it, and text fields keep the keys", async ({ page }) => {
   await gotoOnion(page, `${appBaseUrl}/`);
   await page.keyboard.press("Alt+Shift+KeyC");
-  expect(await panelOpen(page)).toBe(true);
+  await panelShown(page);
   await page.keyboard.press("Escape");
   expect(await panelOpen(page)).toBe(false);
   await page.evaluate(() => {
@@ -137,7 +137,7 @@ test("the panel lies above everything of the page, and a click beside it closes 
   await settledSky(page);
   await page.evaluate(() => {
     document.body.insertAdjacentHTML("beforeend", '<div style="position: fixed; inset: 0; z-index: 2147483647"></div>');
-    window.cosmos.open();
+    return window.cosmos.open();
   });
   const { x, y, width, height } = await sky(page).locator(".panel").boundingBox();
   const inside = ([left, top]) => document.elementFromPoint(left, top)?.shadowRoot?.elementFromPoint(left, top)?.closest(".panel") instanceof HTMLElement;
@@ -152,7 +152,7 @@ test("hotkey=ctrl+alt+k replaces Alt+Shift+C", async ({ page }) => {
   await page.keyboard.press("Alt+Shift+KeyC");
   expect(await panelOpen(page), "the default hotkey no longer toggles the panel").toBe(false);
   await page.keyboard.press("Control+Alt+KeyK");
-  expect(await panelOpen(page), "the configured hotkey opens the panel").toBe(true);
+  await panelShown(page);
   await page.keyboard.press("Escape");
   expect(await panelOpen(page), "Esc still closes it").toBe(false);
 });
@@ -170,7 +170,7 @@ for (const [kind, markup] of [
     expect(await panelOpen(page)).toBe(false);
     await page.evaluate(() => document.activeElement.blur());
     await page.keyboard.press("Alt+Shift+KeyC");
-    expect(await panelOpen(page), "outside the field the same key opens the panel").toBe(true);
+    await panelShown(page);
   });
 }
 
@@ -183,6 +183,7 @@ test("menu hooks open the panel and fire the cosmos events", async ({ page }) =>
   });
   await gotoOnion(page, `${appBaseUrl}/#cosmos`);
   expect(await panelOpen(page), "#cosmos opens the panel").toBe(true);
+  await panelShown(page);
   await page.evaluate(() => window.cosmos.close());
   await page.locator("[data-cosmos-open]").click();
   expect(await panelOpen(page), "data-cosmos-open opens the panel").toBe(true);
@@ -191,8 +192,7 @@ test("menu hooks open the panel and fire the cosmos events", async ({ page }) =>
   expect(await panelOpen(page), "the globe opens the panel").toBe(true);
   await page.evaluate(() => (window.cosmos.settings = { mode: "colors" }));
   await expect(sky(page)).toHaveAttribute("data-mode", "colors");
-  const events = await page.evaluate(() => window.__cosmosEvents);
-  expect(events).toEqual(expect.arrayContaining(["cosmos:open", "cosmos:close", "cosmos:change"]));
+  expect(await page.evaluate(() => window.__cosmosEvents)).toEqual(expect.arrayContaining(["cosmos:open", "cosmos:close", "cosmos:change"]));
   const cookie = (await page.context().cookies()).find((entry) => entry.name === "cosmos");
   expect(cookie && cookie.value).toBe("mode=colors");
   expect(cookie.value).not.toMatch(/latitude|longitude|\d+\.\d+/);
@@ -283,8 +283,6 @@ test("screenshots at noon, dusk and night with the panel closed and open", async
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--cosmos-stage").trim())).toBe("night");
 });
 
-require("./test-phone");
-
 test("the panel's location button asks for the position exactly once while a plain load never asks", async ({ page }) => {
   await page.addInitScript(() => {
     window.__geolocationCalls = 0;
@@ -305,7 +303,7 @@ test("a data-cosmos-open opener gets a panel of labelled icon buttons in Tab ord
   await gotoOnion(page, `${appBaseUrl}/`);
   await expect(sky(page)).toHaveAttribute("data-mode", "full");
   await page.locator("[data-cosmos-open]").click();
-  expect(await panelOpen(page)).toBe(true);
+  await panelShown(page);
   const buttons = await page.evaluate(() =>
     Array.from(document.querySelector("cosmos-sky").shadowRoot.querySelectorAll(".panel button")).map((button) => ({
       title: button.getAttribute("title") || "",
@@ -466,8 +464,11 @@ test("a page under a self-only CSP draws the sky without any violation", async (
   expect(await cspViolations(page)).toEqual([]);
 });
 
+require("./test-light");
+require("./explore/test-late");
 require("./test-explore");
-require("./test-names");
+require("./explore/test-names");
+require("./explore/test-phone");
 require("./test-regional");
 require("./test-layers");
 require("./test-slots");

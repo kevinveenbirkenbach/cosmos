@@ -1,5 +1,5 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {BLACK, WHITE, contrast, css, mix, star} from "./astro/astro.js";
+import {BLACK, WHITE, contrast, css, mix, starsAt} from "./astro/astro.js";
 import {DATA} from "./upstream/data.js";
 import {atan2, clamp, cos, sin, wrap} from "./astro/math.js";
 import {COLORS, RISING, locator, longPath, passage, skyPaths} from "./astro/paths.js";
@@ -159,13 +159,18 @@ export function segments(path, scene, now) {
   const found = [];
   const add = (style, from, to) => found.push({style, from, to});
   const timed = (a, b) => ((a.ms + b.ms) / 2 <= now ? "past" : "future");
-  for (let index = 1; index < path.points.length; index += 1) {
-    const [a, b] = [path.points[index - 1], path.points[index]];
-    const [from, to] = [scene.at(a.alt, a.az), scene.at(b.alt, b.az)];
-    if (!visible(scene, from) || !visible(scene, to) || Math.abs(from.x - to.x) > scene.width / 2) {
+  const seen = path.points.map((point) => {
+    const spot = scene.at(point.alt, point.az);
+    return visible(scene, spot) ? {spot, over: scene.clearance(point.alt, point.az)} : null;
+  });
+  for (let index = 1; index < seen.length; index += 1) {
+    const [first, second] = [seen[index - 1], seen[index]];
+    if (!first || !second || Math.abs(first.spot.x - second.spot.x) > scene.width / 2) {
       continue;
     }
-    const [high, low] = [scene.clearance(a.alt, a.az), scene.clearance(b.alt, b.az)];
+    const [a, b] = [path.points[index - 1], path.points[index]];
+    const {spot: from, over: high} = first;
+    const {spot: to, over: low} = second;
     if (high > 0 && low > 0) {
       add(timed(a, b), from, to);
     } else if (high <= 0 && low <= 0) {
@@ -265,7 +270,8 @@ export function paintSymbols(paint, planets, taken) {
 export function paintFigures(paint, scene, {figures, lonely, ecliptic}, {ms, where, shine, day}) {
   const strokes = new Map();
   const ink = (base, spot) => css(day ? tintInk(scene.sky(spot), base) : base);
-  const sight = (vertex) => ({ms: 0, ...star(vertex, ms, where.latitude, where.longitude)});
+  const locate = starsAt(ms, where.latitude, where.longitude);
+  const sight = (vertex) => ({ms: 0, ...locate(vertex)});
   const trace = (base, alpha, path) => {
     for (const {style, from, to} of segments(path, scene, Infinity)) {
       const color = ink(base, {x: (from.x + to.x) / 2, y: (from.y + to.y) / 2});

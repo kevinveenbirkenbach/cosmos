@@ -26,6 +26,10 @@ export function browser({legacyPolyfill = false, predefined = false, config = {}
       this.isConnected = false;
     }
 
+    get style() {
+      return {setProperty() {}};
+    }
+
     setAttribute(name, value) {
       this.attributes.set(name, String(value));
     }
@@ -92,6 +96,12 @@ export function browser({legacyPolyfill = false, predefined = false, config = {}
     removeEventListener() {}
 
     focus() {}
+
+    remove() {}
+
+    animate() {
+      return {cancel() {}};
+    }
   }
 
   const customElements = {

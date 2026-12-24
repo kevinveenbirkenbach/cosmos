@@ -225,7 +225,7 @@ test("a page steers the view by attributes, else it faces the equator or follows
 });
 
 const ROOT = fileURLToPath(LIBRARY);
-const IMPORT = /^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\bimport\("([^"]+)"\)/gm;
+const IMPORT = /^\s*(?:import|export)\s[^;]*?from\s+"([^"]+)";|\b(?:import|late)\("([^"]+)"\)/gm;
 const importedFrom = (importer, target) => {
   if (!/^\.\.?\//.test(target) || !target.endsWith(".js")) {
     return null;
@@ -313,7 +313,7 @@ const ROLL_MODULES = ["panel/roll.js", "panel/crawl.js", "panel/pan.js", "panel/
 
 test("a page that never starts the credits roll loads none of its modules: they lie outside the static closure of cosmos.mjs and of globe.mjs", () => {
   const loaded = staticClosureOf("cosmos.mjs");
-  assert.ok(loaded.has("panel/panel.js"));
+  assert.ok(loaded.has("sky.js"));
   assert.deepEqual(ROLL_MODULES.filter((name) => loaded.has(name)), []);
   assert.ok([...closureOf("cosmos.mjs")].includes("panel/roll.js"), "cosmos.mjs reaches the roll through its dynamic import");
   const globe = closureOf("globe.mjs");

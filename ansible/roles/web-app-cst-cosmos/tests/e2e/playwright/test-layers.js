@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, panelOpen, contrastsOf, glyphContrasts, pin, settle, recordTexts, freshTexts, gotoOnion } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, panelOpen, contrastsOf, glyphContrasts, pin, settle, recordTexts, freshTexts, gotoOnion, panelShown } = require("./_cosmos");
 
 const JUPITER_HIGH = "2026-12-22T03:00:00Z";
 const BODIES = ["sun", "moon", "stars", "mercury", "venus", "mars", "jupiter", "saturn"];
@@ -372,10 +372,10 @@ test.describe("sky layers", () => {
     const stored = await storage();
     const names = async () => (await page.context().cookies()).map((entry) => entry.name).filter((name) => name !== "cosmos").sort();
     const cookies = await names();
+    await page.evaluate(() => window.cosmos.open());
     const requests = [];
     page.on("request", (request) => requests.push(request.url()));
     await settingsTo(page, { ...ALL_ON, constellations: "off" });
-    await page.evaluate(() => window.cosmos.open());
     await pin(page, { time: MOMENTS.noon });
     await page.waitForTimeout(resolveTimeout(1000));
     expect(requests, "planets, stars by day and paths make no request at all").toEqual([]);
@@ -395,6 +395,7 @@ test("a click into a field of the page closes the panel and leaves the focus in 
   await gotoOnion(page, `${appBaseUrl}/`);
   await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", '<input id="probe-field">'));
   await page.locator("[data-cosmos-open]").click();
+  await panelShown(page);
   await page.locator("#probe-field").click();
   await expect.poll(() => panelOpen(page)).toBe(false);
   await page.keyboard.type("hello");

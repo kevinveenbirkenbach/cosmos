@@ -184,6 +184,22 @@ test.describe("location button", () => {
     await expect(sky(page).locator(".panel button:focus")).toBeVisible();
   });
 
+  test("a place forgotten or found in one tab is so in every open tab", async ({ context }) => {
+    const tabs = [await context.newPage(), await context.newPage()];
+    const located = () => Promise.all(tabs.map(async (tab) => (await published(tab)).place === "gps"));
+    for (const tab of tabs) {
+      await stubGps(tab, MUNICH);
+      await probe(tab, "/cosmos-probe/place-tabs.html", {});
+    }
+    await expect.poll(located).toEqual([true, true]);
+    const [here] = tabs;
+    await here.evaluate(() => window.cosmos.open());
+    await sky(here).locator('button[aria-label^="Forget the precise location"]').click();
+    await expect.poll(located).toEqual([false, false]);
+    await sky(here).locator('button[aria-label^="Use the precise location"]').click();
+    await expect.poll(located).toEqual([true, true]);
+  });
+
   test("a refresh that changes nothing rewrites no announced text", async ({ page }) => {
     await gotoOnion(page, `${appBaseUrl}/`);
     await pin(page, { time: NOON, latitude: "52.5", longitude: "13.4" });

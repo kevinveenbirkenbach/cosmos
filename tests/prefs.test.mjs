@@ -150,3 +150,23 @@ test("Hills and Map show only with tiles and with the horizon on", async () => {
     assert.equal(horizon.hidden, false);
   }
 });
+
+test("one cookie text is parsed once, a new one is read at once, and no caller can change what the next one gets", (context) => {
+  const made = {count: 0};
+  const Params = globalThis.URLSearchParams;
+  context.after(() => (globalThis.URLSearchParams = Params));
+  globalThis.URLSearchParams = class extends Params {
+    constructor(...values) {
+      super(...values);
+      made.count += 1;
+    }
+  };
+  const cookie = "cosmos=mode=colors&paths=sun.moon";
+  readPrefs(cookie).paths.push("mars");
+  readPrefs(cookie).mode = "off";
+  assert.deepEqual(readPrefs(cookie), {mode: "colors", paths: ["sun", "moon"]});
+  assert.deepEqual(layerPrefs(cookie).paths, ["sun", "moon"]);
+  assert.equal(made.count, 1);
+  assert.deepEqual(readPrefs("cosmos=mode=full"), {mode: "full"});
+  assert.equal(made.count, 2);
+});

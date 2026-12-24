@@ -1,7 +1,7 @@
 const { test, expect, devices } = require("@playwright/test");
-const { resolveTimeout } = require("./timeouts");
-const { gotoOnion } = require("./personas");
-const { appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, sky, group, visibleTexts, paintsOf, pin, openSky, openStarCard, settledSky, clockedSky, repaint, recordTexts, freshTexts } = require("./_cosmos");
+const { resolveTimeout } = require("../timeouts");
+const { gotoOnion } = require("../personas");
+const { appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, sky, group, visibleTexts, paintsOf, pin, openSky, openStarCard, settledSky, clockedSky, repaint, recordTexts, freshTexts } = require("../_cosmos");
 
 const SECURE_ONLY = "browsers expose motion sensors only to secure contexts; onion vhosts serve plain HTTP";
 const SENSORS = ["accelerometer", "gyroscope", "magnetometer"];
@@ -36,7 +36,7 @@ const touchPanel = async (browser, viewport, text) => {
   await pin(page, { ...BERLIN, time: MOMENTS.night });
   await page.evaluate(() => {
     navigator.geolocation.getCurrentPosition = (success, failure) => failure({ code: 1 });
-    window.cosmos.open();
+    return window.cosmos.open();
   });
   return { context, page };
 };
