@@ -331,3 +331,76 @@ export class Slots {
     return this.#root.insertBefore(element("canvas", {class: "layer", "aria-hidden": "true"}), this.#nodes[name]);
   }
 }
+
+const PAUSE_MS = 60000;
+const missed = new Map();
+
+export function lateFrom(base) {
+  return async (path) => {
+    const address = new URL(path, base);
+    const file = address.href;
+    const again = missed.has(file) ? missed.get(file) : 0;
+    if (again) {
+      address.searchParams.set("again", again);
+    }
+    try {
+      return await import(address.href);
+    } catch (error) {
+      missed.set(file, again + 1);
+      throw error;
+    }
+  };
+}
+
+export class Later {
+  failed = false;
+  module = null;
+  #load;
+  #loaded;
+  #loading = null;
+  #name;
+  #restedAt = 0;
+  #told;
+
+  constructor(name, load, loaded = null, told = null) {
+    this.#name = name;
+    this.#load = load;
+    this.#loaded = loaded;
+    this.#told = told;
+  }
+
+  get rested() {
+    return Date.now() >= this.#restedAt;
+  }
+
+  get() {
+    if (!this.#loading) {
+      this.#loading = this.#load().then((module) => {
+        this.module = module;
+        this.failed = false;
+        this.#loaded?.();
+        this.#told?.();
+        return module;
+      }, (error) => {
+        this.#loading = null;
+        this.failed = true;
+        this.#restedAt = Date.now() + PAUSE_MS;
+        console.warn(`cosmos: ${this.#name} could not be loaded`, error);
+        this.#told?.();
+        return null;
+      });
+    }
+    return this.#loading;
+  }
+
+  ask() {
+    if (this.rested) {
+      this.get();
+    }
+    return this.module;
+  }
+
+  forget() {
+    this.#restedAt = 0;
+  }
+}

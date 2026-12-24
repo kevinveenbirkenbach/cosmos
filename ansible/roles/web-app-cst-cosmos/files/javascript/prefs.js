@@ -17,7 +17,6 @@ export const SETS = {paths: PATHS};
 export const LAYERS = Object.freeze({planets: "off", paths: Object.freeze([]), span: "day", daystars: "off", constellations: "off"});
 export const LANDSCAPE = ["skyline", "map"];
 const PATIENCE_MS = 300;
-const PAUSE_MS = 60000;
 export const TOLD = {
   settings: {loading: "The Cosmos settings are loading.", failed: "The Cosmos settings could not be loaded. Open them again, or reload the page.", source: {text: "All sources and licence texts", href: "https://github.com/kevinveenbirkenbach/cosmos/blob/main/NOTICE.md"}},
   explore: {loading: "The controls for exploring the sky are loading.", failed: "The controls for exploring the sky could not be loaded. Try again, or reload the page."},
@@ -261,55 +260,6 @@ export class Gps {
       keepPlace(this.place);
       this.#found(tell);
     }), unlessReplaced((error) => tell(error.code !== 1 ? "lost" : isSecureContext ? "blocked" : "insecure")), {maximumAge: 3600000, timeout: 15000});
-  }
-}
-
-const missed = new Map();
-
-export async function late(path) {
-  const address = new URL(path, import.meta.url);
-  const again = missed.has(path) ? missed.get(path) : 0;
-  if (again) {
-    address.searchParams.set("again", again);
-  }
-  try {
-    return await import(address.href);
-  } catch (error) {
-    missed.set(path, again + 1);
-    throw error;
-  }
-}
-
-export class Later {
-  module = null;
-  #load;
-  #loading = null;
-  #name;
-  #failedAt = -Infinity;
-
-  constructor(name, load) {
-    this.#name = name;
-    this.#load = load;
-  }
-
-  get failed() {
-    return !this.module && Number.isFinite(this.#failedAt);
-  }
-
-  get rested() {
-    return Date.now() - this.#failedAt >= PAUSE_MS;
-  }
-
-  get() {
-    if (!this.#loading) {
-      this.#loading = this.#load().then((module) => (this.module = module), (error) => {
-        this.#loading = null;
-        this.#failedAt = Date.now();
-        console.warn(`cosmos: ${this.#name} could not be loaded`, error);
-        return null;
-      });
-    }
-    return this.#loading;
   }
 }
 

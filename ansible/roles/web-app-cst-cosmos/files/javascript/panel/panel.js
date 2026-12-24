@@ -1,9 +1,10 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {element, focused, icon, keyed} from "../dom.js";
+import {element, focused, icon, keyed, lateFrom} from "../dom.js";
 import {PLANET_NAMES} from "../astro/planets.js";
 import {CreditList} from "./credits.js";
 import {TOLD, typing} from "../prefs.js";
 
+const late = lateFrom(import.meta.url);
 const TAPS = 5;
 const TAP_SPAN_MS = 3000;
 const WORD = "credits";
@@ -14,11 +15,11 @@ export const SAID = {
   lost: "This device could not find its location. Press Location to try again.",
   pinned: "This page sets the place itself, so its sky stays there.",
   motion: "The browser did not share the motion sensors. Allow them for this site in the browser settings or reload the page, then press Follow again.",
-  names: "The star names could not be loaded. Reload the page to try again.",
+  names: "The star names could not be loaded. Cosmos asks for them again when it needs them.",
   wiki: "Wikipedia is on: a star card sends your IP address to Wikimedia in the USA.",
   skyline: "The hills could not be loaded. Cosmos tries again in a minute; to try at once, switch Hills off and on.",
   map: "The map could not be loaded. Cosmos tries again in a minute; to try at once, switch Map off and on.",
-  figures: "The constellations could not be loaded. Reload the page to try again.",
+  figures: "The constellations could not be loaded. Cosmos tries again by itself; to try at once, switch Constellations off and on.",
   explore: TOLD.explore.failed,
 };
 
@@ -90,7 +91,7 @@ export class Panel {
   #said = {};
   #note = element("p", {class: "note", "aria-live": "polite"});
   #hint = element("p", {class: "hint"});
-  #credits = new CreditList(() => import("../upstream/credits.js"));
+  #credits = new CreditList(() => late("../upstream/credits.js"));
   #opener = null;
   #taps = [];
   #word = "";

@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("../timeouts");
 const { appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, pin, recordCspViolations, cspViolations, FULL, probe, evaluated, watchProblems, hide, context } = require("../_cosmos");
-const { at, roll, start, opened, closed, modules, night, rolling, requested, spyAudio, audio, playing, seek, playFrom, box, slip, starStretch, tapped } = require("./_roll");
+const { ROLL_FILES, at, roll, start, opened, closed, modules, night, rolling, requested, spyAudio, audio, playing, seek, playFrom, box, slip, starStretch, tapped } = require("./_roll");
 
 const sound = (page) => roll(page).locator("button.sound");
 const animations = (page) => roll(page).evaluate((dialog) => dialog.getAnimations({ subtree: true }).map(({ playState, currentTime }) => ({ playState, currentTime })));
@@ -124,7 +124,7 @@ test.describe("credits roll controls", () => {
   test("a sky taken away while the roll still loads opens nothing, and once it is back the roll opens", async ({ page }) => {
     await night(page);
     const problems = watchProblems(page);
-    const loaded = evaluated(page, "/panel/roll.js");
+    const loaded = Promise.all(ROLL_FILES.map((file) => evaluated(page, file)));
     await page.evaluate(() => {
       window.__sky = document.querySelector("cosmos-sky");
       window.cosmos.credits();

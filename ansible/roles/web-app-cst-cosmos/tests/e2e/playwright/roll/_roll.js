@@ -2,6 +2,7 @@ const { expect } = require("@playwright/test");
 const { resolveTimeout } = require("../timeouts");
 const { appBaseUrl, BERLIN, MOMENTS, FULL, sky, pin, gotoOnion } = require("../_cosmos");
 
+const ROLL_FILES = ["panel/roll.js", "panel/crawl.js", "panel/pan.js", "panel/fanfare.js", "upstream/credits.js"];
 const at = (source, bar) => source.lead + (bar - 1) * source.bar;
 const roll = (page) => sky(page).locator("dialog.roll");
 const header = (page) => sky(page).locator(".panel header cosmos-globe");
@@ -98,4 +99,4 @@ const tapped = async (page) => {
   await opened(page);
 };
 
-module.exports = { at, roll, header, start, opened, closed, modules, night, rolling, requested, spyAudio, audio, playing, seek, playFrom, box, opacity, slip, starStretch, tapGlobe, tapped };
+module.exports = { ROLL_FILES, at, roll, header, start, opened, closed, modules, night, rolling, requested, spyAudio, audio, playing, seek, playFrom, box, opacity, slip, starStretch, tapGlobe, tapped };

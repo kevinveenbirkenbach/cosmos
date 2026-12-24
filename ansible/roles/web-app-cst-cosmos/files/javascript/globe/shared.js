@@ -1,9 +1,10 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {LAND as COARSE, gridOf, subsolar} from "../astro/astro.js";
 import {DATA} from "../upstream/data.js";
-import {watchSky} from "../dom.js";
+import {Later, lateFrom, watchSky} from "../dom.js";
 import {GLOBE, globeMarks, globeTable, repaintDelay, shade, sunView, turn} from "./model.js";
 
+const late = lateFrom(import.meta.url);
 const TURN_EDGE = 128;
 const renders = new Map();
 const members = new Map();
@@ -17,10 +18,9 @@ let flushing = false;
 let timer = 0;
 let frame = 0;
 let coarse = null;
-let fine = null;
-let fineLoad = null;
-let lights = null;
-let lightsLoad = null;
+const gridIn = ({cells, width, height, depth}) => gridOf(cells, width, height, depth);
+const fineLand = new Later("the fine land of the globe", () => late("../upstream/land.js").then(({LAND}) => gridIn(LAND)), () => renders.forEach((render) => render.edge > GLOBE.fine && dirty(render)));
+const cityLights = new Later("the city lights of the globe", () => late("../upstream/lights.js").then(({LIGHTS}) => gridIn(LIGHTS)), () => renders.forEach(dirty));
 
 function still() {
   return Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
@@ -66,29 +66,7 @@ function landFor(edge) {
   if (!coarse) {
     coarse = gridOf(DATA.land, COARSE.width, COARSE.height, 1);
   }
-  if (edge <= GLOBE.fine) {
-    return coarse;
-  }
-  if (!fineLoad) {
-    fineLoad = import("../upstream/land.js").then(({LAND}) => {
-      fine = gridOf(LAND.cells, LAND.width, LAND.height, LAND.depth);
-      renders.forEach((render) => {
-        if (render.edge > GLOBE.fine) {
-          dirty(render);
-        }
-      });
-    }, () => null);
-  }
-  return fine === null ? coarse : fine;
-}
-
-function loadLights() {
-  if (!lightsLoad) {
-    lightsLoad = import("../upstream/lights.js").then(({LIGHTS}) => {
-      lights = gridOf(LIGHTS.cells, LIGHTS.width, LIGHTS.height, LIGHTS.depth);
-      renders.forEach(dirty);
-    }, () => null);
-  }
+  return edge > GLOBE.fine && fineLand.ask() ? fineLand.module : coarse;
 }
 
 function paint(render) {
@@ -108,6 +86,7 @@ function paint(render) {
     }
   }
   const land = landFor(edge);
+  const lights = cityLights.ask();
   const made = render.made;
   if (!made || made.edge !== edge || made.land !== land || made.lights !== lights || made.latitude !== center.latitude || made.longitude !== center.longitude) {
     render.table = globeTable(edge, center, {land, lights});
@@ -232,7 +211,6 @@ function openRender(key, globe, plan, before) {
   const entering = !entered.has(globe) && plan.view === "place" && !still() ? {start: performance.now(), from: sunView(ms)} : null;
   const render = {key, view: plan.view, center: {latitude: plan.latitude, longitude: plan.longitude}, time: plan.time, globes: new Set(), canvas: null, table: null, made: null, painted: 0, edge: 0, turning: before?.turning ? {...before.turning} : entering};
   renders.set(key, render);
-  loadLights();
   return render;
 }
 

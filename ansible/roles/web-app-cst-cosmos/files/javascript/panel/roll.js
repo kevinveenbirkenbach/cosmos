@@ -1,23 +1,20 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
-import {element, icon, sheet} from "../dom.js";
+import {Later, element, icon, lateFrom, sheet} from "../dom.js";
 import {parseHotkey, pressed} from "../prefs.js";
 import {DATA} from "../upstream/data.js";
-import {AUTHOR, CRAWL, NOTICE_URL} from "../upstream/credits.js";
-import {ROLL_CSS, ROLL_ICONS, rollStars, rollTiming} from "./crawl.js";
-import {Fanfare, LEAD_MS, PHASES, SCORE, barMs} from "./fanfare.js";
-import {PAN, Pan} from "./pan.js";
 
+const late = lateFrom(import.meta.url);
 const TEXT = {roll: "Credits", sound: "Sound (M)", pause: "Pause", close: "Close (Esc)", title: "COSMOS", name: "cosmos", by: "by", notice: "Read the full notice"};
 const SOUND_KEY = parseHotkey("m");
 const CRAWL_END_TOP = 0.34;
 const RATIO_CAP = 2;
 const CRAWL_FADE = 0.94;
 
-function drawn(name) {
-  return element("svg", {viewBox: "0 0 16 16", "aria-hidden": "true", focusable: "false"}, ...Object.entries(ROLL_ICONS[name]).map(([state, d]) => element("path", {class: state, d})));
+function drawn(states) {
+  return element("svg", {viewBox: "0 0 16 16", "aria-hidden": "true", focusable: "false"}, ...Object.entries(states).map(([state, d]) => element("path", {class: state, d})));
 }
 
-function paintStars(canvas, ms, where) {
+function paintStars(canvas, starsIn) {
   const ratio = Math.min(devicePixelRatio, RATIO_CAP);
   const {clientWidth: width, clientHeight: height} = canvas;
   canvas.width = Math.round(width * ratio);
@@ -28,7 +25,7 @@ function paintStars(canvas, ms, where) {
   }
   paint.scale(ratio, ratio);
   paint.fillStyle = "#ffffff";
-  for (const {x, y, radius, alpha} of rollStars(DATA.stars, ms, where, width, height)) {
+  for (const {x, y, radius, alpha} of starsIn(width, height)) {
     paint.globalAlpha = alpha;
     paint.beginPath();
     paint.arc(x, y, radius, 0, Math.PI * 2);
@@ -45,10 +42,10 @@ function crawlFrames(space, plane) {
   return [{transform: "translateY(0px)", opacity: 1}, {opacity: 1, offset: CRAWL_FADE}, {transform: `translateY(${-(plane.offsetHeight + beyond)}px)`, opacity: 0}];
 }
 
-function crawlText() {
+function crawlText({episode, heading, paragraphs}) {
   return element("article", {class: "plane", lang: "en"},
-    element("h2", {}, element("span", {}, CRAWL.episode), element("span", {}, CRAWL.heading)),
-    ...CRAWL.paragraphs.map((text) => element("p", {}, text)));
+    element("h2", {}, element("span", {}, episode), element("span", {}, heading)),
+    ...paragraphs.map((text) => element("p", {}, text)));
 }
 
 function focused() {
@@ -57,17 +54,18 @@ function focused() {
   return inner ? inner : active;
 }
 
-function build(still, time) {
+function build(still, time, kit) {
+  const {AUTHOR, CRAWL, NOTICE_URL, Pan, ROLL_ICONS} = kit;
   const canvas = element("canvas", {class: "stars", "aria-hidden": "true"});
   const line = element("p", {class: "line", lang: "en"}, CRAWL.line);
   const title = element("div", {class: "title", lang: "en"}, element("cosmos-globe", {action: "none", ...(time ? {time} : {})}), element("span", {}, TEXT.title));
-  const plane = crawlText();
+  const plane = crawlText(CRAWL);
   const space = element("div", {class: "space"}, plane);
   const stage = element("div", {class: "stage"}, space);
   const pan = new Pan({time, author: AUTHOR, notice: NOTICE_URL, labels: TEXT});
   const button = (name, state, glyph) => element("button", {type: "button", class: name, title: TEXT[name], "aria-label": TEXT[name], ...state}, glyph);
-  const sound = button("sound", {"aria-pressed": "false", autofocus: ""}, drawn("sound"));
-  const pause = button("pause", {"aria-pressed": "false"}, drawn("pause"));
+  const sound = button("sound", {"aria-pressed": "false", autofocus: ""}, drawn(ROLL_ICONS.sound));
+  const pause = button("pause", {"aria-pressed": "false"}, drawn(ROLL_ICONS.pause));
   const close = button("close", {}, icon("close"));
   const scene = [line, title, stage, pan.node];
   const dialog = element("dialog", {class: still ? "roll still" : "roll", dir: "ltr", "aria-label": TEXT.roll, "data-sound": "off"},
@@ -75,8 +73,9 @@ function build(still, time) {
   return {dialog, canvas, line, title, space, plane, pan, sound, pause, close};
 }
 
-function film(parts) {
+function film(parts, kit) {
   const {dialog, canvas, line, title, plane, pan} = parts;
+  const {LEAD_MS, PHASES, SCORE, barMs, rollTiming} = kit;
   const timing = rollTiming(LEAD_MS, PHASES, barMs(SCORE));
   const show = (node, frames, span) => node.animate(frames, {...span, fill: "both"});
   const crawl = show(plane, null, timing.crawl);
@@ -99,9 +98,9 @@ function turn(button, on) {
   button.setAttribute("aria-pressed", String(on));
 }
 
-function music({dialog, sound, pause}, animations) {
+function music({dialog, sound, pause}, animations, kit) {
   let started = false;
-  const fanfare = new Fanfare((audible) => {
+  const fanfare = new kit.Fanfare((audible) => {
     dialog.dataset.sound = audible ? "on" : "off";
     if (!isOn(pause) && document.visibilityState !== "hidden") {
       turn(sound, audible);
@@ -109,7 +108,7 @@ function music({dialog, sound, pause}, animations) {
     if (audible && (animations.length || !started)) {
       started = true;
       const elapsed = Math.max(...animations.map(({currentTime}) => currentTime));
-      fanfare.start(animations.length ? (elapsed - LEAD_MS) / 1000 : 0);
+      fanfare.start(animations.length ? (elapsed - kit.LEAD_MS) / 1000 : 0);
     }
   });
   return fanfare;
@@ -129,9 +128,9 @@ function keyboard(dialog, flip, signal) {
   ["keydown", "keypress"].forEach((type) => window.addEventListener(type, keep, {signal, capture: true}));
 }
 
-function control(parts, animations, signal) {
+function control(parts, animations, signal, kit) {
   const {dialog, sound, pause} = parts;
-  const fanfare = music(parts, animations);
+  const fanfare = music(parts, animations, kit);
   const want = (on) => {
     fanfare.mute(!on);
     if (isOn(pause)) {
@@ -176,9 +175,12 @@ function control(parts, animations, signal) {
   });
 }
 
-export function roll(sky) {
+const kitFiles = new Later("the credits roll", () => Promise.all([late("./crawl.js"), late("./fanfare.js"), late("./pan.js"), late("../upstream/credits.js")]).then((modules) => Object.assign({}, ...modules)));
+
+export async function roll(sky) {
+  const kit = await kitFiles.get();
   const root = sky.shadowRoot;
-  if (!sky.isConnected || root.querySelector("dialog.roll")) {
+  if (!kit || !sky.isConnected || root.querySelector("dialog.roll")) {
     return;
   }
   const opener = focused();
@@ -188,8 +190,8 @@ export function roll(sky) {
   const {latitude, longitude} = globalThis.cosmos.settings;
   const where = latitude === null || longitude === null ? null : {latitude, longitude};
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const styles = sheet(`${ROLL_CSS}\n.roll .earth { inline-size: min(${PAN.side * 100}vmin, ${PAN.cap}px); }`);
-  const parts = build(still, time);
+  const styles = sheet(`${kit.ROLL_CSS}\n.roll .earth { inline-size: min(${kit.PAN.side * 100}vmin, ${kit.PAN.cap}px); }`);
+  const parts = build(still, time, kit);
   const {dialog, canvas, space, plane, pan, close} = parts;
   const life = new AbortController();
   close.addEventListener("click", () => dialog.close());
@@ -205,13 +207,13 @@ export function roll(sky) {
   root.append(dialog);
   dialog.showModal();
 
-  const shown = still ? {animations: [], crawl: null} : film(parts);
+  const shown = still ? {animations: [], crawl: null} : film(parts, kit);
   const fit = () => {
-    paintStars(canvas, ms, where);
+    paintStars(canvas, (width, height) => kit.rollStars(DATA.stars, ms, where, width, height));
     shown.crawl?.effect.setKeyframes(crawlFrames(space, plane));
     pan.fit();
   };
   fit();
   window.addEventListener("resize", fit, {signal: life.signal});
-  control(parts, shown.animations, life.signal);
+  control(parts, shown.animations, life.signal, kit);
 }

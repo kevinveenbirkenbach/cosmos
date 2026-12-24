@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion } = require("../personas");
 const { resolveTimeout } = require("../timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, pin, openStarCard, contrastsOf } = require("../_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, pin, openStarCard, contrastsOf, missingTwice } = require("../_cosmos");
 
 const PICTURE_HOSTS = ["upload.wikimedia.org", "thumb.wikimedia.org"];
 const THUMBNAIL = "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Canis_Major_constellation_map.svg/330px-Canis_Major_constellation_map.svg.png";
@@ -92,17 +92,34 @@ test("the card opens and closes by keyboard and links the article in the page la
   await expect(card(page)).not.toContainText("light years");
 });
 
-test("without the star names a pick says so in a card, and the panel says it too", async ({ page }) => {
-  await page.route(/\/upstream\/names\.js(\?|$)/, (route) => route.fulfill({ status: 404 }));
+test("without the star names a pick says so in a card, the panel says it too, and the next explore mode asks again under a new address", async ({ page }) => {
+  const { failed, arrived } = await missingTwice(page, "upstream/names.js");
   await nightSky(page, { labels: "click", wiki: "off" });
   await page.evaluate(() => window.cosmos.explore());
+  await failed(1);
   await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").stars.length)).toBeGreaterThan(0);
   await page.keyboard.press("Enter");
-  await expect(card(page), "the reason is read when the card takes the focus").toHaveAccessibleDescription(/star names could not be loaded.+Reload the page/);
+  await expect(card(page), "the reason is read when the card takes the focus").toHaveAccessibleDescription(/star names could not be loaded.+asks for them again/);
   await expect(card(page).locator("button.close")).toBeFocused();
+  await failed(2);
   await page.evaluate(() => window.cosmos.leave());
   await page.evaluate(() => window.cosmos.open());
-  await expect(group(page, "Star names").getByRole("status")).toHaveText(/star names could not be loaded.+Reload the page/);
+  await expect(group(page, "Star names").getByRole("status")).toHaveText(/star names could not be loaded.+asks for them again/);
+  const sirius = await exploreTo(page, "Sirius");
+  await page.mouse.click(sirius.x, sirius.y);
+  await expect(card(page)).toHaveAttribute("aria-label", "Sirius");
+  arrived();
+});
+
+test("star names switched on again are asked for at once, although a try failed a moment ago", async ({ page }) => {
+  const { failed, arrived } = await missingTwice(page, "upstream/names.js");
+  await nightSky(page, { labels: "always", wiki: "off" });
+  for (const times of [1, 2]) {
+    await failed(times);
+    await page.evaluate(() => ["never", "always"].forEach((labels) => (window.cosmos.settings = { labels })));
+  }
+  await expect.poll(() => drawn(page, "Sirius"), { message: "the third try brings the names" }).toBeTruthy();
+  arrived();
 });
 
 test("the text of the star card holds 4.5:1 and its focus rings 3:1 at noon, dusk and night", async ({ page }) => {

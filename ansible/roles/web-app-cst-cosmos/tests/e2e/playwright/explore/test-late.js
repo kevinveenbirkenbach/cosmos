@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { PANEL, notice, loading, full, held, opener, openingSettings, missing, sky, panelOpen, openSky, repaint } = require("../_cosmos");
+const { PANEL, TILES, BERLIN, notice, loading, full, group, held, opener, openingSettings, missing, missingTwice, flatTiles, sky, panelOpen, pin, openSky, clockedSky, repaint } = require("../_cosmos");
 
 const typingMeanwhile = async (page) => {
   const gate = await openingSettings(page);
@@ -163,4 +163,21 @@ test("settings opened while the controls for exploring load scroll with the whee
   await full(page).hover();
   await page.mouse.wheel(0, 200);
   await expect.poll(() => full(page).evaluate((node) => node.closest(".panel").scrollTop)).toBeGreaterThan(0);
+});
+
+test("with horizon.js missing twice Cosmos tries again in a minute as the panel says, until the hills are there", async ({ page }) => {
+  const { failed, arrived } = await missingTwice(page, "upstream/horizon.js");
+  await clockedSky(page);
+  await flatTiles(page);
+  await pin(page, { ...BERLIN, tiles: TILES });
+  await page.evaluate(() => (window.cosmos.settings = { skyline: "on" }));
+  await page.evaluate(() => window.cosmos.open());
+  const said = group(page, "Landscape").getByRole("status");
+  for (const times of [1, 2]) {
+    await failed(times);
+    await expect(said).toHaveText(/hills could not be loaded.+again in a minute/);
+    await page.clock.runFor(61_000);
+  }
+  await expect(said, "the hills are drawn").toBeEmpty();
+  arrived();
 });

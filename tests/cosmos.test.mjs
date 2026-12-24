@@ -320,6 +320,14 @@ test("a page that never starts the credits roll loads none of its modules: they 
   assert.deepEqual(ROLL_MODULES.filter((name) => globe.has(name)), []);
 });
 
+test("a file that loads late imports only files the page already holds, because WebKit keeps a module broken whose import failed once", () => {
+  const held = staticClosureOf("cosmos.mjs");
+  const late = [...closureOf("cosmos.mjs")].filter((name) => !held.has(name));
+  assert.ok(ROLL_MODULES.every((name) => late.includes(name)));
+  const tied = late.flatMap((name) => [...staticClosureOf(name)].filter((other) => other !== name && !held.has(other)).map((other) => `${name} imports ${other}`));
+  assert.deepEqual(tied, []);
+});
+
 test("the modules marked globe are exactly the static and dynamic import closure of globe.mjs", () => {
   const closure = closureOf("globe.mjs");
   assert.ok(closure.has("upstream/land.js"), "the closure follows the dynamic import of the fine land mask");

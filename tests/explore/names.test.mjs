@@ -231,12 +231,3 @@ test("a card follows its own star and stays where it was when that star leaves t
   live.follow([{index: 8, x: 1, y: 1}]);
   assert.deepEqual(spot(), [30, 40]);
 });
-
-test("loaded names tell the page once and are not reported as missing", async () => {
-  const calls = [];
-  const names = new card.Names(() => calls.push("loaded"), () => calls.push("told"));
-  assert.equal(await names.load(), NAMES);
-  await names.load();
-  assert.deepEqual(calls, ["loaded", "told"]);
-  assert.equal(names.failed, false);
-});
