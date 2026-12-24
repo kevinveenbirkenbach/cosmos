@@ -1,5 +1,51 @@
 # Changelog
 
+## [0.11.0] - 2026-12-24
+
+Added:
+
+- Pages: own pictures in the sky, between stars and ground, or in front
+- Pages: a ground of your own replaces horizon, skyline and map
+- Pages: *view*, *cosmos:view* and *--cosmos-horizon* say where the sky looks
+- Map: the link to OpenStreetMap stands on the map while it is drawn
+- Panel: a refused location or sensor and missing data now say what to do
+- Guide: every example runs in a test, and nineteen unclear places are fixed
+- Tests: every pull request runs in Chromium, Firefox and WebKit
+
+Changed:
+
+- Stars: from Wikidata (CC0) instead of the Yale catalogue; 918, not 902
+- Stars: seven are gone, among them Mira; eleven close pairs are new
+- Panel: six named groups, larger buttons on touch, Close stays in sight
+- Horizon: pinned to its release v0.2.0
+- Loading: 16 files instead of 19 before the first sky, all at once
+- Loading: panel, explore mode and star card arrive on their first use
+- Pages: *open()*, *explore()* and *toggle()* return a promise
+- Phone: looking around needs 38 to 57 percent less script on a weak one
+- Notice: the credits name the licence of every source as it stands today
+
+Fixed:
+
+- Sky: planets and stars stand where they are today; 0.37 degrees off before
+- Sky: risings and settings near the poles are found; transits are correct
+- Moon: its path is the one seen from your place
+- Skyline: slopes are smooth, and basins below sea level keep their depth
+- Names: 18 stars showed part of their name twice
+- Panel: readable again at night while the sky is switched off
+- Keyboard: explore mode, cards and credits give the focus back
+- Credits: text, music and Sound button work in Firefox too
+- Star card: the Wikipedia picture is asked without cookie and page address
+- Frame: a sandboxed frame without cookies gets the colours too
+- Page: a sky with a fixed time notices a new page background
+- Globe: its name follows a key the page changes later
+- Phone: the sky turns back at once when it stops following the phone
+- Place: Forget holds, also when the browser answers after it
+- Place: Forget and a new place reach every open tab of the site at once
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): sky, stars, panel, tests, CI
+
 ## [0.10.0] - 2026-12-22
 
 Added:
