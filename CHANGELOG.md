@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.11.1] - 2026-12-25
+
+Added:
+
+- Role: *meta/legal.yml* names its cookie, its storage and outside hosts
+- Role: carries the platform menu where a server runs *web-svc-menu*
+
+Changed:
+
+- Messages: star names and constellations no longer ask for a page reload
+- README: the role says when the place leaves the browser, and to whom
+
+Fixed:
+
+- Safari: star names and constellations come back after a failed load
+- Safari: skyline and map come back after a failed load
+- Safari: credits and credits roll open again after a failed load
+- Safari: the globe gets its city lights and fine land after a failed load
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): sky, globe, credits, role
+
 ## [0.11.0] - 2026-12-24
 
 Added:
