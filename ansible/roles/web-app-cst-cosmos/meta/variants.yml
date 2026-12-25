@@ -6,6 +6,9 @@
     dashboard:
       enabled: true
       shared: true
+    menu:
+      enabled: true
+      shared: true
     matomo:
       enabled: true
       shared: true
@@ -19,6 +22,9 @@
       enabled: true
       shared: true
     dashboard:
+      enabled: false
+      shared: false
+    menu:
       enabled: false
       shared: false
     matomo:

@@ -1,0 +1,41 @@
+---
+processing: []
+storage:
+  - name: cosmos
+    kind: cookie
+    purpose: preferences
+    category: essential
+    lifetime: years_1
+    party: instance
+    evidence: files/javascript/prefs.js
+  - name: cosmos-place
+    kind: local_storage
+    purpose: preferences
+    category: essential
+    lifetime: deletion
+    party: instance
+    evidence: files/javascript/prefs.js
+external_hosts:
+  - host: www.wikidata.org
+    purpose: content
+    country: US
+    safeguard: consent
+    evidence: files/javascript/explore/card.js
+  - host: "*.wikipedia.org"
+    purpose: content
+    country: US
+    safeguard: consent
+    evidence: files/javascript/explore/card.js
+  - host: "*.wikimedia.org"
+    purpose: content
+    country: US
+    safeguard: consent
+    evidence: files/javascript/explore/card.js
+ai:
+  interaction: false
+  synthetic: false
+  models: none
+publishes_user_content: false
+native_entry:
+  route: none
+  reason: "The page is the sky itself and has no menu or footer; the platform bar carries the legal entries."
