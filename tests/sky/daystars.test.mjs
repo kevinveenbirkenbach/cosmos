@@ -65,6 +65,9 @@ test("planets are drawn only when asked for, at night like stars", () => {
   assert.ok(drawn.length > 0);
   assert.ok(drawn.every(({planet}) => ["jupiter", "saturn"].includes(planet)));
   assert.deepEqual(draw(NOON, {...OFF, planets: ["venus"]}, true).drawn.planets, [], "by day a planet hides like a star");
+  const outlines = (ms, layers) => draw(ms, {...OFF, ...layers}, true).log.filter(([name]) => name === "stroke").length;
+  assert.equal(draw(NIGHT, {...OFF, planets: ["saturn"]}, true).drawn.planets.length, 1);
+  assert.deepEqual([outlines(NIGHT, {planets: ["saturn"]}), outlines(NOON, {planets: ["venus"], daystars: true}) - outlines(NOON, {daystars: true})], [0, 1], "by day a planet has the outline of the stars, at night none");
 });
 
 test("a name in the sky holds 4.5:1 at every height of the sun, and stays a soft white at night", () => {

@@ -66,7 +66,7 @@ test("a table pixel's light share is the mean of the lights cells one device pix
   let seed = 11;
   const cells = Uint8Array.from({length: 360 * 180}, () => {
     seed = (seed * 1103515245 + 12345) % 2147483648;
-    return seed % 4;
+    return Math.floor((seed / 2147483648) * 4);
   });
   const grid = {width: 360, height: 180, depth: 2, cells};
   const center = {latitude: 10.3, longitude: 20.7};
@@ -87,6 +87,7 @@ test("a table pixel's light share is the mean of the lights cells one device pix
     const latitude = Math.asin(table[slot + 2]) / RAD;
     const longitude = Math.atan2(table[slot + 1], table[slot]) / RAD;
     const expected = span > 1 ? block(latitude, longitude, span) : gridShare(latitude, longitude, grid);
+    assert.ok(expected > 0, `${edge} px look at a place with lights`);
     near(table[slot + 4], expected, 1e-4, `${edge} px`);
   }
   assert.ok(globeTable(32, center, {land: COARSE, lights: null}).every((value, index) => index % 5 !== 4 || value === 0), "no lights before the grid arrives");

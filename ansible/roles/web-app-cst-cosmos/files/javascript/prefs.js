@@ -18,7 +18,7 @@ export const LAYERS = Object.freeze({planets: "off", paths: Object.freeze([]), s
 export const LANDSCAPE = ["skyline", "map"];
 const PATIENCE_MS = 300;
 export const TOLD = {
-  settings: {loading: "The Cosmos settings are loading.", failed: "The Cosmos settings could not be loaded. Open them again, or reload the page.", source: {text: "All sources and licence texts", href: "https://github.com/kevinveenbirkenbach/cosmos/blob/main/NOTICE.md"}},
+  settings: {loading: "The Cosmos settings are loading.", failed: "The Cosmos settings could not be loaded. Open them again, or reload the page.", source: {text: "All sources and notices", href: "https://github.com/kevinveenbirkenbach/cosmos/blob/main/NOTICE.md"}},
   explore: {loading: "The controls for exploring the sky are loading.", failed: "The controls for exploring the sky could not be loaded. Try again, or reload the page."},
 };
 

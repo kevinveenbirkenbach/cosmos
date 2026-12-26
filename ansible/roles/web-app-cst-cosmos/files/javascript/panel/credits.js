@@ -96,6 +96,6 @@ export class CreditList {
       element("ul", {}, ...entries.map(credit)),
       element("p", {}, "With thanks"),
       element("ul", {}, ...this.#module.THANKS.map(thanked)),
-      element("p", {}, link(this.#module.NOTICE_URL, "All sources and licence texts", {class: "alone"})));
+      element("p", {}, link(this.#module.NOTICE_URL, "All sources and notices", {class: "alone"})));
   }
 }

@@ -55,6 +55,7 @@ test("a repaint asks for a missing file at most once a minute, a visitor at once
     }
     return "there";
   }, () => calls.push("loaded"), () => calls.push("told"));
+  assert.equal(later.failed, false, "nothing is missing before somebody asks");
   const repaint = async () => {
     later.ask();
     await new Promise((resolve) => setImmediate(resolve));
@@ -76,4 +77,25 @@ test("a repaint asks for a missing file at most once a minute, a visitor at once
   assert.equal(later.ask(), "there");
   assert.deepEqual(calls, ["asked", "loaded", "told"], "a forgotten failure does not hold the next repaint back");
   assert.equal(later.failed, false);
+});
+
+test("a sky that nobody moves asks again at the next full minute, also when the file fails some seconds after it was asked for", async (t) => {
+  const OFFSET = 50;
+  t.mock.timers.enable({apis: ["Date"], now: 5 * MINUTE + OFFSET + 2});
+  t.mock.method(console, "warn", () => null);
+  const asked = [];
+  let fail = null;
+  const later = new Later("the test file", () => new Promise((_, reject) => {
+    asked.push(Date.now());
+    fail = reject;
+  }));
+  for (const minute of [6, 7, 8]) {
+    later.ask();
+    t.mock.timers.tick(3000);
+    fail(new Error("missing"));
+    await new Promise((resolve) => setImmediate(resolve));
+    later.ask();
+    t.mock.timers.setTime(minute * MINUTE + OFFSET);
+  }
+  assert.deepEqual(asked.map((ms) => Math.floor(ms / MINUTE)), [5, 6, 7], "one request in every minute, none in between");
 });

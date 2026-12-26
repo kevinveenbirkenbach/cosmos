@@ -297,17 +297,23 @@ flowchart TD
 
 ### Role
 
-- [ ] An inventory group `web-app-cst-cosmos` and core's
-      `meta/custom_roles.yml` entry pinned to a tag and its commit make
-      core's `make roles-pull` place the role.
-- [ ] Every core role lint passes on the placed role.
+- [x] Core's `meta/official_roles.yml` entry, pinned to a tag and its
+      commit, makes core's `make roles-pull` place the role in every
+      checkout. Only a deploy needs the inventory group
+      `web-app-cst-cosmos`. (Changed by core requirement 142: before, the
+      file was called `meta/custom_roles.yml`, and the pull needed the group
+      too.)
+- [x] Every core role lint passes on the role: in every pull request the job
+      `core` copies the role, as it will be after the merge, into a checkout
+      of core's `main` and runs core's lints there. A release tag is set on
+      such a merge.
 - [ ] A deploy publishes the library and its assets into
       `lookup('cdn', 'web-app-cst-cosmos').role.release` and serves the
       standalone page at `https://cosmos.<DOMAIN_PRIMARY>/` from the same files
       without a container.
 - [ ] `/_infinito/cdn/roles/web-app-cst-cosmos/latest/js/cosmos.js` answers
       200 with a JavaScript MIME type on a designed app's vhost.
-- [ ] The deployment default needs no role variable: core passes
+- [x] The deployment default needs no role variable: core passes
       `HOST_TIMEZONE` as the `data-cosmos` key `zone`, and `Europe/Berlin`
       resolves within 0.5° of 52.5° N 13.4° E while `UTC` resolves to no
       place.
@@ -336,7 +342,8 @@ flowchart TD
   - [x] Custom sky colors and their fallback.
   - [x] Hotkey matcher, attribute parsing, settings cookie codec.
 - **Integration**
-  - [ ] Core's `make roles-pull` places the role and its lints pass.
+  - [x] Core's `make roles-pull` places the role, and core's lints pass on
+        it in every pull request.
   - [ ] A deploy serves `cosmos.js` same-origin under `/_infinito/cdn/` on an
         app vhost and the standalone page on `cosmos.<DOMAIN_PRIMARY>`.
 - **E2E**

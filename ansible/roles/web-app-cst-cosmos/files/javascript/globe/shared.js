@@ -1,5 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {LAND as COARSE, gridOf, subsolar} from "../astro/astro.js";
+import {MINUTE} from "../astro/math.js";
 import {DATA} from "../upstream/data.js";
 import {Later, lateFrom, watchSky} from "../dom.js";
 import {GLOBE, globeMarks, globeTable, repaintDelay, shade, sunView, turn} from "./model.js";
@@ -19,8 +20,8 @@ let timer = 0;
 let frame = 0;
 let coarse = null;
 const gridIn = ({cells, width, height, depth}) => gridOf(cells, width, height, depth);
-const fineLand = new Later("the fine land of the globe", () => late("../upstream/land.js").then(({LAND}) => gridIn(LAND)), () => renders.forEach((render) => render.edge > GLOBE.fine && dirty(render)));
-const cityLights = new Later("the city lights of the globe", () => late("../upstream/lights.js").then(({LIGHTS}) => gridIn(LIGHTS)), () => renders.forEach(dirty));
+const fineLand = new Later("the fine land of the globe", () => late("../upstream/land.js").then(({LAND}) => gridIn(LAND)), () => renders.forEach((render) => render.edge > GLOBE.fine && dirty(render)), schedule);
+const cityLights = new Later("the city lights of the globe", () => late("../upstream/lights.js").then(({LIGHTS}) => gridIn(LIGHTS)), () => renders.forEach(dirty), schedule);
 
 function still() {
   return Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
@@ -124,14 +125,24 @@ function stop() {
   }
 }
 
+function lacking({edge}) {
+  return cityLights.failed || (edge > GLOBE.fine && fineLand.failed);
+}
+
+function dueAt(render) {
+  if (render.painted && lacking(render)) {
+    return render.painted + MINUTE;
+  }
+  return render.painted && render.time === null ? render.painted + repaintDelay(render.edge) : Infinity;
+}
+
 function schedule() {
   stop();
   if (hidden()) {
     return;
   }
-  const live = [...renders.values()].filter((render) => render.time === null && render.painted);
-  if (live.length) {
-    const due = Math.min(...live.map((render) => render.painted + repaintDelay(render.edge)));
+  const due = Math.min(...[...renders.values()].map(dueAt));
+  if (due < Infinity) {
     timer = window.setTimeout(tick, Math.max(0, due - Date.now()));
   }
   if ([...renders.values()].some((render) => render.turning)) {
@@ -143,7 +154,7 @@ function tick() {
   timer = 0;
   const now = Date.now();
   renders.forEach((render) => {
-    if (render.time === null && render.painted && render.painted + repaintDelay(render.edge) <= now) {
+    if (dueAt(render) <= now) {
       paint(render);
     }
   });

@@ -2,14 +2,9 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {browser, load, loadEntries} from "./fixtures/browser.mjs";
 
-test("the stub reproduces webcomponents-lite 0.7: document.createElement resets a defined dashed tag to HTMLElement", async () => {
-  const {create, library} = await load(browser({legacyPolyfill: true}));
-  assert.ok(!(create("cosmos-globe") instanceof library.CosmosGlobe));
-  assert.equal(typeof create("cosmos-globe").draw, "undefined");
-});
-
 test("under webcomponents-lite 0.7 the mounted sky keeps its class and refreshes on connect", async () => {
-  const {body, root, reported, library} = await load(browser({legacyPolyfill: true}));
+  const {body, root, reported, create, library} = await load(browser({legacyPolyfill: true}));
+  assert.ok(!(create("cosmos-globe") instanceof library.CosmosGlobe), "the stand-in for the polyfill takes the class away, as the real one does");
   assert.deepEqual(reported.map(String), []);
   assert.equal(body.children.length, 1);
   const [sky] = body.children;

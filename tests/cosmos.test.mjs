@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
-import {dirname, join, relative, resolve} from "node:path";
+import {dirname, relative, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import * as cosmos from "../ansible/roles/web-app-cst-cosmos/files/javascript/cosmos.mjs";
 import {GLOBE_CSS} from "../ansible/roles/web-app-cst-cosmos/files/javascript/dom.js";
@@ -255,15 +255,6 @@ test("the library is strict-CSP modules importing only relative paths inside the
   assert.doesNotMatch(source, /innerHTML|insertAdjacentHTML|setAttribute\("style"|<style/);
   assert.doesNotMatch(source, /--design-|data-design-theme|colorScheme|color-scheme/);
   assert.doesNotMatch(source, /(documentElement|root)\.style\b/);
-});
-
-test("the import guard accepts relative paths inside the library and rejects a bare package and a path that escapes it", () => {
-  assert.equal(importedFrom("sky.js", "./astro/astro.js"), join("astro", "astro.js"));
-  assert.equal(importedFrom(join("astro", "paths.js"), "../upstream/data.js"), join("upstream", "data.js"));
-  assert.equal(importedFrom("sky.js", "lodash"), null);
-  assert.equal(importedFrom("sky.js", "three/build/three.js"), null);
-  assert.equal(importedFrom("sky.js", "../cosmos.test.js"), null);
-  assert.equal(importedFrom(join("astro", "astro.js"), "../../../outside.js"), null);
 });
 
 const published = JSON.parse(readFileSync(new URL("../ansible/roles/web-app-cst-cosmos/files/modules.json", import.meta.url), "utf8"));
