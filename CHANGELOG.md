@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.11.3] - 2026-12-26
+
+Changed:
+
+- README: how core places the role, and what a deploy needs
+- Embedding: when a tile service elsewhere needs a processing agreement
+
+Fixed:
+
+- Globe: city lights and fine land load again a minute after a failed load
+- Credits: the link to the notice file says what the file holds
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): globe, credits, docs
+
 ## [0.11.2] - 2026-12-25
 
 Fixed:

@@ -306,10 +306,12 @@ flowchart TD
 - [x] No lint of core that the job `core` runs names the role in an error: in
       every pull request the job copies the role, as it will be after the
       merge, into a checkout of core's `main` and runs core's pytest lints
-      there. What it does not see stands in
-      [012](ci/012-core-compatibility.md), for example a failure that does
-      not name the role, ansible-lint and ESLint. A release tag is set on
-      such a merge.
+      there. A failed assertion that does not name the role counts as one
+      about core and leaves the job green. A lint that does not load or
+      finish turns it red, even when it does not name the role. ansible-lint
+      and ESLint are not part of the job; what else it does not see stands in
+      [012](ci/012-core-compatibility.md). A release tag is set on such a
+      merge.
 - [ ] A deploy publishes the library and its assets into
       `lookup('cdn', 'web-app-cst-cosmos').role.release` and serves the
       standalone page at `https://cosmos.<DOMAIN_PRIMARY>/` from the same files
