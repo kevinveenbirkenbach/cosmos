@@ -12,7 +12,7 @@ The contract for apps and pages that embed the library is [docs/embedding.md](ht
 ## Features
 
 - **Real sky:** Sun, moon with its phase, and the catalogue stars to magnitude 4.5 stand where they stand for the viewer right now.
-- **Prompt-free place:** The timezone gives the place without asking; precise GPS is used silently when the browser already allows it, else on a click. The place leaves the browser only as the tile coordinates of a tile service, when the page names one and the skyline or the map is on; a deployment that names a tile service on another origin needs a legal basis or a processing agreement for that ([embedding guide](https://github.com/kevinveenbirkenbach/cosmos/blob/main/docs/embedding.md)).
+- **Prompt-free place:** The timezone gives the place without asking; precise GPS is used silently when the browser already allows it, else on a click. The place leaves the browser only as the tile coordinates of a tile service, when the page names one and the skyline or the map is on; a deployment that names a tile service on another origin needs a legal basis for that, and a processing agreement as well when the service works on its behalf ([embedding guide](https://github.com/kevinveenbirkenbach/cosmos/blob/main/docs/embedding.md)).
 - **Phone orientation:** On a phone the sky turns with the device and shows the direction it points at.
 - **Corporate colors:** `--cosmos-*` custom properties hand the sky colors and a text color with at least 4.5:1 against the upper sky to every design.
 - **Keyboard and menus:** `Alt+Shift+C` opens the settings; apps hook them into their own menus through `<cosmos-globe>`, `data-cosmos-open`, `window.cosmos` and `#cosmos`.

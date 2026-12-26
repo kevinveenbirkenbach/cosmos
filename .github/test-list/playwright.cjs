@@ -28,7 +28,7 @@ class TestList {
   }
 
   onEnd() {
-    writeFileSync(this.outputFile, [...this.lines.values()].join(""));
+    writeFileSync(this.outputFile, [...this.lines.values()].sort().join(""));
   }
 
   printsToStdio() {

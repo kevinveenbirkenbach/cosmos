@@ -7,7 +7,8 @@ module.exports = defineConfig({
   testMatch: ["playwright.spec.js", "guide/*.spec.js"],
   outputDir: "build/test-results",
   globalTimeout: 8 * 60_000,
-  workers: 1,
+  fullyParallel: true,
+  workers: 2,
   reporter: [
     ["list"],
     ["github"],
