@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.11.4] - 2026-12-26
+
+Fixed:
+
+- Tests: a visitor's answer to the cookie window survives the test setup
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): tests
+
 ## [0.11.3] - 2026-12-26
 
 Changed:

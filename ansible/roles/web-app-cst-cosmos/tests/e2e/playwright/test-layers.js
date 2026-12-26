@@ -51,13 +51,13 @@ test.describe("sky layers", () => {
   test("every layer at its default, and a cookie of the release before, draw the pixels of a sky without a cookie", async ({ page }) => {
     let night = "";
     for (const time of [MOMENTS.noon, MOMENTS.night]) {
-      await page.context().clearCookies();
+      await page.context().clearCookies({ name: "cosmos" });
       await pinned(page, time);
       night = await fingerprint(page);
       const fresh = await page.evaluate(() => document.querySelector("cosmos-sky").settings);
       await settingsTo(page, DEFAULTS);
       expect(await fingerprint(page), `layers at their defaults at ${time}`).toBe(night);
-      await page.context().clearCookies();
+      await page.context().clearCookies({ name: "cosmos" });
       await page.context().addCookies([{ name: "cosmos", value: "mode=full&horizon=on&labels=never&wiki=off", url: appBaseUrl }]);
       await pinned(page, time);
       expect(await fingerprint(page), `an old cookie at ${time}`).toBe(night);
@@ -291,7 +291,7 @@ test.describe("sky layers", () => {
       ["daystars-noon", MOMENTS.noon, { daystars: "on", planets: "on" }],
     ];
     for (const [name, time, values] of shots) {
-      await page.context().clearCookies();
+      await page.context().clearCookies({ name: "cosmos" });
       await pinned(page, time);
       const before = await fingerprint(page);
       await settingsTo(page, values);

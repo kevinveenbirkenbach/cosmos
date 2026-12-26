@@ -227,6 +227,7 @@ test.describe("globe embedding", () => {
     });
 
     test("globe.js alone defines the globe and nothing else, loads only globe files and touches no storage", async ({ page, request }) => {
+      await page.context().clearCookies();
       const requests = [];
       page.on("request", (request) => requests.push(request.url()));
       await page.addInitScript(() => {
@@ -289,6 +290,7 @@ test.describe("globe embedding", () => {
 
   test.describe("privacy and traffic", () => {
     test("the settings keep their keys and two globes store nothing and load only the fine land mask and the city lights beyond the library", async ({ page }) => {
+      await page.context().clearCookies();
       const requests = [];
       page.on("request", (request) => requests.push(request.url()));
       await probe(page, FULL, "", { config: {} });

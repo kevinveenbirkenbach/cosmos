@@ -100,13 +100,13 @@ test.describe("public coordinates", () => {
 
   test("a page load with cosmos alone requests only the library and keeps nothing but the GPS place", async ({ browser }) => {
     const library = `${appBaseUrl}/js/`;
-    const plainContext = await browser.newContext({ ignoreHTTPSErrors: true });
+    const plainContext = await browser.newContext({ ignoreHTTPSErrors: true, storageState: { cookies: [], origins: [] } });
     const plain = await traffic(await plainContext.newPage(), "/cosmos-probe/traffic.html");
     expect(plain.requests.filter((url) => !url.startsWith(library) && !url.endsWith("/cosmos-probe/traffic.html"))).toEqual([]);
     expect(plain.storage).toEqual({ local: [], session: [] });
     expect(plain.cookies).toEqual([]);
     await plainContext.close();
-    const locatedContext = await browser.newContext({ ignoreHTTPSErrors: true });
+    const locatedContext = await browser.newContext({ ignoreHTTPSErrors: true, storageState: { cookies: [], origins: [] } });
     const page = await locatedContext.newPage();
     await stubGps(page, MUNICH);
     const located = await traffic(page, "/cosmos-probe/traffic-gps.html");
