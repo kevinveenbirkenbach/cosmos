@@ -65,16 +65,19 @@ test("a picture holds every star above its ridge, over flat land, behind hills a
   const [size, view] = [{width: 1280, height: 800}, {azimuth: 200, altitude: 5, fov: 100, anchor: 0.5, square: true}];
   for (const [profile, bare] of [[null, false], [HILLS, false], [null, true]]) {
     const land = {profile, map: null};
-    const {at, inside, reach} = sceneOf({view, bare, ...size, land});
+    const {at, dim, inside, reach} = sceneOf({view, bare, ...size, land});
     const wanted = DATA.stars.flatMap((entry, index) => {
       const {alt, az} = plainStar(entry, NIGHT, PLACES[0]);
       const point = at(alt, az);
       return (bare || !behind(profile, alt, az)) && Math.abs(point.lon) <= reach && inside(point, 4) ? [index] : [];
     });
-    const {paint} = recorder();
+    const {log, paint} = recorder();
     const drawn = paintSky(paint, {ms: NIGHT, where: PLACES[0], look: tones(NIGHT, 52.5, 13.4), view, turned: true, bare, guest: false, ...size, land, front: paint});
     assert.ok(wanted.length > 50, "the view holds stars");
     assert.deepEqual(drawn.stars.map(({index}) => index), wanted);
+    const [, , upper] = log.find(([name]) => name === "createLinearGradient");
+    assert.ok(upper <= at(90, view.azimuth).y, "the sky changes its colour all the way up to the zenith");
+    assert.deepEqual([dim(5), dim(-5) < 1], [1, bare], "without a horizon what stands below it is fainter");
   }
 });
 

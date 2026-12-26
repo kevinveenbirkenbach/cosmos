@@ -4,7 +4,7 @@ import {DATA} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upst
 import {NAMES} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/names.js";
 import {browser} from "../fixtures/browser.mjs";
 import * as card from "../../ansible/roles/web-app-cst-cosmos/files/javascript/explore/card.js";
-import {nameInk, overlaps} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
+import {nameInk, overlaps, paintSymbols} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
 import {prefsCookie, readPrefs} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
 
 test("names.js holds one row per catalogue star, in its order", () => {
@@ -159,10 +159,22 @@ test("a picked star is named even where every spot around it is taken", () => {
   const names = [["Sirius", "α CMa"], ["Mirzam", "β CMa"]];
   const stack = [{index: 0, x: 100, y: 100, mag: -1.5}, {index: 1, x: 100, y: 100, mag: 2.0}];
   assert.deepEqual(labels(stack, names, {always: true, picked: null}).texts.map(({text}) => text), ["Sirius", "Mirzam"]);
-  const crowd = [0, 1, 2, 3, 4].map((index) => ({index, x: 100, y: 100, mag: index}));
+  const crowd = [0, 1, 2, 3, 4].map((index) => ({index, x: 100, y: 100, mag: index / 2}));
   const many = [["A", ""], ["B", ""], ["C", ""], ["D", ""], ["E", ""]];
   assert.deepEqual(labels(crowd, many, {always: true, picked: 4}).texts.map(({text}) => text).slice(0, 1), ["E"]);
-  assert.ok(!labels(crowd, many, {always: true, picked: null}).texts.some(({text}) => text === "E"), "an unpicked fifth name finds no free spot and stays off");
+  const {texts} = labels(crowd, many, {always: true, picked: null});
+  assert.deepEqual(texts.map(({text}) => text), ["A", "B", "C", "D"], "an unpicked fifth name finds no free spot and stays off");
+  const signs = [{planet: "mars", symbol: "♂", x: 100, y: 100}];
+  const signed = (taken) => {
+    const written = [];
+    const all = paintSymbols({measureText: () => ({width: 7}), fillText: (symbol) => written.push(symbol)}, signs, taken);
+    return {written, own: all.slice(taken.length)};
+  };
+  const {written, own: [first]} = signed([]);
+  assert.deepEqual(written, ["♂"]);
+  const moved = signed([first]);
+  assert.deepEqual([moved.written, overlaps(moved.own[0], [first])], [["♂"], false], "a sign goes beside the name that stands in its first place");
+  assert.deepEqual(signed([{x: 40, y: 40, width: 120, height: 120}]).written, [], "no free place, no sign");
 });
 
 test("each star name takes the ink that suits the place it stands on", () => {
@@ -185,7 +197,9 @@ function cardOn() {
     get() {
       const spots = styles.has(this) ? styles.get(this) : new Map();
       styles.set(this, spots);
-      return {spots, setProperty: (name, value) => spots.set(name, value)};
+      return {spots, setProperty: (name, value) => spots.set(name, value), set background(value) {
+        spots.set("background", value);
+      }};
     },
   });
   globalThis.HTMLElement.prototype.remove = function () {
@@ -216,6 +230,12 @@ test("each card is a named dialog that reads its own facts, and only one is open
     assert.ok(textOf(facts[0]).trim(), "the facts are text");
   }
   assert.equal(textOf(root.children[0]).includes("no names today"), true);
+  live.openPlanet({index: "jupiter", planet: "jupiter", x: 10, y: 20}, jupiter, () => true);
+  const [patch] = nodesOf(root.children[0]).filter((child) => child.getAttribute("class") === "swatch");
+  assert.equal(patch.style.spots.get("background"), "rgb(1 2 3)", "the patch has the colour of the planet");
+  const [track] = nodesOf(root.children[0]).filter((child) => child.getAttribute("class") === "path");
+  track.listeners.filter(([type]) => type === "click").forEach(([, press]) => press());
+  assert.equal(track.getAttribute("aria-pressed"), "true", "the switch of the path shows what it did");
   assert.equal(live.close(), true);
   assert.equal(live.close(), false, "a closed card closes once");
   assert.equal(closes(), 1);

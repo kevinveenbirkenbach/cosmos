@@ -333,6 +333,7 @@ export class Slots {
 }
 
 const PAUSE_MS = 60000;
+const SECOND_MS = 1000;
 const missed = new Map();
 
 export function lateFrom(base) {
@@ -375,6 +376,7 @@ export class Later {
 
   get() {
     if (!this.#loading) {
+      const asked = Date.now();
       this.#loading = this.#load().then((module) => {
         this.module = module;
         this.failed = false;
@@ -384,7 +386,7 @@ export class Later {
       }, (error) => {
         this.#loading = null;
         this.failed = true;
-        this.#restedAt = Date.now() + PAUSE_MS;
+        this.#restedAt = asked - (asked % SECOND_MS) + PAUSE_MS;
         console.warn(`cosmos: ${this.#name} could not be loaded`, error);
         this.#told?.();
         return null;

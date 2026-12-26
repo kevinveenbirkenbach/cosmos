@@ -48,7 +48,8 @@ settings, the same address.
    `files/javascript/cosmos.mjs` inside the role into the address of the
    script. That file will not be there any more. The role names its library
    version in `meta/`, and core takes the mark from there. This is a change
-   in core and goes first, in a form that works for both roles.
+   in core and is on its `main` before the role moves, in a form that works
+   for both roles.
 7. **Where the library lives** (*proposal*): `library/` at the root of this
    repository takes `files/` and `locale/` of today's role. The tests, the
    tools and the guide follow the new path; no line of the library changes.
@@ -84,20 +85,25 @@ flowchart TD
         A3 -- "🔴 no: fix" --> A2
     end
     A3 -- "🟢 yes" --> B1
-    subgraph B["🧱 B · Role repository"]
-        B1["🧰 Core's tool renders the frame"]
-        B1 --> B2["🚚 Role moves and downloads the archive"]
-        B2 --> B3{"🧪 Verify of core green?"}
-        B3 -- "🔴 no: fix" --> B2
+    subgraph B["🔗 B · Core gets ready"]
+        B1["🏷️ Mark of the version from meta/, for both roles"]
+        B1 --> B2{"🧪 Old role still green on core's main?"}
+        B2 -- "🔴 no: fix" --> B1
     end
-    B3 -- "🟢 yes" --> C1
-    subgraph C["🔗 C · Core"]
-        C1["🏷️ Mark of the version from meta/"]
-        C1 --> C2["📇 New entry replaces the old one"]
-        C2 --> C3{"💬 Owner feedback on a test server?"}
-        C3 -- "✏️ changes" --> B2
+    B2 -- "🟢 yes" --> C1
+    subgraph C["🧱 C · Role repository"]
+        C1["🧰 Core's tool renders the frame"]
+        C1 --> C2["🚚 Role moves and downloads the archive"]
+        C2 --> C3{"🧪 Verify of core green?"}
+        C3 -- "🔴 no: fix" --> C2
     end
-    C3 -- "👍 fits" --> D1["🧹 Role leaves this repository"]
+    C3 -- "🟢 yes" --> D1
+    subgraph D["📇 D · Core takes the new role"]
+        D1["📇 New entry replaces the old one"]
+        D1 --> D2{"💬 Owner feedback on a test server?"}
+        D2 -- "✏️ changes" --> C2
+    end
+    D2 -- "👍 fits" --> E1["🧹 Role leaves this repository"]
 ```
 
 ## Acceptance Criteria
@@ -129,6 +135,9 @@ flowchart TD
 
 ### Core
 
+- [ ] Before the role moves, core's `main` takes the mark of the version from
+  `meta/` where a role names it there, and a deploy of the old role is still
+  green.
 - [ ] `meta/official_roles.yml` lists `web-app-cosmos` with `bundled: true`,
   and a run of core prints no warning about an old role name.
 - [ ] The address of the script carries a mark that changes with the library

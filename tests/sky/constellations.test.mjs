@@ -42,7 +42,7 @@ async function figured(ms, cookie) {
 
 function written(anchors, taken) {
   const texts = [];
-  const paint = {measureText: (text) => ({width: text.length * 6}), fillText: (text, x, y) => texts.push({text, x, y})};
+  const paint = {measureText: (text) => ({width: text.length * 6}), fillText: (text, x, y) => texts.push({text, x, y, ink: paint.fillStyle})};
   paintFigureNames(paint, anchors, taken);
   return texts;
 }
@@ -140,6 +140,7 @@ test("Orion's name is written inside its figure and moves aside, or stays unwrit
   const [xs, ys] = [figure.map(({x}) => x), figure.map(({y}) => y)];
   const free = written(drawn.figures, []).find(({text}) => text === "Orion");
   assert.ok(free.x >= Math.min(...xs) && free.x <= Math.max(...xs) && free.y >= Math.min(...ys) && free.y <= Math.max(...ys), "the name sits within the figure");
+  assert.equal(free.ink, FIGURE_COLORS[1], "the name has the colour of its figure");
   const label = {x: orion.x - 5, y: orion.y - 4, width: 10, height: 8};
   const moved = written(drawn.figures, [label]).find(({text}) => text === "Orion");
   assert.ok(moved && moved.y !== free.y, "the name moves off the label");
@@ -173,7 +174,9 @@ test("the day inks of the figure lines, the zodiac and the ecliptic keep 3:1 aga
     for (let share = 0; share <= 1; share += 0.1) {
       const sky = mix(top, bottom, share);
       for (const base of [FIGURES.line, FIGURES.zodiac, COLORS.sun]) {
-        assert.ok(contrast(tintInk(sky, base), sky) >= DAY.contrast, `${base} at ${alt}, share ${share.toFixed(1)}`);
+        const ink = tintInk(sky, base);
+        assert.ok(contrast(ink, sky) >= DAY.contrast, `${base} at ${alt}, share ${share.toFixed(1)}`);
+        assert.ok(contrast(base, sky) < DAY.contrast || ink.every((value, channel) => Math.abs(value - base[channel]) <= 1), `${base} is readable at ${alt} and keeps its colour`);
       }
     }
   }

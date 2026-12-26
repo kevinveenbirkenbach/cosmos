@@ -116,7 +116,7 @@ test("with the panel answered 404 the visitor reads it and reaches the sources, 
   const { back, asked } = await missing(page, "panel/panel.js");
   await page.keyboard.press("Alt+Shift+KeyC");
   await expect(notice(page)).toHaveText("The Cosmos settings could not be loaded. Open them again, or reload the page.");
-  await expect(sky(page).getByRole("link", { name: "All sources and licence texts" })).toHaveAttribute("href", /NOTICE\.md$/);
+  await expect(sky(page).getByRole("link", { name: "All sources and notices" })).toHaveAttribute("href", /NOTICE\.md$/);
   expect(await panelOpen(page)).toBe(false);
   const before = asked();
   await back();
@@ -130,7 +130,7 @@ test("with the panel answered 404 the visitor reads it and reaches the sources, 
 test("a second failure in a row still shows one link to the sources, and none while the settings load again", async ({ page }) => {
   const answers = [];
   await page.route(PANEL, (route) => new Promise((done) => answers.push(() => done(route.fulfill({ status: 404 })))));
-  const sources = sky(page).getByRole("link", { name: "All sources and licence texts" });
+  const sources = sky(page).getByRole("link", { name: "All sources and notices" });
   await openSky(page);
   for (const round of [1, 2]) {
     await page.keyboard.press("Alt+Shift+KeyC");

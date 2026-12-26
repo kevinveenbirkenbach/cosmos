@@ -299,6 +299,30 @@ test.describe("globe", () => {
     });
   }
 
+  for (const [name, other] of [["lights", "land"], ["land", "lights"]]) {
+    test(`a globe of one fixed moment, alone on its page, asks for ${name}.js again within a minute and rests once it is there`, async ({ browser }) => {
+      const own = await context(browser);
+      const page = await own.newPage();
+      const { failed, arrived } = await missingTwice(page, `upstream/${name}.js`);
+      await page.clock.install({ time: new Date(NOON) });
+      const loaded = evaluated(page, `/upstream/${other}.js`);
+      await probe(page, ONLY, `<cosmos-globe id="still" size="128" latitude="52.5" longitude="13.4" time="${MOMENTS.night}"></cosmos-globe>`);
+      await loaded;
+      await painted(page, "still");
+      const without = await dataUrl(page, "still");
+      for (const times of [1, 2]) {
+        await failed(times);
+        await page.clock.runFor(61_000);
+      }
+      await expect.poll(() => dataUrl(page, "still"), { message: `${name}.js reaches the globe` }).not.toBe(without);
+      arrived();
+      const whole = await paints(page, "still");
+      await page.clock.runFor(5 * 60_000);
+      expect(await paints(page, "still"), "a whole globe of one fixed moment paints nothing more").toEqual(whole);
+      await own.close();
+    });
+  }
+
   test.describe("city lights", () => {
     test("the city lights load once with a globe and not at all without one", async ({ browser }) => {
       for (const [label, body, count] of [["no globe", "", 0], ["one globe", `<cosmos-globe id="g" size="32"></cosmos-globe>`, 1]]) {

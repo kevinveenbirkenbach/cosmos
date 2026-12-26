@@ -1,6 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {speakers} from "../fixtures/sound.mjs";
 import {Fanfare, SCORE, THEME, LEAD_MS, PHASES, DURATION_MS, barMs, events, held} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/fanfare.js";
+import {rollTiming} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/crawl.js";
 
 const VOICES = ["melody", "chords", "bass", "timpani"];
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -64,9 +66,12 @@ test("the phases cover every bar once, in the order title, crawl, pan, final", (
   assert.equal(next, SCORE.bars + 1);
 });
 
-test("the roll lasts the lead plus every bar of the score, about a minute and three quarters", () => {
-  assert.equal(DURATION_MS, LEAD_MS + SCORE.bars * SCORE.beats * 60000 / SCORE.tempo);
-  assert.equal(barMs(SCORE), SCORE.beats * 60000 / SCORE.tempo);
+test("the film ends with the last bar of the music, after about a minute and three quarters", () => {
+  const {final} = rollTiming(LEAD_MS, PHASES, barMs(SCORE));
+  const music = Math.max(...events(SCORE, 0).map(({start, length}) => start + length));
+  assert.ok(Math.abs(final.delay + final.duration - LEAD_MS - music * 1000) < 1e-6);
+  assert.ok(Math.abs(final.delay + final.duration - DURATION_MS) < 1e-6);
+  assert.ok(Math.abs(DURATION_MS - 105_000) < 5000);
 });
 
 test("events from the start return every note of the score once, in time order, none before 0", () => {
@@ -130,4 +135,61 @@ test("the wait for a silent browser starts anew with every resume and ends with 
   fanfare.close();
   mock.timers.tick(2000);
   assert.equal(heard.length, last, "nobody listens after the end");
+});
+
+async function playing(t) {
+  t.mock.timers.enable({apis: ["setTimeout"]});
+  t.after(() => delete globalThis.AudioContext);
+  const sound = speakers();
+  const told = [];
+  const fanfare = new Fanfare((audible) => told.push(audible));
+  await null;
+  sound.pass(1);
+  return {sound, told, fanfare};
+}
+
+test("the first note waits for the end of the lead, a silenced fanfare reaches no ear, and Pause holds it", async (t) => {
+  const {sound, told, fanfare} = await playing(t);
+  assert.deepEqual(told, [true], "the browser plays, once its clock has moved");
+  fanfare.start(-LEAD_MS / 1000);
+  assert.equal(Math.min(...sound.tones.map(({from}) => from)), sound.now() + LEAD_MS / 1000);
+  sound.pass(LEAD_MS / 1000 + 1);
+  assert.ok(sound.heard().length > 0);
+  fanfare.mute(true);
+  sound.pass(0.5);
+  assert.deepEqual([sound.heard().length, told.at(-1)], [0, false]);
+  fanfare.mute(false);
+  sound.pass(0.5);
+  assert.ok(sound.heard().length > 0 && told.at(-1));
+  fanfare.pause();
+  assert.deepEqual([sound.state, told.at(-1)], ["suspended", false]);
+  await fanfare.resume();
+  assert.equal(told.at(-1), false, "a context that says it runs is not believed before its clock moves");
+  sound.pass(1);
+  assert.equal(told.at(-1), true);
+  sound.turn("suspended");
+  sound.turn("running");
+  sound.pass(1);
+  assert.deepEqual(told.slice(-2), [false, true], "a browser that takes the sound and gives it back itself, as after a call, is noticed");
+  fanfare.close();
+});
+
+test("taken up at another place the fanfare plays there alone, and the notes of the old place end", async (t) => {
+  const {sound, fanfare} = await playing(t);
+  fanfare.start(10);
+  const old = [...sound.tones];
+  sound.pass(0.05);
+  fanfare.start(10.05);
+  assert.equal(sound.tones.length, old.length, "a film a blink ahead lays nothing anew");
+  const began = sound.now();
+  fanfare.start(40);
+  sound.pass(0.2);
+  assert.ok(sound.heard().every((tone) => !old.includes(tone)), "nobody hears two places at once");
+  sound.pass(1);
+  assert.ok(sound.heard().length > 0);
+  assert.ok(sound.waiting().every((tone) => !old.includes(tone)));
+  const place = 40 + sound.now() - began;
+  const [next] = events(SCORE, place);
+  assert.ok(sound.waiting().some(({from}) => Math.abs(from - sound.now() - next.start + place) < 1e-6), "the notes to come stand where the film will be");
+  fanfare.close();
 });

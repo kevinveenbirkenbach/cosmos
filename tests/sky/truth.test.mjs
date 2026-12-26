@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {moon} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
 import {longPath} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/paths.js";
 import {planet, planetNamed} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/planets.js";
+import {lens, place} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/view.js";
+import {BERLIN, SIZE, VIEW, draw} from "../fixtures/canvas.mjs";
 import {COARSE, MOVING, PLACES, PLANETS, PROMISE, SKIES, apart, finder, limitOf, sights, worst} from "../fixtures/truth/truth.mjs";
 
 const SECOND = 1000;
@@ -23,6 +25,34 @@ test("the lit share of the moon is right at new moon, at full moon and between t
   const far = worst(MOMENTS.map(({at, lit}) => ({at, gap: Math.abs(moon(Date.parse(`${at}Z`), 0, 0).lit - lit)})));
   assert.ok(far.gap <= PROMISE.lit, `the lit share is ${far.gap.toFixed(4)} off at ${far.at}`);
   assert.ok(MOMENTS.some(({lit}) => lit < 0.001) && MOMENTS.some(({lit}) => lit > 0.999), "the moments hold a new and a full moon");
+});
+
+test("the moon is painted where it stands and lit as far as it is, and nothing painted after it moves along", () => {
+  for (const at of ["2026-12-13T16:00:00Z", "2026-12-21T21:00:00Z"].map(Date.parse)) {
+    const {alt, az, lit} = moon(at, BERLIN.latitude, BERLIN.longitude);
+    const spot = place(lens(VIEW, SIZE.width, SIZE.height), alt, az);
+    const shifts = [[0, 0]];
+    const discs = [];
+    let share = null;
+    for (const [name, ...args] of draw(at).log) {
+      const [x, y] = shifts.at(-1);
+      if (name === "save") {
+        shifts.push([x, y]);
+      } else if (name === "restore" && shifts.length > 1) {
+        shifts.pop();
+      } else if (name === "translate") {
+        shifts[shifts.length - 1] = [x + args[0], y + args[1]];
+      } else if (name === "arc") {
+        discs.push([x + args[0], y + args[1]]);
+      } else if (name === "ellipse") {
+        const [, , across, along, , , , back] = args;
+        share = (1 + (back ? -across : across) / along) / 2;
+      }
+    }
+    assert.ok(discs.some(([x, y]) => Math.hypot(x - spot.x, y - spot.y) < 1), `no moon at ${spot.x.toFixed(0)}/${spot.y.toFixed(0)}`);
+    assert.ok(Math.abs(share - lit) < 1e-9, `${share} of the disc is bright, not ${lit}`);
+    assert.deepEqual(shifts, [[0, 0]], "the pen is back in its corner");
+  }
 });
 
 PLANETS.forEach((name, column) => {

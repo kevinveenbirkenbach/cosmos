@@ -52,6 +52,8 @@ test("the long path of the sun is the ecliptic over a year, the moon's covers 27
   const moonPath = longPath("moon", NOON, BERLIN);
   assert.ok(moonPath.points.at(-1).ms - moonPath.points[0].ms >= 27.3 * DAY);
   assert.ok(moonPath.points.some((point) => point.ms < NOON) && moonPath.points.some((point) => point.ms > NOON), "the month lies around now");
+  const drawn = (span) => skyPaths({paths: ["sun"], span, picked: null}, NOON, BERLIN, false);
+  assert.deepEqual([drawn("long"), drawn("day")], [[sunPath], [dayPath("sun", NOON, BERLIN, false)]], "the switch chooses between the year and the day");
 });
 
 test("every star of magnitude 2.0 or brighter and the picked star get a daily circle at their own declination", () => {

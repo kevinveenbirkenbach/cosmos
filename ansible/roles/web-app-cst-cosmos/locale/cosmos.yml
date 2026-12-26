@@ -58,7 +58,7 @@ card_text_credit: "Text: Wikipedia, CC BY-SA 4.0"
 card_picture_credit: "Picture: {author}, {licence}"
 credits: Credits
 credits_thanks: With thanks
-credits_notice: All sources and licence texts
+credits_notice: All sources and notices
 credits_failed: The credits could not be loaded. Close this section and open it again to retry.
 credit_cosmos: Library
 credit_stars: Bright stars
