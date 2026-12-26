@@ -120,14 +120,16 @@ test.describe("credits crawl as painted", () => {
       await rolling(page);
       await onlyTheCrawl(page);
       await seek(page, at(await modules(page), 26));
-      const share = (part) => ({ top: part * viewport.height, bottom: (part + 0.01) * viewport.height });
-      const parts = [0.28, 0.3, 0.32];
+      const clear = FADE * viewport.height;
+      const { top: end } = await box(page, "article.plane");
+      const bands = [0, 1, 2].map((third) => end + (third * (clear - end)) / 3).map((top) => ({ top, bottom: top + 0.01 * viewport.height }));
       await expect(async () => {
-        const seen = await inked(page, parts.map(share));
+        const seen = await inked(page, bands);
         seen.forEach(({ peak }, index) => {
-          const left = (parts[index] + 0.01) / FADE;
-          expect(peak, `${parts[index]} of the height is dimmed`).toBeLessThan(INK * left + 8);
-          expect(peak, `${parts[index]} of the height still shows text`).toBeGreaterThan(0.5 * INK * left);
+          const { top, bottom } = bands[index];
+          const left = bottom / clear;
+          expect(peak, `the text at ${Math.round(top)} is dimmed`).toBeLessThan(INK * left + 8);
+          expect(peak, `the text at ${Math.round(top)} still shows`).toBeGreaterThan(0.5 * INK * left);
         });
       }).toPass({ timeout: resolveTimeout(10_000) });
     });
