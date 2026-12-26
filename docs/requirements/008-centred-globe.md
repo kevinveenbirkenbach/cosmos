@@ -862,8 +862,9 @@ with a new operator decision.
 - Integration: a role deploy serves
   `/_infinito/cdn/roles/web-app-cst-cosmos/latest/js/globe.js` and
   every `"globe": true` file with a JavaScript MIME type on an app
-  vhost, and core's role lints pass on the placed role; the two tool
-  commands rebuild `land.js`, `lights.json` and `lights.js`
+  vhost, and the job `core` finds no error that names the role
+  ([012](ci/012-core-compatibility.md) says what that covers); the two
+  tool commands rebuild `land.js`, `lights.json` and `lights.js`
   byte-identically from their pinned SHA-256 inputs.
 - E2E: `playwright/test-globe.js` runs the Playwright checks above
   against the standalone page and attaches twelve screenshots for the

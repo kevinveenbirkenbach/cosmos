@@ -40,6 +40,7 @@ const countLookups = (page) =>
 const lookups = (page) => page.evaluate(() => ({ ...window.__lookups }));
 
 test("a turn reads the settings cookie at most as it arrives and in its frame, parses nothing, and only a refresh asks for the timezone", async ({ page }) => {
+  await page.clock.install({ time: new Date(MOMENTS.night) });
   await countLookups(page);
   await openSky(page);
   await pin(page, { ...BERLIN, time: MOMENTS.night });
@@ -208,6 +209,7 @@ test("Esc cancels the settings asked for while the controls for exploring load, 
 });
 
 test("one changed setting is one repaint, and a hidden tab none", async ({ page }) => {
+  await page.clock.install({ time: new Date(MOMENTS.night) });
   await settledSky(page);
   await pin(page, { ...BERLIN, time: MOMENTS.night });
   await page.evaluate(() => window.cosmos.open());
