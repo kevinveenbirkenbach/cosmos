@@ -88,6 +88,9 @@ export function skyAttributes(config) {
   if (config.precision) {
     attributes.precision = config.precision;
   }
+  LANDSCAPE.filter((name) => SWITCHES.includes(config[name])).forEach((name) => {
+    attributes[name] = config[name];
+  });
   return attributes;
 }
 

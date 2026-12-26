@@ -32,6 +32,11 @@ function credit({id, role, name, people, url, licence, licenceUrl, notices}) {
     ...(notices ? [element("ul", {lang: "en", translate: "no"}, ...notices.map((notice) => element("li", {}, notice)))] : []));
 }
 
+function weatherCredit() {
+  const {credit: name, creditUrl: url, licence, licenceUrl} = globalThis.weather?.state || {};
+  return name && url && licence && licenceUrl ? [{id: "weather", role: "Weather", name, people: "adapted", url, licence, licenceUrl}] : [];
+}
+
 function thanked({name, people, for: reason, url}) {
   return element("li", {}, link(url, name, {translate: "no"}), SEPARATOR, element("span", {translate: "no"}, people), SEPARATOR, reason);
 }
@@ -53,6 +58,7 @@ export class CreditList {
     this.node.addEventListener("toggle", () => {
       if (this.node.open) {
         this.#load();
+        this.#render();
       }
     });
   }
@@ -86,8 +92,8 @@ export class CreditList {
     if (!this.#module) {
       return;
     }
-    const entries = shown(this.#module.CREDITS, this.#state);
-    const ids = entries.map(({id}) => id).join();
+    const entries = [...shown(this.#module.CREDITS, this.#state), ...weatherCredit()];
+    const ids = entries.map(({id, url}) => `${id} ${url}`).join();
     if (ids === this.#ids) {
       return;
     }

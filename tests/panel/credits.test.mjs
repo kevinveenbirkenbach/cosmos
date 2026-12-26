@@ -159,6 +159,26 @@ test("opening the section loads the credits once and lists the shown entries, th
   assert.equal(calls, 1);
 });
 
+test("the source of the weather on the page stands in the list once it is known, and follows a new source", async (t) => {
+  page();
+  t.after(() => delete globalThis.weather);
+  const source = (name) => ({state: {credit: name, creditUrl: `https://example.org/${name}`, licence: `Licence of ${name}`, licenceUrl: `https://example.org/${name}/licence`}});
+  const weather = (list) => items(list.node).filter((item) => item.getAttribute("data-credit") === "weather");
+  const hrefs = (item) => nodes(item).filter((node) => node.localName === "a").map((link) => link.getAttribute("href"));
+  const list = new CreditList(() => Promise.resolve(MODULE));
+  globalThis.weather = {state: {credit: null, creditUrl: null, licence: null, licenceUrl: null}};
+  await opened(list);
+  assert.deepEqual(weather(list), []);
+  for (const name of ["first", "second"]) {
+    globalThis.weather = source(name);
+    await opened(list);
+    const [item, ...more] = weather(list);
+    assert.equal(more.length, 0);
+    assert.match(text(item), /adapted/);
+    assert.deepEqual(hrefs(item), [`https://example.org/${name}`, `https://example.org/${name}/licence`]);
+  }
+});
+
 test("a rejected loader shows the failure text, warns and is tried again on the next opening", async (t) => {
   page();
   const warn = t.mock.method(console, "warn", () => null);

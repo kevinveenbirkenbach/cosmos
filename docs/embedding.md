@@ -27,6 +27,7 @@ Infinito.Nexus apps load the library same-origin from the CDN path every vhost s
   - `cookieDomain`: the parent domain all apps share, so switching cosmos off once holds everywhere; without it the setting holds for this host only.
   - `hotkey`: replaces `alt+shift+c`, for example `ctrl+alt+k`.
   - `mode`: the app's default mode (`full`, `colors`, `off`), for example `colors` for an app whose own surfaces cover the sky; the visitor's choice still wins.
+  - `skyline`, `map`: `on` or `off`, the page's default for the two landscape switches; the visitor's choice still wins, and without `tiles` they do nothing.
   - `precision`: how precisely `window.cosmos.settings` publishes the place (see Menus), passed on as the `precision` attribute of the sky.
 
 ## Elements
