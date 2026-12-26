@@ -34,6 +34,9 @@ decision 7. These additions are confirmed with the commit that adds them.
    another part is red. Playwright stops by itself after eight, so that a
    part that hangs still leaves its report and its list: the installation
    before it took between half a minute and nineteen minutes on 2026-12-23.
+   Inside a part two tests run at a time, because one after the other they
+   came close to the eight minutes (issue 70). No test may rely on another
+   one having run before it.
 3. **One gate**: the job `e2e` stays, needs the three parts and
    is green only when all of them are. So the required check `e2e` of 004
    keeps its name and its meaning, and no setting has to change. Rejected:
@@ -136,6 +139,9 @@ flowchart TD
   `e2e` red.
 - [x] After the merge, a pull request shows the four check runs of
   decision 8, and every end-to-end line names its browser.
+
+- [ ] In three runs in a row the step that runs the specs stays below 360
+  seconds in every browser, with no fewer tests than before.
 
 ### Library
 

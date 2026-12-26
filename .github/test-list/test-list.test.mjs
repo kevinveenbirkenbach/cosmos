@@ -46,7 +46,7 @@ test("the reporter writes one line per test with its result and skips suites", a
   ]);
 });
 
-test("the Playwright reporter writes one line per test with its browser and its final result", () => {
+test("the Playwright reporter writes one line per test with its browser and its final result, sorted, a failure first", () => {
   const outputFile = join(mkdtempSync(join(tmpdir(), "test-list-")), "test-list.txt");
   const list = new PlaywrightList({outputFile});
   const [first, second, third, fourth] = [["first", "chromium"], ["second", "firefox"], ["third", "webkit"], ["fourth", "webkit"]].map(spec);
@@ -57,10 +57,10 @@ test("the Playwright reporter writes one line per test with its browser and its 
   list.onTestEnd(fourth, {status: "timedOut"});
   list.onEnd();
   assert.equal(readFileSync(outputFile, "utf8"), [
+    "fail [webkit] build/spec.js > fourth\n",
     "pass [chromium] build/spec.js > first\n",
     "pass [firefox] build/spec.js > second\n",
     "skip [webkit] build/spec.js > third\n",
-    "fail [webkit] build/spec.js > fourth\n",
   ].join(""));
 });
 
