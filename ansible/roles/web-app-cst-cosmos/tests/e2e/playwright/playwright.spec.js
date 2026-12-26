@@ -32,7 +32,7 @@ const COSMOS_PROPS = ["--cosmos-scheme", "--cosmos-sky-bottom", "--cosmos-sky-to
 test.beforeEach(async ({ page }) => {
   expect(appBaseUrl, "APP_BASE_URL must be set").toBeTruthy();
   expect(canonicalDomain, "CANONICAL_DOMAIN must be set").toBeTruthy();
-  await page.context().clearCookies();
+  await page.context().clearCookies({ name: "cosmos" });
 });
 
 test("Cosmos front page is served under canonical domain with TLS", async ({ page }) => {
