@@ -9,9 +9,9 @@ const RED = [255, 0, 0];
 const GREEN = [0, 128, 0];
 const BLUE = [0, 0, 255];
 const STARS = [900, 60];
-const GROUND = [900, 760];
-const LEFT_GROUND = [200, 760];
-const STRIP = { x: 0, y: 600, width: 1280, height: 200 };
+const GROUND = [900, 740];
+const LEFT_GROUND = [200, 740];
+const STRIP = { x: 0, y: 600, width: 1280, height: 150 };
 // Exception: the globe in the header of the page still turns while the first pictures are taken.
 const BELOW_HEADER = { x: 0, y: 120, width: 1280, height: 680 };
 
@@ -224,7 +224,7 @@ test.describe("layers of the page in the sky", () => {
   test("a ground of the page also covers the compass letters and star names behind it", async ({ page }) => {
     await recordTexts(page);
     await open(page, { time: MOMENTS.night, labels: "always", azimuth: "180" });
-    const low = (await freshTexts(page)).filter(({ y }) => y > STRIP.y);
+    const low = (await freshTexts(page)).filter(({ y }) => y > STRIP.y && y < STRIP.y + STRIP.height);
     const letters = low.filter(({ text }) => /^[NESW]{1,2}$/.test(text));
     expect(letters.length, "compass letters stand there").toBeGreaterThan(0);
     expect(low.length - letters.length, "star names stand there").toBeGreaterThan(0);
@@ -304,11 +304,11 @@ test.describe("layers of the page in the sky", () => {
   });
 
   test("the horizon of the view is the painted line within one pixel", async ({ page }) => {
-    await open(page, { azimuth: "190", altitude: "5", fov: "100" });
+    await open(page, { azimuth: "190", altitude: "2", fov: "100" });
     const { horizon } = await viewOf(page);
     const column = await shot(page, { x: 640, y: 0, width: 1, height: 800 });
     const step = (row) => [0, 1, 2].reduce((sum, part) => sum + Math.abs(column[row * 4 + part] - column[(row - 1) * 4 + part]), 0);
-    const rows = Array.from({ length: 700 }, (_, index) => index + 100);
+    const rows = Array.from({ length: 650 }, (_, index) => index + 100);
     const painted = rows.reduce((best, row) => (step(row) > step(best) ? row : best), rows[0]);
     expect(Math.abs(painted - horizon * 800)).toBeLessThanOrEqual(1);
   });

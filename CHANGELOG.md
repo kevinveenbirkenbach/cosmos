@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.11.2] - 2026-12-25
+
+Fixed:
+
+- Tests: the fade of the credits roll is measured where the text stands
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): tests
+
 ## [0.11.1] - 2026-12-25
 
 Added:
