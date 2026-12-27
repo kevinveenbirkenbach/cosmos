@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.11.5] - 2026-12-27
+
+Fixed:
+
+- Tests: on a slow network the ground test waits for the star names
+- Tests: a menu bar that appears late no longer fails the layer test
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): tests
+
 ## [0.11.4] - 2026-12-26
 
 Fixed:
