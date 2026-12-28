@@ -12,7 +12,7 @@ const STARS = [900, 60];
 const GROUND = [900, 740];
 const LEFT_GROUND = [200, 740];
 const STRIP = { x: 0, y: 600, width: 1280, height: 150 };
-const SKY_BETWEEN_BARS = { x: 0, y: 120, width: 1280, height: 640 };
+const SKY_ALONE = { style: "body > :not(cosmos-sky) { visibility: hidden !important; }" };
 
 const put = async (page, slot, style) => {
   await page.evaluate(
@@ -82,10 +82,10 @@ test.describe("layers of the page in the sky", () => {
 
   test("a see-through layer in the air leaves the picture as it is", async ({ page }) => {
     await open(page, { azimuth: "200", altitude: "10", fov: "120", time: MOMENTS.dusk });
-    const before = await page.screenshot({ clip: SKY_BETWEEN_BARS });
+    const before = await page.screenshot(SKY_ALONE);
     await put(page, "air", "");
     expect(await canvases(page)).toBe(2);
-    expect(await decoded(page, [before, await page.screenshot({ clip: SKY_BETWEEN_BARS })], "difference"), "largest difference of a colour").toBeLessThanOrEqual(2);
+    expect(await decoded(page, [before, await page.screenshot(SKY_ALONE)], "difference"), "largest difference of a colour").toBeLessThanOrEqual(2);
   });
 
   test("a ground of the page replaces the own one, stops the tiles and hides their switches until it goes", async ({ page }) => {

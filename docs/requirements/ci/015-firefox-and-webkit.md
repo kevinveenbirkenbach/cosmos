@@ -140,8 +140,10 @@ flowchart TD
 - [x] After the merge, a pull request shows the four check runs of
   decision 8, and every end-to-end line names its browser.
 
-- [ ] In three runs in a row the step that runs the specs stays below 360
-  seconds in every browser, with no fewer tests than before.
+- [x] In three runs in a row the step that runs the specs stays below 360
+  seconds in every browser, with no fewer tests than before (eight runs in
+  a row, among them 52083982017, 52144421994 and 52144453342: at most 273
+  seconds, 330 tests in every browser).
 
 ### Library
 

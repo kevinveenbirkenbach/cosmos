@@ -68,8 +68,9 @@ flowchart TD
 
 - [x] A test reads the code blocks of `docs/embedding.md` and runs every one
   of them in a page.
-- [ ] An example that is broken on purpose turns that test red.
-- [ ] A code block of a new kind, which the test does not know how to run,
+- [x] An example that is broken on purpose turns that test red (each of the
+  five was broken once, and each time exactly its test failed).
+- [x] A code block of a new kind, which the test does not know how to run,
   turns it red as well.
 
 ### Promises

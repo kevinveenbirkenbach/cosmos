@@ -31,7 +31,7 @@ export class Pan {
     this.#author = element("div", {class: "author", lang: "en"},
       element("p", {class: "name"}, labels.name),
       element("p", {}, `${labels.by} ${author}`),
-      element("a", {href: notice, target: "_blank", rel: "noopener noreferrer"}, labels.notice));
+      element("a", {class: "alone", href: notice, target: "_blank", rel: "noopener noreferrer"}, labels.notice));
     this.node = element("div", {class: "earth"}, globe, this.#author);
   }
 

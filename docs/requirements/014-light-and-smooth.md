@@ -67,7 +67,9 @@ flowchart TD
 - [x] The pull request holds one table with the six measurements of
   decision 1: median and spread before and after, runs and machine named.
 - [ ] Every kept change shows a gain of at least 5 percent that is larger
-  than the spread of both series.
+  than the spread of both series (PR 63: the gains are larger than 5 percent,
+  but for the changes 1 and 3 the slowest round after overlaps the fastest
+  before).
 
 ### Loading
 
@@ -88,8 +90,9 @@ flowchart TD
 
 ### Drawing
 
-- [ ] For twelve fixed moments and views the canvas has the same pixels
-  before and after; the pull request says how that was compared.
+- [x] For twelve fixed moments and views the canvas has the same pixels
+  before and after; the pull request says how that was compared (PR 63: 18
+  of 18 views).
 - [x] One changed setting causes one repaint, and a hidden tab causes none
   (Playwright, `paints` of the sky).
 
