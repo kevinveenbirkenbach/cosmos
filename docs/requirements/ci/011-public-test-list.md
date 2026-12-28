@@ -95,7 +95,9 @@ flowchart TD
 - [x] Playwright in the `e2e` job runs with the repository's reporter
   besides its default reporter and writes one line per test in the same
   format.
-- [ ] Both jobs upload their list as an artifact, also when a test fails.
+- [ ] Both jobs upload their list as an artifact, also when a test fails
+  (seen for the `e2e` job in the CI run 51941373031, which failed in
+  Firefox; the `test` job has not failed on GitHub yet).
 
 ### Publishing
 
@@ -140,6 +142,8 @@ flowchart TD
   without a service between them; the proof on GitHub covers the joint.
 - E2E: [x] the anonymous API, line count and required-check criteria
   above, read from the check run of the first pull request opened after
-  the implementation is on `main`; [ ] the cancelled-run criterion, read
+  the implementation is on `main`; [x] the cancelled-run criterion, read
   from the `test-list.yml` run that follows a CI run superseded by a
-  second push to that pull request.
+  second push to that pull request (the CI runs 51474839549, 51398447756
+  and 51337146757 were cancelled; the runs of `test-list.yml` after them
+  ended green and their commits carry no `test-list` check run).

@@ -208,6 +208,32 @@ test("on a touch screen every button is at least 44 by 44, and every other contr
   await context.close();
 });
 
+for (const root of ["100%", "62.5%"]) {
+  test(`with a mouse and a root font of ${root} every control is at least 24 by 24, but for the links inside a credit sentence and the map line`, async ({ page }) => {
+    const small = async (scope) => (await sizes(page, scope)).filter(({ side }) => side < 24).map(({ name }) => name);
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await openSky(page);
+    await page.route(/\/phone-fixture\//, (route) => route.fulfill({ status: 404 }));
+    await page.evaluate((size) => (document.documentElement.style.fontSize = size), root);
+    await pin(page, { ...BERLIN, time: MOMENTS.night, tiles: `${appBaseUrl}/phone-fixture` });
+    await page.evaluate(() => (window.cosmos.settings = { map: "on", skyline: "on" }));
+    await page.evaluate(() => window.cosmos.open());
+    await sky(page).locator("details.credits summary").click();
+    await expect(sky(page).locator("details.credits a").first()).toBeVisible();
+    expect((await sizes(page, ".panel button, .panel summary, .panel a:only-child")).length).toBeGreaterThan(20);
+    expect(await small(":is(button, summary, a, input, select, [tabindex]):not(.credits li a, .map-line)")).toEqual([]);
+    await page.evaluate(() => window.cosmos.close());
+    await openStarCard(page);
+    expect((await sizes(page, "button.leave, .card button, .card a")).length).toBe(3);
+    expect(await small(":is(button, a):not(.credits li a, .map-line)")).toEqual([]);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.evaluate(() => window.cosmos.credits());
+    await expect(sky(page).locator("dialog.roll button").first()).toBeVisible();
+    await expect(sky(page).locator("dialog.roll .author a")).toBeVisible();
+    expect(await small("dialog.roll :is(button, a)")).toEqual([]);
+  });
+}
+
 const fits = async (page) => {
   const panel = await sky(page).locator(".panel").evaluate((node) => {
     node.scrollTop = 0;

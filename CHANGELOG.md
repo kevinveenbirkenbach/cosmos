@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.11.6] - 2026-12-28
+
+Fixed:
+
+- Credits: the last link of the roll is now at least 24 pixels high
+- Tests: a menu bar that appears late no longer fails the layer test
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): credits, tests
+
 ## [0.11.5] - 2026-12-27
 
 Fixed:
