@@ -70,8 +70,9 @@ flowchart TD
   of them in a page.
 - [x] An example that is broken on purpose turns that test red (each of the
   five was broken once, and each time exactly its test failed).
-- [x] A code block of a new kind, which the test does not know how to run,
-  turns it red as well.
+- [ ] A code block of a new kind, which the test does not know how to run,
+  turns it red as well (met for every block between fences; a block that is
+  only indented by four spaces is not found yet).
 
 ### Promises
 
