@@ -23,13 +23,26 @@ export function showMapLine(root, on) {
   (line ? line : root.appendChild(link(MAP_LINE.href, MAP_LINE.text, {class: "map-line", popover: "manual", tabindex: "-1", translate: "no", dir: "ltr"}))).togglePopover?.(true);
 }
 
-function credit({id, role, name, people, url, licence, licenceUrl, notices}) {
+function rights({people, remark, licence, licenceUrl}) {
+  return [
+    remark ? element("span", {}, remark) : element("span", {translate: "no"}, people), SEPARATOR,
+    licenceUrl ? link(licenceUrl, licence, {}) : licence,
+  ];
+}
+
+function credit(entry) {
+  const {id, role, name, url, notices} = entry;
   return element("li", {"data-credit": id},
     element("strong", {}, role),
     link(url, name, {translate: "no"}), SEPARATOR,
-    element("span", {translate: "no"}, people), SEPARATOR,
-    licenceUrl ? link(licenceUrl, licence, {}) : licence,
+    ...rights(entry),
     ...(notices ? [element("ul", {lang: "en", translate: "no"}, ...notices.map((notice) => element("li", {}, notice)))] : []));
+}
+
+function weatherCredit() {
+  const {weather} = globalThis;
+  const {credit: name, creditUrl: url, licence, licenceUrl} = (weather?.window !== weather && weather?.state) || {};
+  return name && url && licence && licenceUrl ? [{id: "weather", role: "Weather", name, remark: "adapted", url, licence, licenceUrl}] : [];
 }
 
 function thanked({name, people, for: reason, url}) {
@@ -53,6 +66,7 @@ export class CreditList {
     this.node.addEventListener("toggle", () => {
       if (this.node.open) {
         this.#load();
+        this.#render();
       }
     });
   }
@@ -86,8 +100,8 @@ export class CreditList {
     if (!this.#module) {
       return;
     }
-    const entries = shown(this.#module.CREDITS, this.#state);
-    const ids = entries.map(({id}) => id).join();
+    const entries = [...shown(this.#module.CREDITS, this.#state), ...weatherCredit()];
+    const ids = entries.map(({id, url}) => `${id} ${url}`).join();
     if (ids === this.#ids) {
       return;
     }

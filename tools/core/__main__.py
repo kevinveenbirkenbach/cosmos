@@ -5,9 +5,9 @@ import subprocess
 import sys
 
 from tools.core import ROLE_PATH, SOURCE, BrokenCheckout, includes, lookups, merged
-from tools.core.lints import LOG, run
+from tools.core.lints import LOG, run, share
 from tools.core.report import judge
-from tools.core.settings import DEFAULTS, PROJECT, RUNNER
+from tools.core.settings import DEFAULTS, PROJECT, RUNNER, targets
 
 FOLDERS = ("roles", "tests/lint", lookups.PLUGINS)
 FILES = (DEFAULTS, PROJECT, RUNNER)
@@ -55,10 +55,12 @@ def show(prefix, findings):
         print(f"{prefix}{finding}")
 
 
-def check(core):
+def check(core, part):
     """
     Args:
         core: The core checkout.
+        part: The part of core's lints to run, counted from 0, and the number
+            of parts they are split into; None runs all of them.
 
     Returns:
         The number of findings that reject the role.
@@ -72,8 +74,10 @@ def check(core):
     static = merged(part.check(core, role) for part in (includes, lookups))
     show("", static.rejected)
     show("not checked: ", static.unchecked)
-    print(f"running core's lints, their output goes to {core / LOG}", flush=True)
-    verdict = judge(*run(core), [path.relative_to(role).as_posix() for path in role.rglob("*") if path.is_file()])
+    files = targets(core)
+    mine = share(files, *part) if part else files
+    print(f"running {len(mine)} of core's {len(files)} lint files, their output goes to {core / LOG}", flush=True)
+    verdict = judge(*run(core, mine), [path.relative_to(role).as_posix() for path in role.rglob("*") if path.is_file()])
     show("", verdict.rejected)
     show("skipped by core: ", verdict.skipped)
     if verdict.unfinished:
@@ -89,13 +93,17 @@ def main():
     Exit codes:
         0: Core accepts the role.
         1: At least one finding names the role.
-        2: The checkout is missing, broken or incomplete, or its lints did
-           not all run.
+        2: The checkout is missing, broken or incomplete, the part does not
+           exist, or its lints did not all run.
     """
     parser = argparse.ArgumentParser(prog="python3 -m tools.core", description="Check whether a core checkout accepts the cosmos role; replaces the role in that checkout.")
     parser.add_argument("core", type=pathlib.Path, help="checkout of infinito-nexus/core")
+    parser.add_argument("--part", type=int, nargs=2, metavar=("PART", "PARTS"), help="run one part of core's lints, counted from 0, and the number of parts they are split into; without it all run")
+    given = parser.parse_args()
+    if given.part and not 0 <= given.part[0] < given.part[1]:
+        parser.error(f"there is no part {given.part[0]} of {given.part[1]}; count the parts from 0 and give one below their number")
     try:
-        rejected = check(parser.parse_args().core.resolve())
+        rejected = check(given.core.resolve(), given.part)
     except BrokenCheckout as problem:
         print(problem, file=sys.stderr)
         raise SystemExit(2) from problem

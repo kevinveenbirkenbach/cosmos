@@ -106,6 +106,10 @@ test.describe("regional horizon", () => {
     await page.evaluate(() => (window.cosmos.settings = { skyline: "on" }));
     await expect.poll(() => edgeRow(page), { message: "the edge at east rises" }).toBeLessThan(flatRow - 20);
     await testInfo.attach("skyline-ridge", { body: await page.screenshot(), contentType: "image/png" });
+    const trueRow = await edgeRow(page);
+    await page.evaluate(() => (window.cosmos.settings = { relief: "2" }));
+    await expect.poll(() => edgeRow(page), { message: "at twice the height it rises half as much again at least" }).toBeLessThan(trueRow - (flatRow - trueRow) / 2);
+    await testInfo.attach("skyline-relief", { body: await page.screenshot(), contentType: "image/png" });
     await openCredits(page);
     await expect(sky(page).locator('.panel details.credits li[data-credit="terrain"]')).toContainText("Terrain Tiles");
   });

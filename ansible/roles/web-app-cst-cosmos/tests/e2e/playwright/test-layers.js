@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, panelOpen, contrastsOf, glyphContrasts, pin, settle, recordTexts, freshTexts, gotoOnion, panelShown, missingTwice } = require("./_cosmos");
+const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, group, panelOpen, contrastsOf, glyphContrasts, pin, settle, recordTexts, freshTexts, gotoOnion, panelShown, missingTwice, ownContext } = require("./_cosmos");
 
 const JUPITER_HIGH = "2026-12-22T03:00:00Z";
 const BODIES = ["sun", "moon", "stars", "mercury", "venus", "mars", "jupiter", "saturn"];
@@ -215,7 +215,7 @@ test.describe("sky layers", () => {
   });
 
   test("with every layer on the panel fits a 360 px wide phone without horizontal scrolling", async ({ browser }, testInfo) => {
-    const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 360, height: 740 } });
+    const context = await ownContext(browser, { viewport: { width: 360, height: 740 } });
     const page = await context.newPage();
     await pinned(page, MOMENTS.night);
     await settingsTo(page, ALL_ON);

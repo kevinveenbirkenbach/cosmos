@@ -70,8 +70,7 @@ export function paintLabels(paint, points, names, {always, picked, back}) {
       {x: point.x - LABEL.gap - width, y: point.y - LABEL.height - 1},
       {x: point.x - LABEL.gap - width, y: point.y + 2},
     ].map((spot) => ({...spot, width, height: LABEL.height}));
-    const open = spots.find((box) => !overlaps(box, boxes));
-    const free = open === undefined && point.index === picked ? spots[0] : open;
+    const free = spots.find((box) => !overlaps(box, boxes));
     if (free) {
       paint.fillStyle = nameInk(back({x: free.x + width / 2, y: free.y + LABEL.height / 2}), 0.8);
       paint.fillText(text, free.x, free.y + LABEL.height - 3);

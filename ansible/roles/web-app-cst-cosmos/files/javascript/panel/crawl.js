@@ -3,7 +3,7 @@ import {star} from "../astro/astro.js";
 import {glow} from "../layers.js";
 import {lens, place} from "../view.js";
 
-export const ROLL = {ink: "#f6c945", line: "rgb(150 190 255)", tilt: 55, portraitTilt: 45, words: 190};
+export const ROLL = {ink: "#f6c945", line: "rgb(150 190 255)", tilt: 55, portraitTilt: 45};
 
 export const ROLL_ICONS = {
   sound: {always: "M2 6h2.5L8 3v10L4.5 10H2Z", on: "M10.5 5.5a3.5 3.5 0 0 1 0 5M12.5 3.5a6.5 6.5 0 0 1 0 9", off: "M10.5 6l4 4M14.5 6l-4 4"},
@@ -35,14 +35,14 @@ dialog.roll::backdrop { background: #000; }
 .roll .author .name { font-weight: 800; letter-spacing: 0.3em; font-size: 1.6rem; }
 .roll .author a { color: ${ROLL.line}; }
 .roll div.controls { position: absolute; inset-block-start: 0; inset-inline-end: 0; display: flex; gap: 0.25rem; z-index: 1; }
-.roll div.controls button { inline-size: 2.75rem; block-size: 2.75rem; margin: 0; padding: 0.6rem; border: 0; border-radius: 0.5rem; background: rgb(0 0 0 / 0.5); color: ${ROLL.line}; cursor: pointer; outline-offset: -3px; }
+.roll div.controls button { inline-size: max(44px, 2.75rem); block-size: max(44px, 2.75rem); margin: 0; padding: max(9.6px, 0.6rem); border: 0; border-radius: 0.5rem; background: rgb(0 0 0 / 0.5); color: ${ROLL.line}; cursor: pointer; outline-offset: -3px; }
 .roll div.controls button[aria-pressed="true"] { color: ${ROLL.ink}; }
 .roll button[aria-pressed="true"] path.off, .roll button[aria-pressed="false"] path.on { display: none; }
 .roll div.controls svg { inline-size: 100%; block-size: 100%; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .roll div.controls button.close { border-start-end-radius: 0; }
 @media (orientation: portrait) { .roll article.plane { max-inline-size: 94vw; rotate: x ${ROLL.portraitTilt}deg; } }
 .roll.still { overflow-y: auto; }
-.roll.still div.column { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3rem; padding: 4rem 1rem; }
+.roll.still div.column { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3rem; padding: max(64px, 4rem) 1rem; }
 .roll.still canvas.stars { position: fixed; block-size: 100%; }
 .roll.still div.controls { position: fixed; background: #000; }
 .roll.still p.line, .roll.still div.title, .roll.still article.plane, .roll.still .earth { position: relative; inset: auto; margin: 0 auto; transform: none; rotate: none; }
@@ -51,10 +51,6 @@ dialog.roll::backdrop { background: #000; }
 .roll.still .earth { margin-block-start: 8rem; }
 .roll.still div.title { opacity: 1; }
 `;
-
-export function crawlWords(crawl) {
-  return [crawl.episode, crawl.heading, ...crawl.paragraphs].join(" ").split(/\s+/).filter(Boolean).length;
-}
 
 export function rollTiming(lead, phases, bar) {
   const span = ([first, last]) => ({delay: lead + (first - phases.title[0]) * bar, duration: (last - first + 1) * bar});

@@ -56,23 +56,23 @@ def options(core):
     return [VARIABLE.sub(fill, argument) for argument in shlex.split(calls[0])]
 
 
-def folders(core, pattern):
+def files(core, pattern):
     """
     Args:
         core: The core checkout.
         pattern: A pattern of the lint suite, folder/**/file.
 
     Returns:
-        The folders it names, relative to the checkout.
+        The files it names, relative to the checkout.
 
     Raises:
-        BrokenCheckout: The pattern has another form, or its folder does not
-            exist; one with a wildcard may name none.
+        BrokenCheckout: The pattern has another form, or names no file; one
+            with a wildcard in its folder may name none.
     """
     folder, deep, _ = pattern.partition("/**/")
-    found = sorted(path.relative_to(core).as_posix() for path in core.glob(folder) if path.is_dir())
+    found = [path.relative_to(core).as_posix() for path in core.glob(pattern) if path.is_file()]
     if not deep or not (found or "*" in folder):
-        raise BrokenCheckout(f"{core / PROJECT}: the lint suite names {pattern}, expected an existing folder and /**/")
+        raise BrokenCheckout(f"{core / PROJECT}: the lint suite names {pattern}, expected /**/ and at least one file")
     return found
 
 
@@ -82,7 +82,7 @@ def targets(core):
         core: The core checkout.
 
     Returns:
-        The folders of core's lint suite, relative to the checkout.
+        The files of core's lint suite, relative to the checkout.
 
     Raises:
         BrokenCheckout: pyproject.toml names no lint suite, or one with a
@@ -92,4 +92,4 @@ def targets(core):
     patterns = [pattern for suite in suites if suite.get("name") == "lint" for pattern in suite.get("tests", [])]
     if not patterns:
         raise BrokenCheckout(f"{core / PROJECT}: no passledger suite named lint with tests")
-    return [folder for pattern in patterns for folder in folders(core, pattern)]
+    return sorted({file for pattern in patterns for file in files(core, pattern)})

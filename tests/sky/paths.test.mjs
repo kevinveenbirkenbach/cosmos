@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import {DATA} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
 import {centuries, obliquity, star, sun} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
 import {HOUR, STAR_PATHS, dayPath, longPath, skyPaths} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/paths.js";
-import {LINE, paintPaths, segments} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
+import {LINE, Overlay, paintPaths, segments} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
 import {DESK, FLAT, sceneOf, unplace} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/view.js";
+import {recorder} from "../fixtures/canvas.mjs";
 
 const RAD = Math.PI / 180;
 const DAY = 86400000;
@@ -24,6 +25,7 @@ const crossing = (from, rising) => {
   }
   return at;
 };
+const plain = (bare) => ({bare, width: 1000, reach: 180, at: (alt, az) => ({x: az, y: -alt, lon: 0}), clearance: (alt) => alt, inside: ({x}, margin) => x >= -margin && x <= 1000 + margin});
 const south = (bare) => sceneOf({view: {...DESK, azimuth: 180}, bare, width: 1200, height: 800, land: FLAT});
 
 test("the sun's day path runs from today's sunrise azimuth to today's sunset azimuth with a mark on every whole hour", () => {
@@ -96,4 +98,37 @@ test("a day path is solid before now and dashed after now", () => {
   const parts = segments(dayPath("sun", NOON, BERLIN, false), south(false), NOON);
   assert.ok(parts.some((part) => part.style === "past") && parts.some((part) => part.style === "future"));
   assert.ok(parts.filter((part) => part.style === "past").every((part) => part.from.x <= south(false).width / 2 + 1), "the morning half lies east of south");
+});
+
+test("a path is cut where it meets the edge of the ground, and what lies below is drawn only without a horizon", () => {
+  const points = [[10, 100], [-30, 140], [-20, 180], [20, 220]].map(([alt, az], index) => ({alt, az, ms: NOON + index}));
+  const parts = (bare) => segments({points}, plain(bare), NOON + 1).map(({style, from, to}) => [style, from.x, from.y, to.x, to.y]);
+  const [morning, evening] = [["past", 100, -10, 110, 0], ["future", 200, 0, 220, -20]];
+  assert.deepEqual(parts(false), [morning, evening]);
+  assert.deepEqual(parts(true), [morning, ["below", 110, 0, 140, 30], ["below", 140, 30, 180, 20], evening, ["below", 180, 20, 200, 0]]);
+});
+
+test("a path marks the hours in the sky, those below the ground only without a horizon, and none outside the window", () => {
+  const path = {name: "sun", points: [], marks: [{alt: 10, az: 50}, {alt: -10, az: 80}, {alt: 10, az: 1200}]};
+  const marked = (bare) => {
+    const {log, paint} = recorder();
+    paintPaths(paint, plain(bare), [path], NOON);
+    return log.filter(([name]) => name === "arc").map(([, x, y]) => [x, y]);
+  };
+  assert.deepEqual(marked(false), [[50, -10]]);
+  assert.deepEqual(marked(true), [[50, -10], [80, 10]]);
+});
+
+test("the paths are worked out once a second, and anew for another second, place, choice, star or horizon", () => {
+  const overlay = new Overlay(() => null, () => null);
+  const shown = {planets: "off", daystars: "off", paths: ["sun"], span: "day", constellations: "off"};
+  const usual = [shown, null, NOON, BERLIN, false];
+  let last = overlay.layers(...usual).paths;
+  assert.equal(overlay.layers(shown, null, NOON + 999, BERLIN, false).paths, last);
+  for (const [place, other] of [[2, NOON + 1000], [3, {latitude: 0, longitude: 0}], [0, {...shown, paths: ["moon"]}], [0, {...shown, span: "long"}], [1, 7], [4, true]]) {
+    const {paths: anew} = overlay.layers(...usual.with(place, other));
+    assert.notEqual(anew, last, `argument ${place}`);
+    last = anew;
+  }
+  assert.equal(overlay.layers({...shown, paths: []}, null, NOON, BERLIN, false), null);
 });

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {centuries, horizontal, precess, sidereal, star, starsAbove, starsAt, tones} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
 import {wrap} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/math.js";
 import {skyPaths} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/paths.js";
-import {segments} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
+import {segments, terrain} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
 import {DATA} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
 import {behind, groundAt, lens, paintMap, paintSky, sceneOf, unplace} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/view.js";
 import {recorder} from "../fixtures/canvas.mjs";
@@ -144,6 +144,16 @@ test("the laid map holds the same pixels as one looked up point by point, flat o
       const sight = lens(view, 121, 87);
       assert.deepEqual(laidMap(sight, {map: MAP, profile}).data, plainMap(sight, MAP, profile).data);
     }
+  }
+});
+
+test("looking up between raised hills, the laid map covers the hills up to their edge on every side", () => {
+  for (const [altitude, fov] of [[70, 180], [90, 140], [90, 180]]) {
+    const land = {...terrain({profile: HILLS, ridges: null}, 3), map: MAP};
+    const sight = lens({azimuth: 0, altitude, fov, anchor: 0.5, square: true}, 160, 90);
+    const [laid, plain] = [laidMap(sight, land).data, plainMap(sight, MAP, land.profile).data];
+    assert.ok(plain.some((value) => value > 0));
+    assert.deepEqual(laid, plain, `view ${altitude}/${fov}`);
   }
 });
 

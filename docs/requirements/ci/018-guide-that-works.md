@@ -70,9 +70,9 @@ flowchart TD
   of them in a page.
 - [x] An example that is broken on purpose turns that test red (each of the
   five was broken once, and each time exactly its test failed).
-- [ ] A code block of a new kind, which the test does not know how to run,
-  turns it red as well (met for every block between fences; a block that is
-  only indented by four spaces is not found yet).
+- [x] A code block of a new kind, which the test does not know how to run,
+  turns it red as well, between fences or only indented, also inside a list
+  item (`tests/e2e/guide/guide.test.mjs`).
 
 ### Promises
 
@@ -99,7 +99,9 @@ flowchart TD
 ### Tests
 
 - Unit: `tests/regional.test.mjs`: 25 km around the place, at most 16 tiles,
-  and a new try after a minute.
+  and a new try after a minute. `tests/e2e/guide/guide.test.mjs`: a code block of a new
+  kind, a fence that cannot be read, and an example that is missing or stands
+  twice stop the reader of the guide.
 - Integration: n/a: the guide speaks of one library without a service.
 - E2E: `tests/e2e/guide/` for the examples, the four pages and the promises
   about attributes, settings and events; the specs of the role for the rest,

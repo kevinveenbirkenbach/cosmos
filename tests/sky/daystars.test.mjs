@@ -2,9 +2,9 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {NAMES} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/names.js";
 import {WHITE, contrast, mix, skyAt} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
-import {DAY, Overlay, dayInk, nameInk} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
+import {DAY, Overlay, dayDot, dayInk, nameInk} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
 import {layerPrefs} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/prefs.js";
-import {BERLIN, NIGHT, NOON, OFF, draw, rgb, skyAround} from "../fixtures/canvas.mjs";
+import {BERLIN, NIGHT, NOON, OFF, draw, recorder, rgb, skyAround} from "../fixtures/canvas.mjs";
 
 const SIRIUS = NAMES.findIndex(([name]) => name === "Sirius");
 
@@ -84,4 +84,12 @@ test("a name in the sky holds 4.5:1 at every height of the sun, and stays a soft
       }
     }
   }
+});
+
+test("a dot by day is filled as strong as asked and outlined at full strength", () => {
+  const {log, paint} = recorder();
+  dayDot(paint, {x: 3, y: 4}, {radius: 2, fill: "#ffffff", alpha: 0.4}, [0, 0, 0]);
+  const strength = (call) => log.slice(0, log.findIndex(([name]) => name === call)).findLast(([name, key]) => name === "set" && key === "globalAlpha")[2];
+  assert.deepEqual([strength("fill"), strength("stroke")], [0.4, 1]);
+  assert.deepEqual(log.find(([name]) => name === "arc").slice(1, 4), [3, 4, 2]);
 });

@@ -3,44 +3,11 @@ const { join } = require("node:path");
 const { expect } = require("@playwright/test");
 const { resolveTimeout } = require("../timeouts");
 const { BERLIN, MOMENTS, FULL, servePage, probePath, pin, repaint, sky } = require("../_cosmos");
+const { read } = require("./_blocks");
 
-const TEXT = readFileSync(join(__dirname, "embedding.md"), "utf8");
-const FENCE = /^( *)```(\w*)\n([\s\S]*?)^\1```$/gm;
+const { blocks, markup, declarations, ink, policies, lists, guards, example, strays } = read(readFileSync(join(__dirname, "embedding.md"), "utf8"));
 const PUBLIC = "https://cosmos.infinito.nexus/js/";
 const PLAIN = "html, body { background: rgb(255, 255, 255); color: rgb(34, 34, 34); }";
-
-const blocks = [...TEXT.matchAll(FENCE)].map(({ 1: indent, 2: language, 3: code, index }) => ({
-  language,
-  code: code.replaceAll(new RegExp(`^${indent}`, "gm"), ""),
-  line: TEXT.slice(0, index).split("\n").length,
-}));
-const spans = [...TEXT.replaceAll(FENCE, "").matchAll(/`([^`\n]+)`/g)].map(([, code]) => code);
-const markup = spans.filter((code) => code.includes("</"));
-const declarations = spans.filter((code) => /^[a-z-]+: .+; [a-z-]+: /.test(code));
-const [ink] = spans.filter((code) => /^color: [^;]+$/.test(code));
-const policies = spans.filter((code) => /^[a-z]+-src \S/.test(code));
-const lists = spans.filter((code) => /^\{\w+(, \w+)*\}$/.test(code)).map((code) => code.slice(1, -1).split(", "));
-const guards = spans.filter((code) => /^window\.cosmos.*\.explore$/.test(code));
-const fences = TEXT.split("\n").filter((line) => /^ *(```|~~~)/.test(line)).length;
-if (fences !== 2 * blocks.length || lists.length !== 3 || guards.length !== 1) {
-  throw new Error(`docs/embedding.md: ${fences} fence lines for ${blocks.length} blocks, ${lists.length} lists of keys, ${guards.length} guards for explore; tests/e2e/guide/_guide.js reads blocks of the form \`\`\`js, three lists and one guard`);
-}
-
-const EXAMPLES = {
-  app: ({ language, code }) => language === "html" && code.includes("data-cosmos="),
-  page: ({ language, code }) => language === "html" && code.includes("<cosmos-sky>"),
-  background: ({ language, code }) => language === "css" && code.includes("data-cosmos-mode"),
-  layer: ({ language, code }) => language === "html" && code.includes("insertAdjacentHTML"),
-  reserve: ({ language, code }) => language === "css" && code.includes(":not(:defined)"),
-};
-const example = (name) => {
-  const [found, ...more] = blocks.filter(EXAMPLES[name]);
-  if (!found || more.length) {
-    throw new Error(`docs/embedding.md holds ${found ? "more than one example" : "no example"} of the kind ${name}; change EXAMPLES in tests/e2e/guide/_guide.js with it`);
-  }
-  return found.code;
-};
-const strays = blocks.filter((block) => Object.values(EXAMPLES).filter((holds) => holds(block)).length !== 1);
 
 const publish = (page, base) =>
   page.context().route((url) => url.href.startsWith(base), async (route) => {

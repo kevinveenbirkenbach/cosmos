@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, panelOpen, SELF_ONLY_CSP, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, settle, paints, painted, lit, box, libraryName, importClosure, watchProblems } = require("./_cosmos");
+const { appBaseUrl, panelOpen, SELF_ONLY_CSP, recordCspViolations, cspViolations, gotoOnion, settingsSet, FULL, ONLY, NOON, probePath, html, probe, settle, paints, painted, lit, box, libraryName, importClosure, watchProblems } = require("./_cosmos");
 
 const RESERVE = "cosmos-globe:not(:defined) { display: inline-block; inline-size: 1em; block-size: 1em; overflow: hidden; vertical-align: -0.125em; }";
 
@@ -295,7 +295,7 @@ test.describe("globe embedding", () => {
       page.on("request", (request) => requests.push(request.url()));
       await probe(page, FULL, "", { config: {} });
       const keys = () => page.evaluate(() => Object.keys(window.cosmos.settings).sort());
-      await expect.poll(() => page.evaluate(() => Boolean(window.cosmos && window.cosmos.settings))).toBe(true);
+      await settingsSet(page);
       const before = await keys();
       await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `<cosmos-globe id="a" size="128"></cosmos-globe><cosmos-globe id="b"></cosmos-globe>`));
       await painted(page, "a");

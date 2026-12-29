@@ -208,7 +208,7 @@ test("a failed layer is reported by its name until it loads, changes or closes",
 
 test("behind a label lies the sky above the ridge, the ground below it, and the map where one is drawn", () => {
   const sight = lens({azimuth: 180, altitude: 0, fov: 90, anchor: 0.5, square: true}, 1280, 720);
-  const look = {top: [60, 130, 220], bottom: [175, 205, 240]};
+  const look = {top: [60, 130, 220], bottom: [175, 205, 240], altitude: 30, custom: false};
   const [air, low] = [[1, 2, 3], place(sight, 0, 180)];
   const scene = {sight, profile: Array(360).fill(5), bare: false, air: () => air};
   const [above, below] = [place(sight, 6, 180), place(sight, 4, 180)];

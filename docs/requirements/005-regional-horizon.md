@@ -43,6 +43,27 @@ the sky sits on the landscape I actually stand in.
    switch is on.
    Amended again (operator 2026-12-23, 009 decision 8): while the map is
    drawn, the line "© OpenStreetMap contributors" stands in the corner of the sky.
+7. **Ridges in a row** (look picked by the operator 2026-12-26, "gentle
+   mountains, real landscape, slightly raised"; the rest is a proposal of
+   2026-12-27): where the horizon library offers `ridges()`, the landscape is
+   a list of ridges instead of one edge. Cosmos asks for the bands that end 2,
+   6, 12, 18 and 25 km away and paints them far to near, in whatever order
+   the library answers. Each is mixed from the
+   colour of the ground and the sky's own colour at the horizon, with more of
+   the sky the farther it is. With `map` on, the map lies over all of them.
+   Without `ridges()` the one skyline of decision 5 stays. Rejected: colours
+   of their own per layer, because they are wrong at another hour.
+8. **Height** (proposal 2026-12-27): the setting `relief` draws the hills 1,
+   1.5, 2, 2.5 or 3 times as high as they are, 1 by default. The raised edge
+   is worked out in one place and everything that hides behind the hills reads
+   it. Rejected: the angle times the factor, because 35 degrees times 3 would
+   pass the zenith; a slider, because every other setting is a row of keys.
+   A page sets its default as `relief` in `data-cosmos`.
+9. **Ground colour** (picked by the operator 2026-12-29 from four pictures,
+   "green hills"): the ground is green, light by day and dark at night, and
+   fades between the two while the sun stands between 12 degrees above and 8
+   below the horizon. A page with a sky of its own keeps the ground in the
+   tones of that sky, because green would not suit every page.
 
 ## Approach
 
@@ -90,6 +111,30 @@ flowchart TD
   raises the ground edge at east to the drawn position of altitude 5.
 - [x] A star at altitude 3 degrees behind that edge is not drawn.
 
+### Ridges and height
+
+- [x] With a library that offers `ridges()`, each ridge is painted behind the
+  nearer one and is paler and closer to the colour of the sky the farther it
+  is, at noon, at dusk, at night and with light and dark colours of the page
+  (`node --test "tests/explore/ridges.test.mjs"`).
+- [x] Stars, planets, compass letters and the map end at the raised edge that
+  is drawn, in every direction of the view (the same file, and for the map
+  `node --test "tests/sky/light.test.mjs"`).
+- [x] The hills cosmos asks the pinned library for end at that library's own
+  skyline, and its ridges, if it has any, come farthest first
+  (`node --test "tests/horizon-pin.test.mjs"`).
+- [x] An answer of `ridges()` that lacks a ridge, a distance or an angle counts as a
+  failed load: the panel says so and cosmos tries again
+  (`node --test "tests/explore/ridges.test.mjs"`).
+- [x] Without `ridges()` and with `relief` 1 the ground is one shape along the
+  same points as before (the same file).
+- [x] The nearest hills are green and stand out from the sky at every height
+  of the sun, brighter by day than at night; a page with a sky of its own
+  gets a ground in the tones of that sky (the same file).
+- [x] A standing view traces its ridges once (the same file).
+- [x] `relief` holds as attribute, as setting and as key of the panel, and the
+  visitor's choice wins (`node --test "tests/panel/relief.test.mjs"`).
+
 ### Map ground
 
 - [x] With `map=on`, looking straight down shows the map tile containing the
@@ -102,7 +147,8 @@ flowchart TD
 
 - Unit: `tests/horizon-pin.test.mjs` checks the copy against its lock; `tests/regional.test.mjs`
   covers the profile-to-edge mapping and the azimuthal equidistant ground
-  mapping.
+  mapping; `tests/explore/ridges.test.mjs` and `tests/panel/relief.test.mjs` cover
+  the ridges and their height with the fixture `tests/fixtures/ridges.mjs`.
 - Integration: the role deploy serves `horizon.mjs` next to `cosmos.mjs`
   with the same headers.
 - E2E: the role's `playwright.spec.js` routes tile requests to fixtures,

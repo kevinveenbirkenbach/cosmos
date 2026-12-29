@@ -142,12 +142,14 @@ test("the panel writes a message into the group it belongs to, only when it chan
 
 test("Hills and Map show only with tiles and with the horizon on", async () => {
   const {live} = await panel();
-  const [horizon, ...tiled] = buttonsOf(rowOf(live.node, "Landscape"));
+  const [horizon, hills, map, ...heights] = buttonsOf(rowOf(live.node, "Landscape"));
+  const tiled = [hills, map];
   const sync = (landscape, on) => live.sync({pressed: {horizon: on}, hidden: {}, landscape, layers: true, note: "", hint: "", said: {}});
   for (const [landscape, on] of [[false, true], [true, false], [true, true]]) {
     sync(landscape, on);
     assert.deepEqual(tiled.map((button) => button.hidden), [!(landscape && on), !(landscape && on)], `tiles ${landscape}, horizon ${on}`);
     assert.equal(horizon.hidden, false);
+    assert.ok(heights.length > 1 && heights.every((button) => button.hidden), "no height without hills");
   }
 });
 

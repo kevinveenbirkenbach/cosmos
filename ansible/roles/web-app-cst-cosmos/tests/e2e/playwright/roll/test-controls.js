@@ -1,4 +1,4 @@
-const { test, expect } = require("@playwright/test");
+const { test, expect, devices } = require("@playwright/test");
 const { resolveTimeout } = require("../timeouts");
 const { appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, pin, recordCspViolations, cspViolations, FULL, probe, evaluated, watchProblems, hide, context } = require("../_cosmos");
 const { ROLL_FILES, at, roll, start, opened, closed, modules, night, rolling, requested, spyAudio, audio, playing, seek, playFrom, box, slip, starStretch, tapped } = require("./_roll");
@@ -176,6 +176,20 @@ test.describe("credits roll controls", () => {
     await roll(page).locator("button.close").click();
     await closed(page);
     await still.close();
+  });
+
+  test("on a touch screen every button of the roll is at least 44 by 44 and covers no words of the still column, also where the page shrinks its root font", async ({ browser }) => {
+    const phone = await context(browser, devices["Pixel 7"]);
+    const page = await phone.newPage();
+    await rolling(page);
+    for (const root of ["100%", "62.5%"]) {
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size), root);
+      const buttons = await roll(page).locator("button").evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map(({ width, height }) => ({ width, height })));
+      expect(buttons.length, `a root font of ${root}`).toBe(3);
+      expect(buttons.filter(({ width, height }) => Math.min(width, height) < 44), `a root font of ${root}`).toEqual([]);
+      expect((await box(page, "p.line")).top, `a root font of ${root}`).toBeGreaterThanOrEqual((await box(page, "div.controls")).bottom);
+    }
+    await phone.close();
   });
 
   test("under a self-only CSP the roll with sound reports no violation, asks only its own origin and leaves settings, cookie and storage as they were", async ({ page }) => {

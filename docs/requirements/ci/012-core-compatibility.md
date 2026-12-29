@@ -28,7 +28,8 @@ role.
    the role today, because it knows no rule that waits for the next one; a
    fixed core commit, because someone has to keep moving it.
 3. **All lints, not a selection** (*proposal*): the check runs core's whole
-   lint suite, about 2200 tests in about five minutes on four cores.
+   lint suite, about 2200 tests that need 15 to 22 minutes of processor
+   time; decision 12 spreads them over two runners.
    Nearly every lint walks all roles, and a list of the ones that matter
    would miss the next new one. Rejected: core's `lint_scope`, because only
    two lints honour it.
@@ -91,6 +92,18 @@ role.
 11. **Room in `tools/`** (*proposal*): `tools/` held twelve entries,
     Quality's limit. `names.py` moves to `tools/stars/`, whose stars it
     names.
+12. **Two parts** (*proposal* of 2026-12-27, issue 81): the job runs twice
+    side by side, each time with one part of core's lint files
+    (`--part <part> <parts>`); GitHub itself counts the parts. The step has
+    a limit of eight minutes and needed up to 408 seconds in one piece, all
+    of it processor time on four busy cores. The path of a lint file alone
+    decides its part, so a lint stays where it is when core adds another
+    one, also when one part is run again later against a newer core.
+    Without `--part` the command runs all lints. Rejected: every second
+    file of the sorted list, because one new file moves all behind it, and
+    a lint could then miss both parts; a higher limit, because it hides the
+    growth; a third part, because the slower of two stays far below 360
+    seconds.
 
 What the check cannot see:
 
@@ -125,7 +138,7 @@ flowchart TD
     A3 -- "⚠️ run incomplete: exit 2" --> A6["🧰 Repair the checkout or the settings"]
     A6 --> A1
     subgraph B["🚦 B · In every pull request"]
-        B1["🏗️ Job core checks core's main"] --> B2{"💬 Owner feedback?"}
+        B1["🏗️ Job core checks core's main in two parts"] --> B2{"💬 Owner feedback?"}
         B2 -- "✏️ changes" --> A1
     end
     B2 -- "👍 fits" --> C1["🏁 The next release goes to core"]
@@ -160,8 +173,13 @@ flowchart TD
   to a full commit SHA.
 - [x] The job holds `contents: read` and no other permission, and reads no
   secret.
-- [x] The job ends within 10 minutes and uploads `core-lints` with core's
-  JUnit report and log.
+- [x] The job ends within 10 minutes and uploads core's JUnit report and
+  log.
+- [ ] Each part uploads an artifact of its own, `core-lints-<part>`.
+- [ ] The step `Check that core accepts the role` stays under 360 seconds
+  in both parts in three runs in a row (issue 81).
+- [x] The two parts together run exactly the tests that one run without
+  parts runs, each once.
 - [x] The job is green on a pull request that leaves the role as it is.
 - [x] `actionlint` finds nothing in `.github/workflows/`.
 
@@ -176,6 +194,8 @@ flowchart TD
   blocks and text outside Jinja name nothing; [x] settings: the options,
   folders and pins come from core, and a missing one is named; [x] command:
   the exit codes 0, 1 and 2, and the role replaces the one in the checkout;
+  [x] parts: every lint file belongs to exactly one, a new file moves no
+  other one, and a part that does not exist or holds no lint is an error;
   [x] the test list gets one line per test.
 - Integration: [x] the job `core` runs the check against the real core.
 - E2E: n/a: the check has no page and no visitor.

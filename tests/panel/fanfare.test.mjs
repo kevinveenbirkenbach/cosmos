@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {speakers} from "../fixtures/sound.mjs";
-import {Fanfare, SCORE, THEME, LEAD_MS, PHASES, DURATION_MS, barMs, events, held} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/fanfare.js";
+import {Fanfare, SCORE, THEME, LEAD_MS, PHASES, barMs, events, held} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/fanfare.js";
 import {rollTiming} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/crawl.js";
 
 const VOICES = ["melody", "chords", "bass", "timpani"];
@@ -70,8 +70,7 @@ test("the film ends with the last bar of the music, after about a minute and thr
   const {final} = rollTiming(LEAD_MS, PHASES, barMs(SCORE));
   const music = Math.max(...events(SCORE, 0).map(({start, length}) => start + length));
   assert.ok(Math.abs(final.delay + final.duration - LEAD_MS - music * 1000) < 1e-6);
-  assert.ok(Math.abs(final.delay + final.duration - DURATION_MS) < 1e-6);
-  assert.ok(Math.abs(DURATION_MS - 105_000) < 5000);
+  assert.ok(Math.abs(final.delay + final.duration - 105_000) < 5000);
 });
 
 test("events from the start return every note of the score once, in time order, none before 0", () => {
@@ -191,5 +190,75 @@ test("taken up at another place the fanfare plays there alone, and the notes of 
   const place = 40 + sound.now() - began;
   const [next] = events(SCORE, place);
   assert.ok(sound.waiting().some(({from}) => Math.abs(from - sound.now() - next.start + place) < 1e-6), "the notes to come stand where the film will be");
+  fanfare.close();
+});
+
+async function filmed(t) {
+  t.mock.timers.enable({apis: ["setTimeout"]});
+  t.after(() => delete globalThis.AudioContext);
+  const sound = speakers();
+  const film = {at: 0, late: 0, end: SCORE.bars * barMs(SCORE) / 1000 - 0.00002};
+  const fanfare = new Fanfare((audible) => audible && fanfare.start(film.at - film.late));
+  await null;
+  const run = (seconds, clock, delays) => {
+    for (let step = 0; step < seconds * 20; step += 1) {
+      film.at = Math.min(film.at + 0.05, film.end);
+      film.late = delays[step % delays.length];
+      sound.pass(clock);
+    }
+  };
+  const ahead = () => events(SCORE, 0).at(-1).start - Math.max(...sound.waiting().map(({from}) => from)) + sound.now() - film.at;
+  return {sound, film, fanfare, run, ahead};
+}
+
+test("a clock of the sound that stands still is noticed, and an even one lays no note twice", async (t) => {
+  const {sound, film, fanfare, run, ahead} = await filmed(t);
+  run(1, 0.05, [0]);
+  const laid = sound.tones.length;
+  assert.ok(laid > 0 && Math.abs(ahead()) < 0.1);
+  run(20, 0.05, [0]);
+  assert.equal(sound.tones.length, laid, "nothing is laid anew while the clock runs evenly");
+  for (const stall of [0.2, 1, 1.35]) {
+    run(stall, 0, [0]);
+    assert.ok(ahead() < 0.1 - stall, "the music stayed behind");
+    run(2, 0.05, [0]);
+    assert.ok(Math.abs(ahead()) < 0.1, `${ahead()} seconds apart`);
+    const settled = sound.tones.length;
+    run(3, 0.05, [0]);
+    assert.equal(sound.tones.length, settled, "one new laying is enough");
+  }
+  film.at = film.end;
+  run(15, 0.05, [0]);
+  const before = sound.built();
+  run(30, 0.05, [0]);
+  assert.ok(sound.built() - before <= 30, "after the last bar only the listening goes on");
+  fanfare.close();
+});
+
+test("a busy page that reads the film late moves no note, and after a break of the sound a film behind the music does", async (t) => {
+  const {sound, film, fanfare, run} = await filmed(t);
+  run(2, 0.05, [0]);
+  const laid = sound.tones.length;
+  assert.ok(laid > 0);
+  run(20, 0.05, [0.02, 0.15, 0.4]);
+  assert.equal(sound.tones.length, laid, "the film only seemed to be behind");
+  fanfare.pause();
+  film.at -= 0.15;
+  await fanfare.resume();
+  run(1, 0.05, [0]);
+  assert.ok(sound.tones.length > laid, "music that ran on while the film was held is laid anew");
+  fanfare.close();
+});
+
+test("music that stays ahead of the film, because the clock of the sound ran too far, is laid anew once within twelve seconds", async (t) => {
+  const {sound, fanfare, run, ahead} = await filmed(t);
+  run(3, 0.05, [0]);
+  sound.pass(0.4);
+  assert.ok(ahead() > 0.3, "the music is ahead");
+  run(12, 0.05, [0]);
+  assert.ok(Math.abs(ahead()) < 0.1, `${ahead()} seconds apart`);
+  const laid = sound.tones.length;
+  run(20, 0.05, [0]);
+  assert.equal(sound.tones.length, laid);
   fanfare.close();
 });

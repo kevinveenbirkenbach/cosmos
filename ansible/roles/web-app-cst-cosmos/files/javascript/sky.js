@@ -2,7 +2,7 @@
 import {describe, publicPlace, skyPlace, tones, zoneNow, zonePlace} from "./astro/astro.js";
 import {Base, Later, SKY_CSS, SLOTS, Slots, clearDocument, emit, fadePage, focused, lateFrom, paintDocument, refocus, registerProps, sheet, skyChanged, surfacesCleared} from "./dom.js";
 import {MINUTE, finite, keysLabel} from "./astro/math.js";
-import {EXPLORE_HOTKEY, Gps, HOTKEY, LANDSCAPE, MODES, Notice, PREFS, TOLD, cookieNow, focusAnew, holdCookie, keepPrefs, layerPrefs, leaveButton, mergePrefs, prefsCookie, pressedKeys, readPrefs, togglePaths} from "./prefs.js";
+import {EXPLORE_HOTKEY, Gps, HOTKEY, LANDSCAPE, MODES, Notice, PREFS, RELIEF, TOLD, cookieNow, focusAnew, holdCookie, keepPrefs, layerPrefs, leaveButton, mergePrefs, prefsCookie, pressedKeys, readPrefs, togglePaths} from "./prefs.js";
 import {FLAT, Landscape, VIEW_ATTRIBUTES, Waiting, outlook, paintSky, skyView} from "./view.js";
 import {Phone} from "./explore/phone.js";
 import {showMapLine} from "./panel/credits.js";
@@ -11,7 +11,7 @@ import {Overlay, paintFigureNames, paintSymbols, planetFacts} from "./layers.js"
 const late = lateFrom(import.meta.url);
 
 export class CosmosSky extends Base {
-  static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", "precision", ...LANDSCAPE, "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
+  static observedAttributes = ["latitude", "longitude", "time", "mode", "hotkey", "explore-hotkey", "horizon", "labels", "wiki", "tiles", "precision", ...LANDSCAPE, "relief", "cookie-domain", "sky-top", "sky-bottom", ...VIEW_ATTRIBUTES];
   fallback = null;
   #landscape = new Landscape(() => this.#paintSoon(), () => this.#syncPanel());
   #explorer = null;
@@ -109,7 +109,7 @@ export class CosmosSky extends Base {
 
   get settings() {
     this.#zone = zoneNow();
-    return {mode: this.mode, orientation: this.#phone.on ? "on" : "off", horizon: this.horizon, labels: this.labels, wiki: this.wiki, skyline: this.skyline, map: this.map, ...layerPrefs(cookieNow()), place: this.#placeNow().source, ...this.#published(), open: this.#isOpen(), explore: this.exploring};
+    return {mode: this.mode, orientation: this.#phone.on ? "on" : "off", horizon: this.horizon, labels: this.labels, wiki: this.wiki, skyline: this.skyline, map: this.map, relief: this.#pref("relief", RELIEF), ...layerPrefs(cookieNow()), place: this.#placeNow().source, ...this.#published(), open: this.#isOpen(), explore: this.exploring};
   }
 
   set settings(value) {
@@ -483,7 +483,7 @@ export class CosmosSky extends Base {
     this.#paints += 1;
     const turned = Boolean(this.#explorer || finite(this.getAttribute("azimuth")) || this.#phone.view);
     const view = this.#look(where);
-    const region = this.#landscape.at(this.getAttribute("tiles"), where, wanted);
+    const region = this.#landscape.at(this.getAttribute("tiles"), where, wanted, Number(this.#pref("relief", RELIEF)));
     const bare = this.horizon === "off";
     const layers = this.#overlay.layers(this.#layered, typeof this.#card?.index === "number" ? this.#card.index : null, ms, where, bare);
     const drawn = paintSky(paint, {ms, where, look, view, turned, bare, guest: this.#guest(), width, height, land: region ? region : FLAT, layers, front});

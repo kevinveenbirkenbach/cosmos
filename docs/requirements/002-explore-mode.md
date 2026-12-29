@@ -117,6 +117,6 @@ flowchart TD
   round trip of `horizon`.
 - Integration: n/a: the library has no server side; the role only serves
   the file.
-- E2E: the role's `test-explore.js` enters explore through each entry
+- E2E: the role's `explore/test-explore.js` enters explore through each entry
   point, proves the blocked page click, leaves through each exit and turns
   to altitude -90 with horizon off.

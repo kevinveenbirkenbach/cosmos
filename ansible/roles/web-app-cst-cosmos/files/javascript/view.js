@@ -1,8 +1,8 @@
 // nocheck: mirrored-unit-test - the unit tests live in the cosmos repository under tests/, outside the role directory core pulls
 import {css, mix, moon, starlight, starsAbove, starsAt, sun} from "./astro/astro.js";
 import {DATA} from "./upstream/data.js";
-import {DAY, dayDot, dayInk, glow, nameInk, paintFigures, paintPaths, paintPlanets, skyBehind} from "./layers.js";
-import {RAD, asin, atan2, clamp, cos, finite, sin, wrap} from "./astro/math.js";
+import {DAY, around, dayDot, dayInk, draft, enclosed, glow, haze, hillsOf, nameInk, paintFigures, paintPaths, paintPlanets, skyBehind, soil, soilInk, terrain} from "./layers.js";
+import {RAD, asin, atan2, clamp, cos, finite, signed, sin, wrap} from "./astro/math.js";
 import {lateFrom, sized} from "./dom.js";
 
 const late = lateFrom(import.meta.url);
@@ -15,7 +15,7 @@ export const VIEW_ATTRIBUTES = ["azimuth", "altitude", "fov"];
 export const GROUND = {size: 512, scale: 2};
 export const REGION_RETRY_MS = 60000;
 const RIM = 0.5;
-export const FLAT = Object.freeze({profile: null, map: null});
+export const FLAT = Object.freeze({profile: null, ridges: null, map: null});
 
 export const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
@@ -108,11 +108,12 @@ export function lens(view, width, height) {
 }
 
 export function place(sight, alt, az) {
-  const m = sight.matrix;
   const flat = cos(alt);
-  const x = sin(az) * flat;
-  const y = -sin(alt);
-  const z = cos(az) * flat;
+  return seen(sight, {x: sin(az) * flat, y: -sin(alt), z: cos(az) * flat});
+}
+
+function seen(sight, {x, y, z}) {
+  const m = sight.matrix;
   const lon = atan2(m[0] * x + m[1] * y + m[2] * z, m[6] * x + m[7] * y + m[8] * z);
   const lat = asin(-(m[3] * x + m[4] * y + m[5] * z));
   return {x: sight.cx + sight.kx * lon, y: sight.cy - sight.ky * lat, lon, lat};
@@ -173,7 +174,7 @@ export class Landscape {
     this.#told = told;
   }
 
-  at(tiles, where, layers) {
+  at(tiles, where, layers, relief) {
     if (!layers.length) {
       this.close();
       return null;
@@ -183,9 +184,13 @@ export class Landscape {
       const kept = this.#region?.key === key ? this.#region : null;
       this.#region?.abort.abort();
       this.failed = kept ? this.failed : [];
-      this.#region = this.#load(key, {latitude: where.latitude, longitude: where.longitude, tiles}, layers, kept);
+      this.#region = this.#load(key, {latitude: where.latitude, longitude: where.longitude, tiles}, layers, kept ? kept : {...FLAT, measured: FLAT, relief: null});
     }
-    return this.#region;
+    return this.#lift(this.#region, relief);
+  }
+
+  #lift(region, relief) {
+    return region.relief === relief ? region : Object.assign(region, {relief, ...terrain(region.measured, relief)});
   }
 
   close() {
@@ -195,20 +200,19 @@ export class Landscape {
   }
 
   #load(key, place, layers, kept) {
-    const {profile = null, map = null} = kept ?? {};
-    const region = {key, abort: new AbortController(), profile, map, retry: Infinity};
+    const region = {...kept, key, abort: new AbortController(), retry: Infinity};
     const request = {...place, signal: region.abort.signal};
     late("./upstream/horizon.js")
       .then((module) => Promise.allSettled([
-        layers.includes("skyline") ? module.skyline(request) : null,
+        layers.includes("skyline") ? hillsOf(module, request) : FLAT,
         layers.includes("map") ? module.ground({...request, size: GROUND.size}) : null,
       ]).then(([skyline, ground]) => {
         if (region.abort.signal.aborted) {
           return;
         }
-        const profile = skyline.status === "fulfilled" ? skyline.value : region.profile;
+        const measured = skyline.status === "fulfilled" ? skyline.value : region.measured;
         const map = ground.status === "fulfilled" ? (ground.value ? ground.value.getContext("2d").getImageData(0, 0, ground.value.width, ground.value.height) : null) : region.map;
-        Object.assign(region, {profile, map});
+        Object.assign(region, {measured, map, ...terrain(measured, region.relief)});
         this.#drawn();
         const failures = Object.entries({skyline, map: ground}).filter(([, result]) => result.status === "rejected");
         this.#tell(failures.map(([name]) => name));
@@ -246,11 +250,23 @@ export function horizon(sight, steps, profile) {
   }).sort((a, b) => a.x - b.x);
 }
 
+export function outline(sight, angles) {
+  const back = sight.view.azimuth - 180;
+  const end = place(sight, ridge(angles, back), back);
+  let turn = 0;
+  const line = [end, ...around(angles, wrap(back)).map((spot) => seen(sight, spot)), end].map(({lon, y}) => {
+    turn += signed(lon - turn);
+    return {x: sight.cx + sight.kx * turn, y};
+  });
+  const side = sight.view.azimuth + 90;
+  return enclosed(sight, line, place(sight, (ridge(angles, side) + 90) / 2, side));
+}
+
 export function sceneOf({view, bare, width, height, land}) {
-  const profile = land.profile;
+  const {profile, ridges} = land;
   const sight = lens(view, width, height);
   return {
-    sight, profile, bare, width,
+    sight, profile, ridges, bare, width,
     dim: (alt) => (bare && alt <= 0 ? EXPLORE.below : 1),
     at: (alt, az) => place(sight, alt, az),
     inside: (spot, margin) => spot.x >= -margin && spot.x <= width + margin && spot.y >= -margin && spot.y <= height + margin,
@@ -263,17 +279,14 @@ function lit(air, {x, y}, radius, color, alpha) {
   return (spot) => mix(air(spot), color, alpha * Math.max(0, 1 - Math.hypot(spot.x - x, spot.y - y) / radius));
 }
 
-function soil(look, share) {
-  return mix(look.bottom, [4, 6, 10], 0.72 + 0.18 * share);
-}
-
-export function backdrop({sight, profile, bare, air}, low, look, map) {
+export function backdrop({sight, profile, ridges, bare, air}, low, look, map) {
   return (spot) => {
     const {alt, az} = unplace(sight, spot.x, spot.y);
     if (bare || alt > ridge(profile, az)) {
       return air(spot);
     }
-    const ground = soil(look, clamp((spot.y - low.y) / Math.max(sight.height - sight.cy, 1), 0, 1));
+    const near = ridges ? haze(ridges.findLast(({angles}) => alt <= ridge(angles, az))) : 0;
+    const ground = soil(look, clamp((spot.y - low.y) / Math.max(sight.height - sight.cy, 1), 0, 1), near);
     const tile = map ? groundAt(profile, alt, az, map.width) : null;
     if (!tile) {
       return ground;
@@ -298,7 +311,7 @@ function paintStars(paint, scene, {ms, where, shine, day}) {
     if (Math.abs(point.lon) <= reach && inside(point, 4)) {
       const {alpha, radius} = glow(spot.mag);
       if (day) {
-        dayDot(paint, point, radius, "#ffffff", alpha * Math.max(shine, DAY.fill) * dim(spot.alt), dayInk(scene.sky(point)));
+        dayDot(paint, point, {radius, fill: "#ffffff", alpha: alpha * Math.max(shine, DAY.fill) * dim(spot.alt)}, dayInk(scene.sky(point)));
       } else {
         paint.globalAlpha = shine * alpha * dim(spot.alt);
         paint.beginPath();
@@ -385,27 +398,41 @@ export function paintSky(paint, {ms, where, look, view, turned, bare, guest, wid
 }
 
 export function paintGround(paint, sight, low, look, land) {
-  const {profile, map} = land;
-  const edge = horizon(sight, 96, profile);
-  const bottom = Math.max(sight.height, ...edge.map((spot) => spot.y)) + 2;
-  const ground = paint.createLinearGradient(0, low.y, 0, low.y + Math.max(sight.height - sight.cy, 1));
-  ground.addColorStop(0, css(soil(look, 0)));
-  ground.addColorStop(1, css(soil(look, 1)));
-  paint.fillStyle = ground;
-  paint.beginPath();
-  edge.forEach((spot, index) => (index ? paint.lineTo(spot.x, spot.y) : paint.moveTo(spot.x, spot.y)));
-  paint.lineTo(edge[edge.length - 1].x, bottom);
-  paint.lineTo(edge[0].x, bottom);
-  paint.closePath();
-  paint.fill();
+  const {profile, ridges, map} = land;
+  if (ridges) {
+    paintRidges(paint, sight, low, look, land);
+  } else {
+    const edge = horizon(sight, 96, profile);
+    const bottom = Math.max(sight.height, ...edge.map((spot) => spot.y)) + 2;
+    paint.fillStyle = soilInk(paint, sight, low, look, 0);
+    draft(paint, [[...edge, {x: edge.at(-1).x, y: bottom}, {x: edge[0].x, y: bottom}]]);
+    paint.fill();
+  }
   if (map) {
     paintMap(paint, sight, land);
   }
 }
 
+function paintRidges(paint, sight, low, look, land) {
+  const {ridges, traced} = land;
+  const key = keyOf(sight);
+  if (traced?.key !== key || traced.ridges !== ridges) {
+    land.traced = {key, ridges, outlines: ridges.map(({angles}) => outline(sight, angles))};
+  }
+  for (const [index, layer] of ridges.entries()) {
+    paint.fillStyle = soilInk(paint, sight, low, look, haze(layer));
+    draft(paint, land.traced.outlines[index]);
+    paint.fill("evenodd");
+  }
+}
+
+function keyOf(sight) {
+  return [...sight.matrix, sight.kx, sight.ky, sight.cx, sight.cy, sight.width, sight.height].join("|");
+}
+
 export function paintMap(paint, sight, land) {
   const [width, height] = [Math.ceil(sight.width / GROUND.scale), Math.ceil(sight.height / GROUND.scale)];
-  const key = [...sight.matrix, sight.kx, sight.ky, sight.cx, sight.cy, width, height].join("|");
+  const key = keyOf(sight);
   const {map, profile, laid} = land;
   if (laid?.key !== key || laid.map !== map || laid.profile !== profile) {
     land.laid = {key, map, profile, image: layMap(sight, land, new ImageData(width, height))};
@@ -415,12 +442,13 @@ export function paintMap(paint, sight, land) {
   paint.drawImage(layer, 0, 0, width, height, 0, 0, width * GROUND.scale, height * GROUND.scale);
 }
 
-function layMap(sight, {map, profile}, image) {
+function layMap(sight, {map, profile, ridges}, image) {
   const {width, height} = image;
   const [drawn, source] = [new Uint32Array(image.data.buffer), new Uint32Array(map.data.buffer)];
   const across = Float64Array.from({length: width}, (_, column) => ((column + 0.5) * GROUND.scale - sight.cx) / sight.kx);
   const [sines, cosines] = [across.map(sin), across.map(cos)];
-  const highest = Math.min(...Array.from({length: 360}, (_, az) => place(sight, ridge(profile, az), az).y));
+  const pole = unplace(sight, sight.cx, sight.cy - 90 * sight.ky);
+  const highest = ridges && pole.alt <= ridge(profile, pole.az) ? 0 : Math.min(...Array.from({length: 360}, (_, az) => place(sight, ridge(profile, az), az).y));
   for (let row = Math.max(0, Math.floor(highest / GROUND.scale) - 2); row < height; row += 1) {
     const lat = (sight.cy - (row + 0.5) * GROUND.scale) / sight.ky;
     const [flat, down] = [cos(lat), -sin(lat)];

@@ -17,7 +17,7 @@ tests = ["tests/unit/**/test*.py"]
 name = "lint"
 tests = ["tests/lint/**/test*.py", "roles/*/tests/lint/python/**/test*.py"]
 '''
-CORE = {RUNNER: CALL, DEFAULTS: "PATTERN=test*.py\n", PROJECT: SUITES, "tests/lint/README.md": "", "roles/b/tests/lint/python/README.md": ""}
+CORE = {RUNNER: CALL, DEFAULTS: "PATTERN=test*.py\n", PROJECT: SUITES, "tests/lint/README.md": "", "tests/lint/test_a.py": "", "tests/lint/deep/test_b.py": "", "roles/b/tests/lint/python/test_c.py": ""}
 
 
 class Settings(unittest.TestCase):
@@ -33,9 +33,14 @@ class Settings(unittest.TestCase):
         with tree({**CORE, RUNNER: "make test\n"}) as core, self.assertRaisesRegex(BrokenCheckout, RUNNER):
             options(core)
 
-    def test_the_targets_are_the_folders_of_the_lint_suite(self):
+    def test_the_targets_are_all_files_of_the_lint_suite_and_no_other(self):
         with tree(CORE) as core:
-            self.assertEqual(targets(core), ["tests/lint", "roles/b/tests/lint/python"])
+            self.assertEqual(targets(core), ["roles/b/tests/lint/python/test_c.py", "tests/lint/deep/test_b.py", "tests/lint/test_a.py"])
+
+    def test_a_lint_folder_without_a_lint_is_a_broken_checkout(self):
+        bare = {name: text for name, text in CORE.items() if not name.startswith("tests/lint/") or name.endswith(".md")}
+        with tree(bare) as core, self.assertRaisesRegex(BrokenCheckout, PROJECT):
+            targets(core)
 
     def test_a_project_with_an_unreadable_or_unknown_lint_suite_is_a_broken_checkout(self):
         missing, flat = SUITES.replace("tests/lint/**", "tests/none/**"), SUITES.replace("tests/lint/**", "tests/lint/*")
@@ -45,7 +50,7 @@ class Settings(unittest.TestCase):
 
     def test_no_role_needs_lints_of_its_own(self):
         with tree({name: text for name, text in CORE.items() if not name.startswith("roles/")}) as core:
-            self.assertEqual(targets(core), ["tests/lint"])
+            self.assertEqual(targets(core), ["tests/lint/deep/test_b.py", "tests/lint/test_a.py"])
 
 
 class Needs(unittest.TestCase):

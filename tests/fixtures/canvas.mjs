@@ -68,3 +68,25 @@ export function strokes(log) {
   }
   return found;
 }
+
+export function fills(log) {
+  const found = [];
+  let [stops, ink, shapes] = [[], null, []];
+  const steps = {
+    createLinearGradient: () => (stops = []),
+    createRadialGradient: () => (stops = []),
+    addColorStop: (_, color) => stops.push(color),
+    set: (name, value) => name === "fillStyle" && (ink = value === "gradient" ? stops : value),
+    beginPath: () => (shapes = []),
+    moveTo: (x, y) => shapes.push([{x, y}]),
+    lineTo: (x, y) => shapes.at(-1).push({x, y}),
+    fill: () => found.push({ink, shapes}),
+  };
+  log.forEach(([name, ...args]) => steps[name]?.(...args));
+  return found;
+}
+
+export function covers(shapes, {x, y}) {
+  const sides = shapes.flatMap((spots) => spots.map((spot, index) => [spot, spots[(index + 1) % spots.length]]));
+  return sides.filter(([a, b]) => (a.x <= x) !== (b.x <= x) && a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x) < y).length % 2 === 1;
+}

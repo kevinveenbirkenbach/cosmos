@@ -2,7 +2,7 @@
 import {element, focused, icon, keyed, lateFrom} from "../dom.js";
 import {PLANET_NAMES} from "../astro/planets.js";
 import {CreditList} from "./credits.js";
-import {TOLD, typing} from "../prefs.js";
+import {RELIEFS, TOLD, typing} from "../prefs.js";
 
 const late = lateFrom(import.meta.url);
 const TAPS = 5;
@@ -69,7 +69,8 @@ function rows(act, reveal) {
     landscape: ["Landscape",
       ["horizon", "Horizon", "Show the horizon and the ground", flip("horizon")],
       ["skyline", "Hills", "Draw the real hills and mountains around this place on the horizon", reveal("skyline")],
-      ["map", "Map", "Lay the map of this region on the ground below the horizon", reveal("map")]],
+      ["map", "Map", "Lay the map of this region on the ground below the horizon", reveal("map")],
+      ...RELIEFS.map((step) => [`relief${step}`, `Hills ${step}×`, `Draw the hills ${step}× as high as they are`, set({relief: step})])],
     sky: ["Sky",
       ["planets", "Planets", "Draw the planets Mercury, Venus, Mars, Jupiter and Saturn", flip("planets")],
       ["constellations", "Constellations", "Draw the 88 constellations as stick figures with their Latin names, the zodiac highlighted along the ecliptic", flip("constellations")],
@@ -202,7 +203,8 @@ export class Panel {
       this.#buttons[name].setAttribute("aria-pressed", String(on));
     }
     const flat = !landscape || pressed.horizon !== true;
-    for (const [name, gone] of Object.entries({...hidden, skyline: flat, map: flat})) {
+    const heights = Object.fromEntries(RELIEFS.map((step) => [`relief${step}`, flat || pressed.skyline !== true]));
+    for (const [name, gone] of Object.entries({...hidden, skyline: flat, map: flat, ...heights})) {
       this.#buttons[name].hidden = gone;
     }
     this.#rows.sky.hidden = !layers;

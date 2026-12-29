@@ -68,8 +68,6 @@ export function barMs({tempo, beats}) {
   return beats * 60000 / tempo;
 }
 
-export const DURATION_MS = LEAD_MS + SCORE.bars * barMs(SCORE);
-
 function frequency(midi) {
   return 440 * 2 ** ((midi - 69) / 12);
 }
@@ -98,7 +96,9 @@ const LEVEL = {melody: 0.16, chords: 0.05, bass: 0.12, timpani: 0.35};
 const QUIET = 0.55;
 const TIMPANI = {rise: 1.5, fall: 0.12, ring: 0.9};
 const BEACON_S = 0.1;
+const AGAIN_S = 1;
 const SLIP_S = 0.1;
+const LOOKS = 10;
 const PATIENCE_MS = 2000;
 
 function loudness(start) {
@@ -113,6 +113,8 @@ export class Fanfare {
   #tones = [];
   #origin = 0;
   #moving = false;
+  #looks = 1;
+  #leads = [];
   #awaited = null;
   #patience = null;
   #muted = false;
@@ -144,13 +146,28 @@ export class Fanfare {
 
   start(offset) {
     const now = this.#context?.currentTime;
-    if (!this.#context || (this.#take && Math.abs(now - this.#origin - offset) < SLIP_S)) {
+    if (!this.#context || (this.#take && this.#together(offset - now + this.#origin))) {
       return;
     }
+    this.#leads = [];
     if (this.#take) {
       this.#drop(this.#take, this.#tones.splice(0));
+      this.#take = null;
+    }
+    if ((offset + SLIP_S) * 1000 >= SCORE.bars * barMs(SCORE)) {
+      return;
     }
     this.#origin = now - offset;
+    this.#lay(offset, now);
+  }
+
+  #together(lead) {
+    this.#leads = [...this.#leads, lead].slice(-this.#looks);
+    const most = Math.max(...this.#leads);
+    return most < SLIP_S && (this.#leads.length < this.#looks || most > -SLIP_S);
+  }
+
+  #lay(offset, now) {
     this.#take = this.#context.createGain();
     this.#take.connect(this.#master);
     for (const note of [...held(SCORE, offset), ...events(SCORE, offset)]) {
@@ -181,7 +198,7 @@ export class Fanfare {
     const report = () => this.#report();
     clearTimeout(this.#patience);
     this.#patience = setTimeout(() => this.#moving || report(), PATIENCE_MS);
-    return this.#context ? this.#context.resume().then(() => this.#listen(), report) : report();
+    return this.#context ? this.#context.resume().then(() => this.#listen(BEACON_S), report) : report();
   }
 
   close() {
@@ -196,7 +213,7 @@ export class Fanfare {
 
   #turned() {
     if (this.#context.state === "running") {
-      this.#listen();
+      this.#listen(BEACON_S);
       return;
     }
     this.#awaited = null;
@@ -204,26 +221,28 @@ export class Fanfare {
     this.#report();
   }
 
-  #listen() {
+  #listen(seconds) {
     const context = this.#context;
     if (context.state === "running") {
       const beacon = this.#beacon(() => {
         if (this.#awaited === beacon) {
           this.#moving = context.state === "running";
+          this.#looks = seconds === AGAIN_S ? LOOKS : 1;
+          this.#listen(AGAIN_S);
           this.#report();
         }
-      });
+      }, seconds);
       this.#awaited = beacon;
     }
   }
 
-  #beacon(seen) {
+  #beacon(seen, seconds) {
     const beacon = this.#context.createConstantSource();
     beacon.offset.value = 0;
     beacon.connect(this.#context.destination);
     beacon.addEventListener("ended", seen);
     beacon.start();
-    beacon.stop(this.#context.currentTime + BEACON_S);
+    beacon.stop(this.#context.currentTime + seconds);
     return beacon;
   }
 
@@ -232,7 +251,7 @@ export class Fanfare {
     this.#beacon(() => {
       tones.forEach((tone) => tone.stop());
       take.disconnect();
-    });
+    }, BEACON_S);
   }
 
   #sound(tone, at, end) {

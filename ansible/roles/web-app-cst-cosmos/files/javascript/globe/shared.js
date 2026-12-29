@@ -130,6 +130,9 @@ function lacking({edge}) {
 }
 
 function dueAt(render) {
+  if (render.painted > Date.now()) {
+    return 0;
+  }
   if (render.painted && lacking(render)) {
     return render.painted + MINUTE;
   }

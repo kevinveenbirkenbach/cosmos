@@ -12,6 +12,11 @@ export const DAY = {contrast: 3, fill: 0.55, outline: 1, soft: 5};
 export const SYMBOL = {font: "500 12px system-ui, sans-serif", gap: 6, height: 14};
 export const FIGURES = {line: [138, 160, 204], zodiac: [200, 152, 255], alpha: 0.55, ecliptic: 0.3, width: 1.2, label: 0.6, font: "italic 500 11px system-ui, sans-serif", height: 13};
 export const SPELLED = {Bootes: "Boötes"};
+const BANDS = [2000, 6000, 12000, 18000, 25000];
+const HAZE = {most: 0.8, depth: 15000};
+const MEADOW = {crest: [92, 130, 88], foot: [50, 84, 60], night: [26, 50, 44], air: 0.12, dark: -8, bright: 12};
+const BEND = 2;
+const courses = new WeakMap();
 
 export function glow(mag) {
   return {alpha: clamp(1.15 - mag * 0.17, 0.25, 1), radius: clamp(1.9 - 0.32 * mag, 0.45, 2.6)};
@@ -80,26 +85,31 @@ export class Overlay {
     return this.#figures.failed;
   }
 
-  layers({planets, daystars, paths, span, constellations}, picked, ms, where, bare) {
+  layers(shown, picked, ms, where, bare) {
+    const {planets, daystars, paths, span, constellations} = shown;
     const figured = constellations === "on";
     if (!paths.length && planets !== "on" && daystars !== "on" && !figured) {
       this.#cache = null;
       return null;
     }
-    const second = Math.floor(ms / 1000) * 1000;
-    const key = [second, where.latitude, where.longitude, paths.join("."), span, bare, picked, figured].join("|");
-    if (!this.#cache || this.#cache.key !== key) {
-      this.#cache = {key, paths: skyPaths({paths, span, picked}, second, where, bare), ecliptic: figured ? longPath("sun", second, where) : null};
-    }
+    const drawn = this.#drawn({paths, span, picked}, Math.floor(ms / 1000) * 1000, where, bare, figured);
     const figures = figured ? this.#figures.ask() : null;
     return {
-      paths: this.#cache.paths, planets: PLANET_NAMES.filter((name) => planets === "on" || paths.includes(name)), daystars: daystars === "on",
-      figures: figures ? {...figures, ecliptic: this.#cache.ecliptic} : null,
+      paths: drawn.paths, planets: PLANET_NAMES.filter((name) => planets === "on" || paths.includes(name)), daystars: daystars === "on",
+      figures: figures ? {...figures, ecliptic: drawn.ecliptic} : null,
     };
   }
 
   forget() {
     this.#figures.forget();
+  }
+
+  #drawn(chosen, second, where, bare, figured) {
+    const key = [second, where.latitude, where.longitude, chosen.paths.join("."), chosen.span, bare, chosen.picked, figured].join("|");
+    if (this.#cache?.key !== key) {
+      this.#cache = {key, paths: skyPaths(chosen, second, where, bare), ecliptic: figured ? longPath("sun", second, where) : null};
+    }
+    return this.#cache;
   }
 }
 
@@ -109,7 +119,7 @@ export function planetFacts(name, ms, where) {
   return {label: body.label, color: body.color, mag: planet(body, ms, where.latitude, where.longitude).mag, rise: pass.rise, set: pass.set};
 }
 
-function fillDot(paint, spot, radius, fill, alpha) {
+function fillDot(paint, spot, {radius, fill, alpha}) {
   paint.globalAlpha = alpha;
   paint.fillStyle = fill;
   paint.beginPath();
@@ -117,20 +127,21 @@ function fillDot(paint, spot, radius, fill, alpha) {
   paint.fill();
 }
 
-export function dayDot(paint, spot, radius, fill, alpha, ink) {
-  fillDot(paint, spot, radius, fill, alpha);
+export function dayDot(paint, spot, dot, ink) {
+  fillDot(paint, spot, dot);
   paint.globalAlpha = 1;
   paint.strokeStyle = css(ink);
   paint.lineWidth = DAY.outline;
   paint.stroke();
 }
 
-function shineDot(paint, scene, point, spot, {fill, shine, day}) {
+function shineDot(paint, scene, point, spot, look) {
+  const {fill, shine, day} = look;
   const {alpha, radius} = glow(spot.mag);
   if (day) {
-    dayDot(paint, point, radius, fill, alpha * Math.max(shine, DAY.fill) * scene.dim(spot.alt), dayInk(scene.sky(point)));
+    dayDot(paint, point, {radius, fill, alpha: alpha * Math.max(shine, DAY.fill) * scene.dim(spot.alt)}, dayInk(scene.sky(point)));
   } else {
-    fillDot(paint, point, radius, fill, shine * alpha * scene.dim(spot.alt));
+    fillDot(paint, point, {radius, fill, alpha: shine * alpha * scene.dim(spot.alt)});
   }
 }
 
@@ -143,9 +154,24 @@ function onSky(scene, spot, margin) {
   return (scene.bare || scene.clearance(spot.alt, spot.az) > 0) && visible(scene, point) && scene.inside(point, margin) ? point : null;
 }
 
+function parted(first, second, time, bare) {
+  const {spot: from, over: high} = first;
+  const {spot: to, over: low} = second;
+  if (high > 0 && low > 0) {
+    return [{style: time, from, to}];
+  }
+  if (high <= 0 && low <= 0) {
+    return bare ? [{style: "below", from, to}] : [];
+  }
+  const share = high / (high - low);
+  const cut = {x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share};
+  const [up, down] = high > 0 ? [[from, cut], [cut, to]] : [[cut, to], [from, cut]];
+  const above = {style: time, from: up[0], to: up[1]};
+  return bare ? [above, {style: "below", from: down[0], to: down[1]}] : [above];
+}
+
 export function segments(path, scene, now) {
   const found = [];
-  const add = (style, from, to) => found.push({style, from, to});
   const timed = (a, b) => ((a.ms + b.ms) / 2 <= now ? "past" : "future");
   const seen = path.points.map((point) => {
     const spot = scene.at(point.alt, point.az);
@@ -156,26 +182,20 @@ export function segments(path, scene, now) {
     if (!first || !second || Math.abs(first.spot.x - second.spot.x) > scene.width / 2) {
       continue;
     }
-    const [a, b] = [path.points[index - 1], path.points[index]];
-    const {spot: from, over: high} = first;
-    const {spot: to, over: low} = second;
-    if (high > 0 && low > 0) {
-      add(timed(a, b), from, to);
-    } else if (high <= 0 && low <= 0) {
-      if (scene.bare) {
-        add("below", from, to);
-      }
-    } else {
-      const share = high / (high - low);
-      const cut = {x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share};
-      const [up, down] = high > 0 ? [[from, cut], [cut, to]] : [[cut, to], [from, cut]];
-      add(timed(a, b), ...up);
-      if (scene.bare) {
-        add("below", ...down);
-      }
-    }
+    found.push(...parted(first, second, timed(path.points[index - 1], path.points[index]), scene.bare));
   }
   return found;
+}
+
+function paintMarks(paint, scene, marks) {
+  for (const mark of marks) {
+    const spot = onSky(scene, mark, 4);
+    if (spot) {
+      paint.beginPath();
+      paint.arc(spot.x, spot.y, LINE.mark, 0, Math.PI * 2);
+      paint.fill();
+    }
+  }
 }
 
 export function paintPaths(paint, scene, paths, now) {
@@ -200,20 +220,14 @@ export function paintPaths(paint, scene, paths, now) {
     }
     paint.fillStyle = color;
     paint.globalAlpha = LINE.alpha;
-    for (const mark of path.marks) {
-      const spot = scene.at(mark.alt, mark.az);
-      if (visible(scene, spot) && scene.inside(spot, 4) && (scene.bare || scene.clearance(mark.alt, mark.az) > 0)) {
-        paint.beginPath();
-        paint.arc(spot.x, spot.y, LINE.mark, 0, Math.PI * 2);
-        paint.fill();
-      }
-    }
+    paintMarks(paint, scene, path.marks);
   }
   paint.setLineDash([]);
   paint.globalAlpha = 1;
 }
 
-export function paintPlanets(paint, scene, names, {ms, where, shine, day}) {
+export function paintPlanets(paint, scene, names, moment) {
+  const {ms, where, shine, day} = moment;
   const drawn = [];
   for (const name of names) {
     const body = planetNamed(name);
@@ -255,7 +269,9 @@ export function paintSymbols(paint, planets, taken) {
   return boxes;
 }
 
-export function paintFigures(paint, scene, {figures, lonely, ecliptic}, {ms, where, shine, day}) {
+export function paintFigures(paint, scene, layer, moment) {
+  const {figures, lonely, ecliptic} = layer;
+  const {ms, where, shine, day} = moment;
   const strokes = new Map();
   const ink = (base, spot) => css(day ? tintInk(scene.sky(spot), base) : base);
   const locate = starsAt(ms, where.latitude, where.longitude);
@@ -323,4 +339,94 @@ export function paintFigureNames(paint, anchors, taken) {
     }
   }
   paint.globalAlpha = 1;
+}
+
+export async function hillsOf(module, request) {
+  if (!module.ridges) {
+    return {profile: await module.skyline(request), ridges: null};
+  }
+  const ridges = await module.ridges({...request, bands: BANDS});
+  if (ridges.length !== BANDS.length || !ridges.every(({from, to, angles}) => angles.length === 360 && [from, to, ...angles].every(Number.isFinite))) {
+    throw new TypeError("the horizon library left out a ridge, its distance or one of its 360 angles");
+  }
+  return {profile: null, ridges: [...ridges].sort((near, far) => far.from - near.from)};
+}
+
+export function haze({from, to}) {
+  return HAZE.most * (1 - Math.exp(-(from + to) / 2 / HAZE.depth));
+}
+
+function raised(angle, relief) {
+  return relief > 1 && angle > 0 ? atan2(relief * sin(angle), cos(angle)) : angle;
+}
+
+export function terrain({profile, ridges}, relief) {
+  const measured = profile && relief > 1 ? [{from: 0, to: 0, angles: profile}] : ridges;
+  if (!measured) {
+    return {profile, ridges: null};
+  }
+  const covered = Array(360).fill(-90);
+  const drawn = [...measured].reverse().map(({from, to, angles}) => {
+    angles.forEach((angle, azimuth) => (covered[azimuth] = Math.max(covered[azimuth], raised(angle, relief))));
+    return {from, to, angles: [...covered]};
+  }).reverse();
+  return {profile: drawn[0].angles, ridges: drawn};
+}
+
+export function soil(look, share, far) {
+  const daylight = clamp((look.altitude - MEADOW.dark) / (MEADOW.bright - MEADOW.dark), 0, 1);
+  const near = look.custom
+    ? mix(look.bottom, [4, 6, 10], 0.72 + 0.18 * share)
+    : mix(mix(MEADOW.night, mix(MEADOW.crest, MEADOW.foot, share), daylight), look.bottom, MEADOW.air);
+  return mix(near, look.bottom, far);
+}
+
+export function soilInk(paint, sight, low, look, far) {
+  const ink = paint.createLinearGradient(0, low.y, 0, low.y + Math.max(sight.height - sight.cy, 1));
+  ink.addColorStop(0, css(soil(look, 0, far)));
+  ink.addColorStop(1, css(soil(look, 1, far)));
+  return ink;
+}
+
+function bends(angles) {
+  return angles.flatMap((angle, azimuth) => {
+    const next = angles[(azimuth + 1) % 360];
+    const parts = Math.max(1, Math.ceil(Math.abs(next - angle) / BEND));
+    return Array.from({length: parts}, (_, part) => {
+      const [az, alt] = [azimuth + part / parts, angle * (1 - part / parts) + (next * part) / parts];
+      return {az, x: sin(az) * cos(alt), y: -sin(alt), z: cos(az) * cos(alt)};
+    });
+  });
+}
+
+export function around(angles, back) {
+  if (!courses.has(angles)) {
+    courses.set(angles, bends(angles));
+  }
+  const course = courses.get(angles);
+  return [...course.filter(({az}) => az > back), ...course.filter(({az}) => az < back)];
+}
+
+function under(from, to, spot) {
+  return (from.x <= spot.x) !== (to.x <= spot.x) && from.y + ((to.y - from.y) * (spot.x - from.x)) / (to.x - from.x) < spot.y;
+}
+
+export function enclosed({width, height, kx}, line, sky) {
+  const turns = [-720, -360, 0, 360, 720].map((turn) => kx * turn);
+  const across = line.map(({x}) => x);
+  const [left, right] = [Math.min(...across), Math.max(...across)];
+  const bottom = Math.max(height, ...line.map(({y}) => y)) + 2;
+  const shapes = turns
+    .filter((turn) => right + turn >= 0 && left + turn <= width)
+    .map((turn) => [...line, {x: line.at(-1).x, y: bottom}, {x: line[0].x, y: bottom}].map(({x, y}) => ({x: x + turn, y})));
+  const crossed = turns.map((turn) => ({x: sky.x - turn, y: sky.y})).flatMap((spot) => line.slice(1).filter((to, index) => under(line[index], to, spot)));
+  return crossed.length % 2 ? [[{x: -2, y: -2}, {x: width + 2, y: -2}, {x: width + 2, y: bottom}, {x: -2, y: bottom}], ...shapes] : shapes;
+}
+
+export function draft(paint, shapes) {
+  paint.beginPath();
+  for (const spots of shapes) {
+    spots.forEach((spot, index) => (index ? paint.lineTo(spot.x, spot.y) : paint.moveTo(spot.x, spot.y)));
+    paint.closePath();
+  }
 }
