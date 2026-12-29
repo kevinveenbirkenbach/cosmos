@@ -32,13 +32,14 @@ test("an indented block is found inside a list item, right after a heading and a
   assert.deepEqual(strays("- one\n\n      npm install\n\n  two"), [[2, "npm install\n"]]);
   assert.deepEqual(strays("1. one\n   - two\n\n         npm install\n           cosmos"), [[3, "npm install\n  cosmos\n"]]);
   assert.deepEqual(strays("-     npm install"), [[0, "npm install\n"]]);
+  assert.deepEqual(strays("-\tone\n\n\t\tnpm install"), [[2, "npm install\n"]]);
   assert.deepEqual(strays("## Install\n    npm install"), [[1, "npm install\n"]]);
   assert.deepEqual(strays("- one\n```python\nimport cosmos\n```\n\n    npm install"), [[1, "import cosmos\n"], [5, "npm install\n"]]);
   assert.deepEqual(strays("    `{one, two}`"), [[0, "`{one, two}`\n"]]);
 });
 
 test("words that are indented without being code are no block", () => {
-  for (const text of ["- one\n\n    two", "- one\n  - two\n\n    three", "- one\ntwo\n\n    three", "one\n    two", "1. one\n\n   two\n   - three\n     four"]) {
+  for (const text of ["- one\n\n    two", "- one\n  - two\n\n    three", "- one\ntwo\n\n    three", "one\n    two", "1. one\n\n   two\n   - three\n     four", "-\tone\n\n    two", "1.\tone\n\n\ttwo", "one\n    # two\n    three", "one\n    - two\n    three"]) {
     assert.deepEqual(read(withBlock(text)).strays, [], text);
   }
 });

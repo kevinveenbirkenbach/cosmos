@@ -1,8 +1,12 @@
 const CODE = 4;
 const MARKER = /^ *(?:[-*+]|\d{1,9}[.)]) (?: {0,3}(?! )|(?= ))/;
 const BREAK = /^ *(?:#{1,6}(?: |$)|([-*_])(?: *\1){2,} *$|=+ *$)/;
+const TABBED = /^((?: |(?:[-*+]|\d{1,9}[.)])(?=[ \t]))*)\t/;
 
-const columns = (line) => line.replace(/^[ \t]+/, (lead) => lead.replace(/ {4}| {0,3}\t/g, " ".repeat(CODE)));
+const columns = (line) => {
+  const [tabbed, lead] = line.match(TABBED) ?? [];
+  return tabbed ? columns(lead.padEnd((Math.floor(lead.length / CODE) + 1) * CODE) + line.slice(tabbed.length)) : line;
+};
 const depthOf = (line) => line.search(/\S/);
 
 class Reader {
@@ -22,24 +26,21 @@ class Reader {
   }
 
   #visit(line, index) {
-    const ends = BREAK.test(line);
-    const [marker] = ends ? [] : line.match(MARKER) ?? [];
-    const deep = this.#isDeep(depthOf(line), ends || marker);
+    const depth = depthOf(line);
+    const deep = depth - this.#bases.findLast((base) => base <= depth) >= CODE;
+    const ends = !deep && BREAK.test(line);
+    const [marker] = deep || ends ? [] : line.match(MARKER) ?? [];
+    if (!this.#paragraph || ends || marker) {
+      this.#bases = this.#bases.filter((base) => base <= depth);
+    }
     if (deep && !this.#paragraph) {
       this.#code(line, index);
-    } else if (marker && !deep) {
+    } else if (marker) {
       this.#enter(marker.length);
       this.#visit(" ".repeat(marker.length) + line.slice(marker.length), index);
     } else {
       this.#say(line, !ends);
     }
-  }
-
-  #isDeep(depth, interrupts) {
-    if (!this.#paragraph || interrupts) {
-      this.#bases = this.#bases.filter((base) => base <= depth);
-    }
-    return depth - this.#bases.at(-1) >= CODE;
   }
 
   #enter(base) {

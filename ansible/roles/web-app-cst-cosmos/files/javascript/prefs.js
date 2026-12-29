@@ -95,10 +95,7 @@ export function skyAttributes(config) {
   LANDSCAPE.filter((name) => SWITCHES.includes(config[name])).forEach((name) => {
     attributes[name] = config[name];
   });
-  if (RELIEFS.includes(String(config.relief))) {
-    attributes.relief = String(config.relief);
-  }
-  return attributes;
+  return Object.assign(attributes, mergePrefs({}, {relief: config.relief}));
 }
 
 export function parseHotkey(text) {

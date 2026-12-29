@@ -123,12 +123,10 @@ test("the paths are worked out once a second, and anew for another second, place
   const overlay = new Overlay(() => null, () => null);
   const shown = {planets: "off", daystars: "off", paths: ["sun"], span: "day", constellations: "off"};
   const usual = [shown, null, NOON, BERLIN, false];
-  let last = overlay.layers(...usual).paths;
-  assert.equal(overlay.layers(shown, null, NOON + 999, BERLIN, false).paths, last);
+  assert.equal(overlay.layers(...usual).paths, overlay.layers(...usual.with(2, NOON + 999)).paths);
   for (const [place, other] of [[2, NOON + 1000], [3, {latitude: 0, longitude: 0}], [0, {...shown, paths: ["moon"]}], [0, {...shown, span: "long"}], [1, 7], [4, true]]) {
-    const {paths: anew} = overlay.layers(...usual.with(place, other));
-    assert.notEqual(anew, last, `argument ${place}`);
-    last = anew;
+    const {paths: before} = overlay.layers(...usual);
+    assert.notEqual(overlay.layers(...usual.with(place, other)).paths, before, `argument ${place}`);
   }
   assert.equal(overlay.layers({...shown, paths: []}, null, NOON, BERLIN, false), null);
 });

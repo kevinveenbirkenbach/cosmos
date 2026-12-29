@@ -47,7 +47,7 @@ const untilKept = (site, url) =>
   expect
     .poll(async () => {
       const before = site.calls(url);
-      await expect.poll(async () => (await site.visit()).title()).not.toBe("none");
+      await expect(await site.visit()).not.toHaveTitle("none");
       return site.calls(url) - before;
     })
     .toBe(0);
