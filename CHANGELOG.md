@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.12.0] - 2026-12-29
+
+Added:
+
+- Hills: near and far ridges stand behind each other, the far ones paler
+- Hills: the new setting *relief* draws them up to three times as high
+- Credits: name the source and licence of the weather a page shows
+- Embedding: *skyline*, *map* and *relief* set the defaults of a page
+
+Changed:
+
+- Ground: green, light by day and dark at night; own sky colours keep theirs
+- Credits: every button is at least 44 pixels high on a touch screen
+- Tests: far shorter in the Tor network, with no test left out
+
+Fixed:
+
+- Globe: keeps turning when the clock of the device jumps back
+- Credits: the music finds its place again after the sound stood still
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): hills, credits, globe, tests
+
 ## [0.11.6] - 2026-12-28
 
 Fixed:
