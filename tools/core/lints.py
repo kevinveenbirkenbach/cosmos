@@ -1,10 +1,11 @@
+import hashlib
 import os
 import pathlib
 import subprocess
 import sys
 
 from tools.core import BrokenCheckout
-from tools.core.settings import REPORT, options, targets
+from tools.core.settings import REPORT, options
 
 LOG = "build/test-reports/lint.log"
 DISTURBING = ("PYTEST_ADDOPTS", "lint_scope", "FORCE_COLOR", "PY_COLORS")
@@ -12,18 +13,37 @@ COMPLETED = (0, 1)
 TAIL = 15
 
 
-def run(core):
+def share(files, part, parts):
+    """
+    Args:
+        files: The files of core's lint suite.
+        part: The part of the suite, counted from 0.
+        parts: The number of parts the suite is split into.
+
+    Returns:
+        The files of this part. The path of a file alone decides its part,
+        so parts that ran against different commits of core leave out no
+        file that both hold.
+    """
+    return [file for file in files if int(hashlib.sha256(file.encode()).hexdigest(), 16) % parts == part]
+
+
+def run(core, files):
     """
     Args:
         core: The core checkout with the role in place.
+        files: The files of core's lint suite to run, relative to the
+            checkout.
 
     Returns:
-        The paths of the JUnit report and of pytest's output of core's whole
-        lint suite.
+        The paths of the JUnit report and of pytest's output.
 
     Raises:
-        BrokenCheckout: pytest did not finish or wrote no report.
+        BrokenCheckout: There is no file to run, or pytest did not finish or
+            wrote no report.
     """
+    if not files:
+        raise BrokenCheckout(f"{core}: this part holds no lint of core")
     report, log = core / REPORT, core / LOG
     report.parent.mkdir(parents=True, exist_ok=True)
     report.unlink(missing_ok=True)
@@ -31,7 +51,7 @@ def run(core):
     path = os.pathsep.join([str(pathlib.Path(sys.executable).parent), os.environ["PATH"]])
     with log.open("w", encoding="utf-8") as output:
         status = subprocess.run(
-            [sys.executable, "-m", "pytest", *targets(core), *options(core)],
+            [sys.executable, "-m", "pytest", *files, *options(core)],
             cwd=core,
             env={**environment, "PATH": path, "PYTHON": sys.executable, "PYTHONDONTWRITEBYTECODE": "1"},
             stdout=output,

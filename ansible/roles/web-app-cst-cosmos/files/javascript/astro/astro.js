@@ -210,7 +210,7 @@ export function tones(ms, latitude, longitude, colors) {
   const light = sun(ms, latitude, longitude);
   const custom = Boolean(colors) && COLOR.test(colors.top || "") && COLOR.test(colors.bottom || "");
   const {top, bottom} = custom ? {top: hex(colors.top), bottom: hex(colors.bottom)} : skyAt(light.alt);
-  return {top, bottom, ...textFor(top, bottom), stage: stage(light.alt), altitude: light.alt};
+  return {top, bottom, custom, ...textFor(top, bottom), stage: stage(light.alt), altitude: light.alt};
 }
 
 export function zoneNow() {

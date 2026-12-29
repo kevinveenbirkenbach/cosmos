@@ -184,6 +184,12 @@ test("the embedding config carries the default mode onto the sky, and only a kno
   );
   assert.deepEqual(cosmos.skyAttributes({mode: "full"}), {mode: "full"});
   assert.deepEqual(cosmos.skyAttributes({mode: "evil"}), {});
+  assert.deepEqual(cosmos.skyAttributes({skyline: "on", map: "off"}), {skyline: "on", map: "off"});
+  assert.deepEqual(cosmos.skyAttributes({skyline: "yes", map: true}), {});
+  assert.deepEqual(cosmos.skyAttributes({relief: 2.5}), {relief: "2.5"});
+  for (const relief of ["7", [2], {toString: null}]) {
+    assert.deepEqual(cosmos.skyAttributes({relief}), {}, JSON.stringify(relief));
+  }
   assert.deepEqual(cosmos.skyAttributes({}), {});
 });
 

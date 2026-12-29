@@ -670,6 +670,9 @@ with a new operator decision.
   no paint and the next 3 s add exactly one (Playwright clock).
 - [x] While `document.visibilityState` is `hidden`, 30 min of clock time
   add no paint; the return to `visible` adds exactly one (Playwright).
+- [x] After the clock has jumped back by 30 days, the one pending timeout
+  adds one paint and the next one waits the usual `repaintDelay` again
+  (unit test, issue 87).
 - [x] On a page with only `js/globe.js` and three globes, exactly one
   timeout is pending after their first paints (Playwright init script
   that counts `setTimeout` and `clearTimeout`).

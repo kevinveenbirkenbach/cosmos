@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
-const { resolveTimeout } = require("./timeouts");
-const { gotoOnion } = require("./personas");
-const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, panelOpen, paintsOf, pin, openSky, repaint, glyphContrasts, ringContrasts } = require("./_cosmos");
+const { resolveTimeout } = require("../timeouts");
+const { gotoOnion } = require("../personas");
+const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, panelOpen, paintsOf, pin, openSky, settingsSet, repaint, glyphContrasts, ringContrasts, ownContext } = require("../_cosmos");
 
 const exploring = (page) => page.evaluate(() => document.querySelector("cosmos-sky").settings.explore);
 const plantProbe = (page) =>
@@ -257,7 +257,7 @@ test("two fingers moving apart zoom the sky, and the browser leaves the gesture 
 
 test("two real fingers on a touch screen zoom the sky and never the page", async ({ browser, browserName }) => {
   test.skip(browserName !== "chromium", "Playwright sends more than one finger only through the DevTools protocol of Chromium; its own touchscreen can only tap");
-  const own = await browser.newContext({ ignoreHTTPSErrors: true, hasTouch: true });
+  const own = await ownContext(browser, { hasTouch: true });
   const page = await own.newPage();
   await lookingAround(page);
   expect(nearer(await thereAndBack(page, () => fingers(page, 300, 345), () => press(page, "-", 1)))).toBeGreaterThan(1.05);
@@ -385,6 +385,7 @@ test("over sky and ground the Leave button holds 3:1, and so does each focus rin
 
 test("explore draws the sky from the colors mode without changing the stored mode", async ({ page }) => {
   await gotoOnion(page, `${appBaseUrl}/`);
+  await settingsSet(page);
   await page.evaluate(() => (window.cosmos.settings = { mode: "colors" }));
   await expect(sky(page)).toHaveAttribute("data-mode", "colors");
   const before = await paintsOf(page);
@@ -477,10 +478,13 @@ test("with the horizon off no ground polygon is painted", async ({ page }) => {
       return Array.from(canvas.getContext("2d").getImageData(Math.round(canvas.width * 0.1), canvas.height - 6, 1, 1).data.slice(0, 3));
     });
     await page.evaluate(() => window.cosmos.leave());
-    return rgb.reduce((sum, channel) => sum + channel, 0) / 3;
+    return { light: rgb.reduce((sum, channel) => sum + channel, 0) / 3, green: rgb[1] > rgb[0] && rgb[1] > rgb[2] };
   };
-  expect(await groundPixel("on"), "the ground polygon darkens the bottom of the sky").toBeLessThan(60);
-  expect(await groundPixel("off"), "no ground polygon covers the bottom of the sky").toBeGreaterThan(120);
+  const covered = await groundPixel("on");
+  const open = await groundPixel("off");
+  expect(open.light, "no ground polygon covers the bottom of the sky").toBeGreaterThan(120);
+  expect(covered.light, "the ground polygon darkens the bottom of the sky").toBeLessThan(open.light - 60);
+  expect([covered.green, open.green], "the ground is green, the open sky is not").toEqual([true, false]);
 });
 
 test("the horizon attribute applies while the cookie has no horizon, and the cookie wins once it has one", async ({ page }) => {

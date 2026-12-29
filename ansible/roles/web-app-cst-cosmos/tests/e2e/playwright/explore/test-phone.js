@@ -1,7 +1,7 @@
 const { test, expect, devices } = require("@playwright/test");
 const { resolveTimeout } = require("../timeouts");
 const { gotoOnion } = require("../personas");
-const { appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, sky, group, visibleTexts, paintsOf, pin, openSky, openStarCard, settledSky, clockedSky, repaint, recordTexts, freshTexts } = require("../_cosmos");
+const { appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, sky, group, visibleTexts, paintsOf, pin, openSky, openStarCard, settledSky, clockedSky, repaint, recordTexts, freshTexts, ownContext } = require("../_cosmos");
 
 const SECURE_ONLY = "browsers expose motion sensors only to secure contexts; onion vhosts serve plain HTTP";
 const SENSORS = ["accelerometer", "gyroscope", "magnetometer"];
@@ -15,7 +15,7 @@ const turnPhone = (page) =>
     window.dispatchEvent(built.type === type ? built : new DeviceOrientationEvent(type, { alpha: 0, beta: 120, gamma: 0, absolute: true }));
   });
 const sensorsAllowed = (browser) => (browser.browserType().name() === "chromium" ? { permissions: SENSORS } : {});
-const phoneContext = (browser, options) => browser.newContext({ ...devices["Pixel 7"], ignoreHTTPSErrors: true, ...options });
+const phoneContext = (browser, options) => ownContext(browser, { ...devices["Pixel 7"], ...options });
 const sensorPhone = async (browser, options) => {
   const context = await phoneContext(browser, { ...options, ...sensorsAllowed(browser) });
   const page = await context.newPage();

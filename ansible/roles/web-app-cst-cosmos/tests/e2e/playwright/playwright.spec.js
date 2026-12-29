@@ -11,8 +11,10 @@ const {
   runGuestFlow,
 } = require("./personas");
 test.use({ ignoreHTTPSErrors: true });
+test.describe.configure({ mode: "parallel" });
 
-const { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, settledSky, clockedSky, repaint, tabWalk, servePage, recordCspViolations, cspViolations, childFrame, panelShown } = require("./_cosmos");
+const { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, settledSky, clockedSky, repaint, tabWalk, servePage, recordCspViolations, cspViolations, childFrame, panelShown, withLibrary, ownContext } = require("./_cosmos");
+const { freshLibrary } = require("./_library");
 
 const canonicalDomain = requireDotenvValue(process.env.CANONICAL_DOMAIN, "CANONICAL_DOMAIN");
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
@@ -33,6 +35,7 @@ test.beforeEach(async ({ page }) => {
   expect(appBaseUrl, "APP_BASE_URL must be set").toBeTruthy();
   expect(canonicalDomain, "CANONICAL_DOMAIN must be set").toBeTruthy();
   await page.context().clearCookies({ name: "cosmos" });
+  await withLibrary(page.context());
 });
 
 test("Cosmos front page is served under canonical domain with TLS", async ({ page }) => {
@@ -50,6 +53,7 @@ test("the library is served same-origin under the CDN path as JavaScript", async
 });
 
 test("other sites load the public library from /js/cosmos.js as a module", async ({ page, request }) => {
+  await freshLibrary(page.context());
   const url = `${appBaseUrl}/js/cosmos.js`;
   const response = await request.get(url, { headers: { Origin: "https://example.org" }, timeout: resolveTimeout(30_000) });
   expect(response.status(), "Expected the public library to answer 200").toBe(200);
@@ -226,7 +230,7 @@ test("the place comes from the timezone without any geolocation call", async ({ 
 
 test("a granted location is used silently and stays in the browser", async ({ browser }) => {
   test.skip(!secureBase, "browsers grant geolocation only to secure contexts; onion vhosts serve plain HTTP");
-  const context = await browser.newContext({ ignoreHTTPSErrors: true, permissions: ["geolocation"], geolocation: { latitude: 48.137, longitude: 11.576 } });
+  const context = await ownContext(browser, { permissions: ["geolocation"], geolocation: { latitude: 48.137, longitude: 11.576 } });
   const page = await context.newPage();
   await gotoOnion(page, `${appBaseUrl}/`);
   await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").settings.place)).toBe("gps");
@@ -349,7 +353,7 @@ test("the sky registers its colors and repaints with a new sun altitude once a m
 });
 
 test("the sky paints at device pixel ratio 1 and never while the document is hidden", async ({ browser }) => {
-  const context = await browser.newContext({ ignoreHTTPSErrors: true, deviceScaleFactor: 2 });
+  const context = await ownContext(browser, { deviceScaleFactor: 2 });
   const page = await context.newPage();
   await page.clock.install();
   await gotoOnion(page, `${appBaseUrl}/`);
@@ -466,7 +470,7 @@ test("a page under a self-only CSP draws the sky without any violation", async (
 
 require("./test-light");
 require("./explore/test-late");
-require("./test-explore");
+require("./explore/test-explore");
 require("./explore/test-names");
 require("./explore/test-phone");
 require("./test-regional");

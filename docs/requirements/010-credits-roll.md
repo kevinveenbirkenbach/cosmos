@@ -213,9 +213,9 @@ then.
     gesture and what the Sound button shows. Amended by ci/015, decision 6:
     the first chord is laid once the audio clock moves.
 17. **Length from the score, one clock**: 42 bars of four beats at 104
-    beats a minute, 96.9 s, after a lead of 9 s. The lead, the bar ranges
-    of title, crawl, pan and final chord and the duration are exported by
-    `panel/fanfare.js` and computed, never written a second time. The
+    beats a minute, 96.9 s, after a lead of 9 s. `panel/fanfare.js` exports
+    the lead, the score and the bar ranges of title, crawl, pan and final
+    chord; the duration is computed from them, never written a second time. The
     roll's clock is the `currentTime` of the crawl's animation, whose
     delay covers everything before it; pausing pauses picture and sound
     together. Amended by decision 29: the clock after the crawl. Amended by
@@ -305,8 +305,7 @@ then.
       list of `[midi, start, length]` with start and length in sixteenths
       from the first chord), `THEME` (`[[3, 10], [29, 36]]`), `LEAD_MS`
       (9000), `PHASES` (`title` `[1, 2]`, `crawl` `[3, 36]`, `pan`
-      `[37, 41]`, `final` `[42, 42]`), `barMs(score)`, `DURATION_MS` (lead
-      plus all bars), `events(score, offset)` (the notes that start at or
+      `[37, 41]`, `final` `[42, 42]`), `barMs(score)`, `events(score, offset)` (the notes that start at or
       after `offset` seconds of music as `{voice, frequency, start,
       length}` in seconds) and the class `Fanfare`: `new Fanfare(changed)`
       creates the one audio context where the browser has one and calls
@@ -322,8 +321,8 @@ then.
       final})` starts the pan and the fade of the author lines and returns
       its animations; `fit()` fits them to the window (decision 29).
     - `panel/crawl.js`: `ROLL` (ink `#f6c945`, line `rgb(150 190 255)`,
-      tilt 55, portrait tilt 45, words 190), `ROLL_CSS`, the icons, the
-      pure `crawlWords(crawl)`, `rollTiming(lead, phases, bar)` (delay and
+      tilt 55, portrait tilt 45), `ROLL_CSS`, the icons, the
+      pure `rollTiming(lead, phases, bar)` (delay and
       duration of every animation of decision 8) and
       `rollStars(stars, ms, place, width, height)`.
     - `panel/roll.js`: `roll(sky)`, which builds the dialog with the
@@ -412,6 +411,18 @@ then.
     operator signed off fixes the length; fewer words, because the text is
     normative; sizes that also shrink on low windows, because type on a
     phone held sideways would become too small to read.
+30. **A clock that stands still** (*proposal*, issue 79; amends
+    ci/015, decision 6): a busy machine or a changed loudspeaker can stop the clock
+    of the sound while the browser still says it runs. So the fanfare does
+    not wait for a new state of the sound: a silent source of one second on
+    that clock follows another, and at the end of each the place of the
+    notes is compared with the film. A film ahead of the notes counts at
+    once. A film behind them counts only when ten looks in a row say so,
+    because a busy page reads the film late and it then only seems behind;
+    after a pause or a break of the sound it counts at once too. Once the
+    film is past the last bar no note is laid. Rejected: a timer of the
+    page, because it needs an end of its own and tells nothing about the
+    clock.
 
 ## Approach
 
@@ -760,9 +771,8 @@ moment a criterion names. "Spy" means an init script that wraps
   the title from 9000 ms for two bars, the crawl after it for 34 bars, the
   pan after it for five bars and the author lines in the last bar (the
   unit test holds order and bars; the milliseconds by running it).
-- [x] `DURATION_MS` equals `LEAD_MS` plus `bars × beats × 60000 / tempo`
-  of `SCORE` (unit test), between 105 and 107 seconds (by running it:
-  105.9).
+- [x] The film ends with the last note of `SCORE`, `LEAD_MS` after its
+  start (unit test; by running it: 105.9 seconds).
 - [x] Every animation of the dialog has the delay and the duration that
   `rollTiming` gives it, within 1 ms (Playwright, `getAnimations()`).
 - [x] At 2 s the dialog's computed background is black, the canvas `.stars`
@@ -788,7 +798,8 @@ moment a criterion names. "Spy" means an init script that wraps
   one space, equals the heading and the three paragraphs of the section
   Crawl text read the same way (Playwright against `CRAWL`; the unit test
   of 009 holds `CRAWL` against the source).
-- [x] `crawlWords(CRAWL)` is at most `ROLL.words`, 190 (unit test).
+- [x] The heading and the paragraphs of `CRAWL` hold at most 190 words,
+  the budget of decision 13 (unit test).
 - [x] The rendered width of the heading at bar 4 is at least three times
   its rendered width at bar 14 at 1280 x 800 and at 1920 x 1080, and at
   least twice at 390 x 844: the text is big first and small later
@@ -912,6 +923,13 @@ moment a criterion names. "Spy" means an init script that wraps
 - [x] Sound pressed for the first time at bar 39 plays the rest of the
   score in step: its last chord comes before the film ends (Playwright
   spy).
+- [x] A clock of the sound that stands still for a second while the film
+  goes on leaves music and film less than a tenth of a second apart within
+  two seconds after it moves again. While it runs evenly and both are
+  together no note is laid a second time, also when a busy page reads the
+  film up to 0.4 seconds late now and then. Music that stays ahead of the
+  film is laid anew once within twelve seconds. After the last bar no note
+  is laid (unit test).
 - [x] `<js>/panel/fanfare.js` holds none of `createBuffer`,
   `decodeAudioData`, `audioWorklet`, `createMedia`, `fetch(` and `import(`
   (`grep -nF` for each of the six finds nothing).
@@ -974,7 +992,7 @@ moment a criterion names. "Spy" means an init script that wraps
 
 - Unit: `tests/panel/fanfare.test.mjs` (lane F) covers the rules of the
   tune, the duration, the phases and `events`;
-  `tests/panel/roll.test.mjs` (lane V) covers `crawlWords`, `rollTiming`,
+  `tests/panel/roll.test.mjs` (lane V) covers the word budget, `rollTiming`,
   `rollStars` and the ink's contrast from `crawl.js`;
   `tests/panel/pan.test.mjs` (lane E) covers `panFrames` and the limits of
   `PAN`; `tests/panel/triggers.test.mjs` (lane T) covers `taps` and

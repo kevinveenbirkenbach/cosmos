@@ -91,10 +91,9 @@ flowchart TD
 
 - [ ] Every control is at least 24 x 24 CSS px, and on a touch screen the
   buttons of the group Mode and the Close buttons are at least 44 x 44
-  (Playwright). Open for three: the links inside a credit sentence are
-  15 px high, the map line is 16 px high, and on a touch screen with a root
-  font of 62.5 percent the buttons of the roll are 27.5 px instead of 44.
-  All others keep the 24 px, also at that root font.
+  (Playwright). Open for two: the links inside a credit sentence are
+  15 px high, and the map line is 16 px high. All others are met, down to a
+  root font of 62.5 percent, where the buttons of the roll keep 44 x 44 too.
 - [x] Tab visits the panel's controls in the order they are seen, from top
   to bottom (Playwright).
 - [x] Each Esc closes exactly one layer: card, explore mode, panel or roll

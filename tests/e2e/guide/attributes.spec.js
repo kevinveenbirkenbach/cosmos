@@ -6,7 +6,7 @@ const { ALL_MARKS, lists, drawn, marks, frozen, covered, prop } = require("./_gu
 const YEAR = 365 * 24 * 60 * 60;
 const MINUTE = 60_000;
 const [READS, TAKES, VIEW] = lists;
-const OTHER = { mode: "colors", horizon: "off", labels: "always", wiki: "on", skyline: "on", map: "on", planets: "on", paths: ["moon"], span: "long", daystars: "on", constellations: "on" };
+const OTHER = { mode: "colors", horizon: "off", labels: "always", wiki: "on", skyline: "on", map: "on", relief: "2", planets: "on", paths: ["moon"], span: "long", daystars: "on", constellations: "on" };
 
 const settings = (page) => page.evaluate(() => window.cosmos.settings);
 const change = (page, values) => page.evaluate((next) => (window.cosmos.settings = next), values);
@@ -25,8 +25,8 @@ const clocked = (page) => page.clock.install({ time: new Date(MOMENTS.dusk) });
 test.describe("what the guide says about attributes, properties, settings and events", () => {
   test("the attributes set the start, and what the visitor chose wins over each of them from then on", async ({ page }) => {
     await refused(page, /\/guide-tiles\//);
-    const start = { mode: "colors", horizon: "off", labels: "always", wiki: "on", skyline: "on", map: "on" };
-    const choice = { mode: "full", horizon: "on", labels: "click", wiki: "off", skyline: "off", map: "off" };
+    const start = { mode: "colors", horizon: "off", labels: "always", wiki: "on", skyline: "on", map: "on", relief: "1.5" };
+    const choice = { mode: "full", horizon: "on", labels: "click", wiki: "off", skyline: "off", map: "off", relief: "3" };
     const markup = Object.entries({ ...start, tiles: `${appBaseUrl}/guide-tiles` }).map(([name, value]) => `${name}="${value}"`).join(" ");
     await withSky(page, markup, "");
     expect(await settings(page)).toMatchObject(start);

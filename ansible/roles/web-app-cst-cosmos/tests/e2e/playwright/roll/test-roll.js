@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("../timeouts");
-const { VIEWPORTS, FULL, ONLY, probe, context, childFrame, missingTwice } = require("../_cosmos");
+const { VIEWPORTS, FULL, ONLY, probe, context, childFrame, missingTwice, ownContext } = require("../_cosmos");
 const { ROLL_FILES, at, roll, header, start, opened, closed, modules, night, rolling, requested, spyAudio, audio, seek, playFrom, box, opacity, tapGlobe, tapped } = require("./_roll");
 
 const GESTURES = ["KeyC", "KeyR", "KeyE", "KeyD", "KeyI", "KeyT", "KeyS"];
@@ -284,7 +284,7 @@ test.describe("credits roll", () => {
 
   for (const [name, viewport] of Object.entries(VIEWPORTS)) {
     test(`screenshots of the roll at ${name} size`, async ({ browser }, testInfo) => {
-      const moving = await browser.newContext({ ignoreHTTPSErrors: true, viewport });
+      const moving = await ownContext(browser, { viewport });
       const page = await moving.newPage();
       await rolling(page);
       const source = await modules(page);

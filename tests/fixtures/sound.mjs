@@ -3,6 +3,7 @@ const SILENCE = 0.001;
 /**
  * Returns:
  *   tones, every note a player laid so far with from and until in seconds; heard, which of them reach the speakers at this moment;
+ *   built, how many sources were made so far, the silent ones included;
  *   pass, which lets the clock run and ends what is over; and state, what the browser does with the sound.
  */
 export function speakers() {
@@ -51,6 +52,7 @@ export function speakers() {
     heard: () => tones.filter((tone) => tone.from <= now && tone.until > now && reaches(tone, [])),
     waiting: () => tones.filter((tone) => tone.until > now),
     now: () => now,
+    built: () => all.length,
     pass(seconds) {
       if (sound.state !== "running") {
         return;

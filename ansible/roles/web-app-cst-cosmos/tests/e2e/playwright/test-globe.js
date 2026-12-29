@@ -61,15 +61,16 @@ test.describe("globe", () => {
   test.describe("light, twilight and marks", () => {
     test("a settled globe with a fixed time does not pulse", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.clock.install();
       const land = evaluated(page, "/upstream/land.js");
       const lights = lit(page);
       await probe(page, ONLY, `<cosmos-globe id="g" size="128" latitude="52.5" longitude="13.4" time="${NOON}"></cosmos-globe>`);
       await land;
       await lights;
       await painted(page, "g");
-      await page.waitForTimeout(resolveTimeout(500));
+      await page.clock.runFor(500);
       const first = await dataUrl(page, "g");
-      await page.waitForTimeout(resolveTimeout(2000));
+      await page.clock.runFor(2000);
       expect(await dataUrl(page, "g")).toBe(first);
     });
 

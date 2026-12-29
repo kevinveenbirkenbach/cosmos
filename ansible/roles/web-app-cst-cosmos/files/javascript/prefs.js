@@ -10,9 +10,11 @@ export const PLACE_KEY = "cosmos-place";
 export const MODES = ["full", "colors", "off"];
 export const SWITCHES = ["on", "off"];
 export const LABELS = ["never", "click", "always"];
+export const RELIEFS = ["1", "1.5", "2", "2.5", "3"];
+export const RELIEF = "1";
 export const SPANS = ["day", "long"];
 export const PATHS = ["sun", "moon", "stars", ...PLANET_NAMES];
-export const PREFS = {mode: MODES, orientation: SWITCHES, horizon: SWITCHES, labels: LABELS, wiki: SWITCHES, skyline: SWITCHES, map: SWITCHES, planets: SWITCHES, span: SPANS, daystars: SWITCHES, constellations: SWITCHES};
+export const PREFS = {mode: MODES, orientation: SWITCHES, horizon: SWITCHES, labels: LABELS, wiki: SWITCHES, skyline: SWITCHES, map: SWITCHES, relief: RELIEFS, planets: SWITCHES, span: SPANS, daystars: SWITCHES, constellations: SWITCHES};
 export const SETS = {paths: PATHS};
 export const LAYERS = Object.freeze({planets: "off", paths: Object.freeze([]), span: "day", daystars: "off", constellations: "off"});
 export const LANDSCAPE = ["skyline", "map"];
@@ -30,8 +32,9 @@ export function setOf(value, allowed) {
 export function mergePrefs(current, value) {
   const next = {...current};
   for (const [name, allowed] of Object.entries(PREFS)) {
-    if (allowed.includes(value?.[name])) {
-      next[name] = value[name];
+    const wanted = typeof value?.[name] === "number" ? String(value[name]) : value?.[name];
+    if (allowed.includes(wanted)) {
+      next[name] = wanted;
     }
   }
   for (const [name, allowed] of Object.entries(SETS)) {
@@ -66,6 +69,7 @@ export function layerPressed({planets, daystars, paths, span, constellations}) {
 export function pressedKeys(settings) {
   return {
     ...Object.fromEntries([...MODES.map((name) => [name, name === settings.mode]), ...LABELS.map((name) => [name, name === settings.labels])]),
+    ...Object.fromEntries(RELIEFS.map((step) => [`relief${step}`, step === settings.relief])),
     ...Object.fromEntries(["horizon", "wiki", "orientation", ...LANDSCAPE].map((name) => [name, settings[name] === "on"])),
     ...layerPressed(settings),
   };
@@ -88,7 +92,10 @@ export function skyAttributes(config) {
   if (config.precision) {
     attributes.precision = config.precision;
   }
-  return attributes;
+  LANDSCAPE.filter((name) => SWITCHES.includes(config[name])).forEach((name) => {
+    attributes[name] = config[name];
+  });
+  return Object.assign(attributes, mergePrefs({}, {relief: config.relief}));
 }
 
 export function parseHotkey(text) {

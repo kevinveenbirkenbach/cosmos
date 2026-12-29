@@ -178,10 +178,11 @@ flowchart TD
 
 ### Weather
 
-- [ ] In a page with both layers, the weather request cell equals the
+- [x] In a page with both layers, the weather request cell equals the
   published `latitude` and `longitude` rounded to 0.1°; with `null`
   coordinates it equals the `data-weather` default, whatever `place`
-  says.
+  says (Playwright, `tests/e2e/specs/sky-place.spec.js` of the weather
+  repository, which loads the released cosmos beside it).
 
 ### Tests
 

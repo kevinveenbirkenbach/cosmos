@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {ROLL, crawlWords, rollStars, rollTiming} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/crawl.js";
+import {ROLL, rollStars, rollTiming} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/panel/crawl.js";
 import {CRAWL} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/credits.js";
 import {DATA} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/upstream/data.js";
 import {BLACK, contrast, hex} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
@@ -11,9 +11,9 @@ const PHASES = {title: [1, 2], crawl: [3, 36], pan: [37, 41], final: [42, 42]};
 const NIGHT = Date.parse("2026-12-21T21:00:00Z");
 const BERLIN = {latitude: 52.5, longitude: 13.4};
 
-test("the crawl stays within its word budget", () => {
-  assert.ok(crawlWords(CRAWL) <= ROLL.words, `${crawlWords(CRAWL)}`);
-  assert.equal(crawlWords({episode: "a b", heading: "c", paragraphs: ["d  e\nf", " g "]}), 7);
+test("the crawl stays within the budget of 190 words that lets a reader keep up", () => {
+  const words = [CRAWL.episode, CRAWL.heading, ...CRAWL.paragraphs].join(" ").split(/\s+/).filter(Boolean);
+  assert.ok(words.length <= 190, `${words.length}`);
 });
 
 test("the timing fades the dialog, then the stars, holds the title line to the lead, then follows the bars", () => {

@@ -616,6 +616,10 @@ order; `<js>` in a command stands for
 - [x] With the import of `upstream/credits.js` answered 404, the section
   shows "The credits could not be loaded."; closing and reopening it
   requests the module again (Playwright request log).
+- [x] While the page's weather names its source (`window.weather.state`),
+  the list holds `li[data-credit="weather"]` with links to the source and
+  to its licence, and follows a new source when the section is opened again
+  (`tests/panel/credits.test.mjs`).
 
 ### Sky
 

@@ -1,6 +1,7 @@
 const { expect } = require("@playwright/test");
 const { gotoOnion, normalizeBaseUrl, requireDotenvValue } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
+const { keepLibrary } = require("./_library");
 
 const appBaseUrl = normalizeBaseUrl(requireDotenvValue(process.env.APP_BASE_URL, "APP_BASE_URL"));
 const secureBase = /^https:|^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(appBaseUrl);
@@ -24,6 +25,7 @@ const openSky = async (page) => {
   await gotoOnion(page, `${appBaseUrl}/`);
   await expect(sky(page)).toHaveAttribute("data-mode", "full");
 };
+const settingsSet = (page) => expect.poll(() => page.evaluate(() => Boolean(window.cosmos && window.cosmos.settings))).toBe(true);
 const pickStar = async (page) => {
   await page.evaluate(() => window.cosmos.explore());
   await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").stars.some(({ name }) => name))).toBe(true);
@@ -163,7 +165,9 @@ const hide = (page, hidden) =>
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
     document.dispatchEvent(new Event("visibilitychange"));
   }, hidden ? "hidden" : "visible");
-const context = (browser, options = {}) => browser.newContext({ ignoreHTTPSErrors: true, reducedMotion: "reduce", ...options });
+const withLibrary = (context) => keepLibrary(context, [`${appBaseUrl}/js/`, FULL.slice(0, FULL.lastIndexOf("/") + 1)]);
+const ownContext = async (browser, options) => withLibrary(await browser.newContext({ ignoreHTTPSErrors: true, ...options }));
+const context = (browser, options = {}) => ownContext(browser, { reducedMotion: "reduce", ...options });
 const childFrame = async (page) => {
   const element = await page.evaluateHandle(
     () =>
@@ -238,10 +242,11 @@ const weakest = (page, picture, inks) =>
         const [x, y] = [Math.max(0, Math.floor(box.x)), Math.max(0, Math.floor(box.y))];
         const [width, height] = [Math.min(image.width, Math.ceil(box.x + box.width)) - x, Math.min(image.height, Math.ceil(box.y + box.height)) - y];
         const { data } = paint.getImageData(x, y, width, height);
+        const drawn = colors.map(rgba);
         let ratio = Infinity;
         for (let index = 0; index < data.length; index += 4) {
           const back = [data[index], data[index + 1], data[index + 2]];
-          ratio = Math.min(ratio, Math.max(...colors.map((color) => contrast(over(rgba(color), back, opacity), back))));
+          ratio = Math.min(ratio, Math.max(...drawn.map((ink) => contrast(over(ink, back, opacity), back))));
         }
         return { name, ratio };
       });
@@ -415,4 +420,4 @@ const flatTiles = async (page) => {
   await page.route(TILE, (route) => route.fulfill({ status: 200, contentType: "image/png", body: flat }));
 };
 
-module.exports = { TILES, TILE, COLOURS, flatTiles, PANEL, notice, loading, full, held, opener, openingSettings, fileAt, missing, missingTwice, requestsOf, refused, pickStar, HOURS, group, visibleTexts, glyphContrasts, ringContrasts, contrastsOf, tabWalk, appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, openStarCard, settledSky, clockedSky, settle, repaint, recordTexts, freshTexts, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame, solid, tileOf, centreOf, edgeRow, panelShown };
+module.exports = { withLibrary, ownContext, TILES, TILE, COLOURS, flatTiles, PANEL, notice, loading, full, held, opener, openingSettings, fileAt, missing, missingTwice, requestsOf, refused, pickStar, HOURS, group, visibleTexts, glyphContrasts, ringContrasts, contrastsOf, tabWalk, appBaseUrl, secureBase, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, openSky, settingsSet, openStarCard, settledSky, clockedSky, settle, repaint, recordTexts, freshTexts, servePage, attr, stubGps, recordCspViolations, cspViolations, gotoOnion, FULL, ONLY, NOON, probePath, html, probe, paints, painted, canvasWidth, centrePixel, meanAround, evaluated, lit, dataUrl, box, styledGlobes, libraryName, importClosure, watchProblems, hide, context, childFrame, solid, tileOf, centreOf, edgeRow, panelShown };
