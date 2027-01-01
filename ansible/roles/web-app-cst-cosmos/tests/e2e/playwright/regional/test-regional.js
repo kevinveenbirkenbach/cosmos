@@ -2,7 +2,7 @@ const { test, expect } = require("@playwright/test");
 const { gotoOnion, requireDotenvValue } = require("../personas");
 const { resolveTimeout } = require("../timeouts");
 const { TILES, TILE, COLOURS, flatTiles, missingTwice, appBaseUrl, BERLIN, MOMENTS, VIEWPORTS, SELF_ONLY_CSP, FULL, HOURS, sky, group, contrastsOf, tabWalk, pin, openSky, settle, probe, libraryName, recordCspViolations, cspViolations, refused, solid, tileOf, centreOf, edgeRow } = require("../_cosmos");
-const { zoomFor, credits, summary, openCredits, mapLine, flatRegion } = require("./_regional");
+const { zoomFor, credits, summary, openCredits, mapLine, flatRegion, lineAndPanel } = require("./_regional");
 
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
 
@@ -160,9 +160,7 @@ test.describe("regional horizon", () => {
       await page.keyboard.press("Tab");
       expect(await sky(page).evaluate((node) => node.shadowRoot.activeElement === null), "the line is no Tab stop before the page's own").toBe(true);
       await page.evaluate(() => (window.cosmos.settings = { skyline: "on" }));
-      await openCredits(page);
-      await expect(credits(page).locator('li[data-credit="terrain"]')).toHaveCount(1);
-      const [line, panel] = await Promise.all([mapLine(page), sky(page).locator(".panel")].map((part) => part.boundingBox()));
+      const [line, panel] = await lineAndPanel(page);
       expect(line.x + line.width).toBeCloseTo(viewport.width);
       expect(line.y + line.height).toBeCloseTo(viewport.height);
       expect(panel.y + panel.height, "the full panel ends above the line").toBeLessThanOrEqual(line.y);

@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion, requireDotenvValue } = require("../personas");
-const { TILES, TILE, COLOURS, appBaseUrl, BERLIN, VIEWPORTS, HOURS, sky, pin, settle, solid, tileOf, centreOf, edgeRow } = require("../_cosmos");
-const { zoomFor, credits, openCredits, mapLine, flatRegion } = require("./_regional");
+const { TILES, TILE, COLOURS, appBaseUrl, BERLIN, VIEWPORTS, HOURS, pin, settle, solid, tileOf, centreOf, edgeRow } = require("../_cosmos");
+const { zoomFor, mapLine, flatRegion, lineAndPanel } = require("./_regional");
 
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
 
@@ -34,9 +34,7 @@ test.describe("foot of the page and ground", () => {
         document.documentElement.style.setProperty("--consent-height", "120px");
         window.cosmos.settings = { map: "on", skyline: "on" };
       });
-      await openCredits(page);
-      await expect(credits(page).locator('li[data-credit="terrain"]')).toHaveCount(1);
-      const [line, panel] = await Promise.all([mapLine(page), sky(page).locator(".panel")].map((part) => part.boundingBox()));
+      const [line, panel] = await lineAndPanel(page);
       expect(line.y + line.height).toBeCloseTo(viewport.height - 120);
       expect(panel.y + panel.height).toBeLessThanOrEqual(line.y);
     });
