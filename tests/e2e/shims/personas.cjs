@@ -26,6 +26,7 @@ module.exports = {
   requireDotenvValue,
   normalizeBaseUrl: (value) => value.replace(/\/$/, ""),
   gotoOnion: (page, url, options) => page.goto(url, options),
+  apiFetchOnion: (request, url, options) => request.fetch(url, options),
   expectHstsWhenTls,
   ownResponseHeaders,
   runGuestFlow: coreOnly,

@@ -362,7 +362,7 @@ test.describe("globe", () => {
       await page.route(/\/upstream\/lights\.js(\?|$)/, async (route) => {
         asked = true;
         await held;
-        await route.continue();
+        await route.fallback();
       });
       await probe(page, ONLY, `<cosmos-globe id="g" size="64" latitude="35.5" longitude="139.5" time="2026-12-21T15:00:00Z"></cosmos-globe>`, { navigation: { waitUntil: "domcontentloaded" } });
       await expect.poll(() => asked).toBe(true);

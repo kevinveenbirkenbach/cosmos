@@ -15,6 +15,7 @@ export const SPELLED = {Bootes: "Boötes"};
 const BANDS = [2000, 6000, 12000, 18000, 25000];
 const HAZE = {most: 0.8, depth: 15000};
 const MEADOW = {crest: [92, 130, 88], foot: [50, 84, 60], night: [26, 50, 44], air: 0.12, dark: -8, bright: 12};
+const LEGIBLE = {crest: 5.2, foot: 4.6};
 const BEND = 2;
 const courses = new WeakMap();
 
@@ -22,18 +23,25 @@ export function glow(mag) {
   return {alpha: clamp(1.15 - mag * 0.17, 0.25, 1), radius: clamp(1.9 - 0.32 * mag, 0.45, 2.6)};
 }
 
-export function tintInk(sky, base) {
-  const toward = contrast(BLACK, sky) >= contrast(WHITE, sky) ? BLACK : WHITE;
+function farthest(color) {
+  return contrast(BLACK, color) >= contrast(WHITE, color) ? BLACK : WHITE;
+}
+
+function toned(base, toward, against, least) {
   let [low, high] = [0, 1];
   for (let step = 0; step < 12; step += 1) {
     const middle = (low + high) / 2;
-    if (contrast(mix(base, toward, middle), sky) >= DAY.contrast) {
+    if (contrast(mix(base, toward, middle), against) >= least) {
       high = middle;
     } else {
       low = middle;
     }
   }
-  return mix(base, toward, high).map((value) => (toward === BLACK ? Math.floor(value) : Math.ceil(value)));
+  return mix(base, toward, high).map((value) => (farthest(against) === BLACK ? Math.floor(value) : Math.ceil(value)));
+}
+
+export function tintInk(sky, base) {
+  return toned(base, farthest(sky), sky, DAY.contrast);
 }
 
 export function dayInk(sky) {
@@ -373,12 +381,25 @@ export function terrain({profile, ridges}, relief) {
   return {profile: drawn[0].angles, ridges: drawn};
 }
 
-export function soil(look, share, far) {
+function bare(look, share) {
   const daylight = clamp((look.altitude - MEADOW.dark) / (MEADOW.bright - MEADOW.dark), 0, 1);
-  const near = look.custom
+  return look.custom
     ? mix(look.bottom, [4, 6, 10], 0.72 + 0.18 * share)
     : mix(mix(MEADOW.night, mix(MEADOW.crest, MEADOW.foot, share), daylight), look.bottom, MEADOW.air);
-  return mix(near, look.bottom, far);
+}
+
+function behindText(color, text, toward, least) {
+  return contrast(color, text) >= least ? color : toned(color, toward, text, least);
+}
+
+export function soil(look, share, far) {
+  const {text, bottom} = look;
+  const away = farthest(text);
+  const crest = behindText(bare(look, 0), text, away, LEGIBLE.crest);
+  const foot = behindText(bare(look, 1), text, crest, LEGIBLE.foot);
+  const air = behindText(bottom, text, away, LEGIBLE.foot);
+  const high = behindText(mix(crest, air, far), text, away, LEGIBLE.foot);
+  return mix(high, behindText(mix(foot, air, far), text, high, LEGIBLE.foot), share);
 }
 
 export function soilInk(paint, sight, low, look, far) {

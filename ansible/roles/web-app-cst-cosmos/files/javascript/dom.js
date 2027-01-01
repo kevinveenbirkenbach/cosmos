@@ -84,9 +84,10 @@ export function registerProps() {
   if (!globalThis.CSS || !CSS.registerProperty) {
     return;
   }
-  for (const name of PROPS.slice(0, 3)) {
+  const colors = PROPS.slice(0, 3).map((name) => ({name, syntax: "<color>", inherits: true, initialValue: "black"}));
+  for (const property of [...colors, {name: "--cosmos-bar", syntax: "<length>", inherits: false, initialValue: "0px"}]) {
     try {
-      CSS.registerProperty({name, syntax: "<color>", inherits: true, initialValue: "black"});
+      CSS.registerProperty(property);
     } catch (error) {
       if (error.name !== "InvalidModificationError") {
         throw error;
@@ -176,14 +177,15 @@ export const SKY_CSS = `
 :host { position: fixed; inset: 0; z-index: -1; display: block; pointer-events: none; contain: strict; }
 .panel, .leave, .map-line { --plate: color-mix(in srgb, var(--cosmos-sky-top, Canvas) 20%, var(--base, Canvas)); --gap: min(1rem, 4vw); --key: min(2.4rem, 15vw);
   --edge-top: max(var(--gap), env(safe-area-inset-top)); --edge-right: max(var(--gap), env(safe-area-inset-right));
-  --edge-bottom: max(var(--gap), 16px + env(safe-area-inset-bottom, 0px)); --edge-left: max(var(--gap), env(safe-area-inset-left)); }
+  --cosmos-bar: max(0px, var(--consent-height, 0px)); --foot: max(env(safe-area-inset-bottom, 0px), var(--cosmos-bar));
+  --edge-bottom: max(var(--gap), 16px + var(--foot)); --edge-left: max(var(--gap), env(safe-area-inset-left)); }
 @media (pointer: coarse) { .panel, .leave { --key: max(44px, min(2.75rem, 15vw)); } }
 .layer { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 slot.layer { isolation: isolate; }
 ::slotted(*) { position: absolute !important; inset: 0 !important; margin: 0 !important; box-sizing: border-box !important; inline-size: 100% !important; block-size: 100% !important;
   min-inline-size: 0 !important; min-block-size: 0 !important; max-inline-size: none !important; max-block-size: none !important; object-fit: cover; }
 .layer[hidden], :host(:is([data-mode="colors"], [data-mode="off"], [data-covered])) :is(.layer, .map-line) { display: none; }
-.map-line { pointer-events: auto; position: fixed; inset: auto env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) auto; margin: 0; padding: 0 0.5em; border: 0; font: 12px/16px system-ui, sans-serif;
+.map-line { pointer-events: auto; position: fixed; inset: auto env(safe-area-inset-right, 0px) var(--foot) auto; margin: 0; padding: 0 0.5em; border: 0; font: 12px/16px system-ui, sans-serif;
   color: var(--cosmos-text, CanvasText); background: var(--plate); }
 .map-line:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 :host([data-explore]) { z-index: 2147483647; pointer-events: auto; cursor: grab; touch-action: none; outline: none; }

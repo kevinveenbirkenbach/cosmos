@@ -37,6 +37,7 @@ const spyAudio = (page) =>
     window.__audio = [];
     window.__tones = [];
     window.__laid = [];
+    window.__film = [];
     window.__silenced = new Set();
     const Original = window.AudioContext;
     window.AudioContext = class extends Original {
@@ -49,6 +50,8 @@ const spyAudio = (page) =>
     OscillatorNode.prototype.start = function (when, ...rest) {
       window.__tones.push(when);
       window.__laid.push(this.context.currentTime);
+      const plane = document.querySelector("cosmos-sky").shadowRoot.querySelector("article.plane");
+      window.__film.push(plane?.getAnimations()[0]?.currentTime ?? null);
       return begin.call(this, when, ...rest);
     };
     const end = OscillatorNode.prototype.stop;

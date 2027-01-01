@@ -3,6 +3,7 @@ const { resolveTimeout } = require("../timeouts");
 const { gotoOnion } = require("../personas");
 const { appBaseUrl, BERLIN, MOMENTS, HOURS, sky, panelOpen, paintsOf, pin, openSky, settingsSet, repaint, glyphContrasts, ringContrasts, ownContext } = require("../_cosmos");
 
+const TRACKER = "_pk_";
 const exploring = (page) => page.evaluate(() => document.querySelector("cosmos-sky").settings.explore);
 const plantProbe = (page) =>
   page.evaluate(() => {
@@ -21,7 +22,7 @@ const hostStyle = (page) =>
   });
 const wholeState = async (page) => ({
   style: await hostStyle(page),
-  ...(await page.evaluate(() => {
+  ...(await page.evaluate((tracker) => {
     const element = document.querySelector("cosmos-sky");
     return {
       settings: element.settings,
@@ -31,10 +32,10 @@ const wholeState = async (page) => ({
       opacity: getComputedStyle(document.querySelector("#explore-probe")).opacity,
       focus: document.activeElement.id,
       host: element.getAttributeNames().sort(),
-      cookie: document.cookie,
+      cookie: document.cookie.split("; ").filter((pair) => pair && !pair.startsWith(tracker)),
       arrows: document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true })),
     };
-  })),
+  }, TRACKER)),
 });
 const EXITS = {
   Esc: (page) => page.keyboard.press("Escape"),
