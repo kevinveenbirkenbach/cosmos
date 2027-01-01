@@ -1,5 +1,6 @@
 const kept = new Map();
 const TRANSPORT = ["content-encoding", "content-length", "transfer-encoding"];
+const TEST_OVER = /has been closed|disposed|Test ended/;
 
 const copyOf = async (request) => {
   const response = await request.response();
@@ -7,7 +8,38 @@ const copyOf = async (request) => {
   return { status: response.status(), headers: Object.fromEntries(headers), body: await response.body() };
 };
 
-const keepLibrary = async (context, folders) => {
+/**
+ * Args:
+ *   answer: answers one request of a page, whose test may end meanwhile.
+ */
+const whileOpen = async (answer) => {
+  try {
+    await answer();
+  } catch (error) {
+    if (!TEST_OVER.test(error.message)) {
+      throw error;
+    }
+  }
+};
+
+const byBrowser = (route) => route.continue();
+
+/**
+ * Args:
+ *   fetchFile: request helper that asks again when a connection is lost. A browser never asks again for a module
+ *     whose connection was lost, so over Tor one lost circuit leaves the page without the library.
+ *   request: request context of the pages.
+ */
+const byHelper = (fetchFile, request) => (route) =>
+  whileOpen(async () => route.fulfill({ response: await fetchFile(request, route.request().url()) }));
+
+/**
+ * Args:
+ *   context: browser context whose pages load the library.
+ *   folders: addresses below which the files of the library lie.
+ *   load: how a file comes that no page of this worker has loaded yet, byBrowser or byHelper.
+ */
+const keepLibrary = async (context, folders, load) => {
   const loading = new Set();
   context.on("requestfinished", (request) => {
     if (loading.delete(request)) {
@@ -27,7 +59,7 @@ const keepLibrary = async (context, folders) => {
         return;
       }
       loading.add(request);
-      await route.continue();
+      await load(route);
     }
   );
   return context;
@@ -35,4 +67,4 @@ const keepLibrary = async (context, folders) => {
 
 const freshLibrary = (context) => context.unrouteAll();
 
-module.exports = { keepLibrary, freshLibrary };
+module.exports = { byBrowser, byHelper, keepLibrary, freshLibrary, whileOpen };

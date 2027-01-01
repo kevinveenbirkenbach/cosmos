@@ -1,1 +1,1 @@
-module.exports = { resolveTimeout: (ms) => ms };
+module.exports = { isOnionTarget: () => false, resolveTimeout: (ms) => ms };

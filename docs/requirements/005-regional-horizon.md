@@ -64,6 +64,9 @@ the sky sits on the landscape I actually stand in.
    fades between the two while the sun stands between 12 degrees above and 8
    below the horizon. A page with a sky of its own keeps the ground in the
    tones of that sky, because green would not suit every page.
+   Proposal 2026-12-31: the ground keeps 4.5:1 to `--cosmos-text` at every
+   height of the hills. Where that colour changes between light and dark, near
+   4.5 degrees of the sun, the ground changes with it in one step.
 
 ## Approach
 

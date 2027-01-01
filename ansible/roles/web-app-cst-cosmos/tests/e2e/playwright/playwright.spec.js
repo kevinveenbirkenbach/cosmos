@@ -16,6 +16,7 @@ test.describe.configure({ mode: "parallel" });
 const { appBaseUrl, secureBase, BERLIN, MOMENTS, SELF_ONLY_CSP, sky, panelOpen, paintsOf, pin, settledSky, clockedSky, repaint, tabWalk, servePage, recordCspViolations, cspViolations, childFrame, panelShown, withLibrary, ownContext } = require("./_cosmos");
 const { freshLibrary } = require("./_library");
 
+const MATOMO_VISITOR = /^[0-9a-f]{16}\.\d{10}/;
 const canonicalDomain = requireDotenvValue(process.env.CANONICAL_DOMAIN, "CANONICAL_DOMAIN");
 const libraryPath = requireDotenvValue(process.env.COSMOS_LIBRARY_PATH, "COSMOS_LIBRARY_PATH");
 
@@ -235,7 +236,7 @@ test("a granted location is used silently and stays in the browser", async ({ br
   await gotoOnion(page, `${appBaseUrl}/`);
   await expect.poll(() => page.evaluate(() => document.querySelector("cosmos-sky").settings.place)).toBe("gps");
   expect(await page.evaluate(() => localStorage.getItem("cosmos-place"))).toBe(JSON.stringify({ latitude: 48.14, longitude: 11.58 }));
-  expect((await context.cookies()).map((entry) => entry.value).join(" ")).not.toMatch(/48\.1|11\.5/);
+  expect((await context.cookies()).map((entry) => entry.value.replace(MATOMO_VISITOR, "")).join(" ")).not.toMatch(/48\.1|11\.5/);
   await context.close();
 });
 
@@ -473,7 +474,8 @@ require("./explore/test-late");
 require("./explore/test-explore");
 require("./explore/test-names");
 require("./explore/test-phone");
-require("./test-regional");
+require("./regional/test-regional");
+require("./regional/test-foot");
 require("./test-layers");
 require("./test-slots");
 require("./test-place");

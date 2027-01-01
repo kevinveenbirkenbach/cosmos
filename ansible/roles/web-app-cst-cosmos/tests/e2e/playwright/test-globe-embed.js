@@ -181,7 +181,7 @@ test.describe("globe embedding", () => {
       const held = new Promise((done) => (release = done));
       await page.route(ONLY, async (route) => {
         await held;
-        await route.continue();
+        await route.fallback();
       });
       await page.addInitScript(() => {
         window.__shifts = [];

@@ -170,7 +170,8 @@ test.describe("credits crawl as painted", () => {
       await playFrom(page, at(source, 37) - source.bar);
       await page.setViewportSize(after);
       await expect.poll(async () => (await crawl(page)).playState, { timeout: resolveTimeout(10_000) }).toBe("finished");
-      expect((await crawl(page)).currentTime).toBeCloseTo(at(source, 37), 0);
+      await nextFrame(page);
+      expect((await crawl(page)).currentTime, "the first picture after the end holds the text there").toBeCloseTo(at(source, 37), 0);
       await expect.poll(async () => (await inked(page, everything(after)))[0].peak, { timeout: resolveTimeout(5_000) }).toBeLessThan(10);
       expect((await box(page, "article.plane")).bottom).toBeLessThan(FADE * after.height);
     });

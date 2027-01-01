@@ -278,10 +278,7 @@ test.describe("credits roll sound", () => {
     await tapped(page);
     await expect.poll(() => audio(page)).toEqual(["running"]);
     await expect(roll(page)).toHaveAttribute("data-sound", "on");
-    const chord = await roll(page).evaluate((dialog) => {
-      const [crawl] = dialog.querySelector("article.plane").getAnimations();
-      return crawl.currentTime + (Math.min(...window.__tones) - window.__audio[0].currentTime) * 1000;
-    });
+    const chord = await page.evaluate(() => window.__film[0] + (Math.min(...window.__tones) - window.__laid[0]) * 1000);
     expect(Math.abs(chord - lead), "the first chord sounds when the title appears").toBeLessThan(300);
     await expect(sound(page)).toHaveAttribute("aria-pressed", "true");
     await sound(page).click();

@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { gotoOnion } = require("./personas");
 const { resolveTimeout } = require("./timeouts");
-const { appBaseUrl, sky, group, pin, servePage, attr, stubGps } = require("./_cosmos");
+const { appBaseUrl, sky, group, pin, servePage, attr, stubGps, ownContext } = require("./_cosmos");
 
 const MUNICH = { latitude: 48.1374, longitude: 11.5755 };
 const NOON = "2026-06-21T11:00:00Z";
@@ -52,7 +52,7 @@ test.describe("public coordinates", () => {
   });
 
   test("with the timezone UTC and no data-cosmos default both coordinates are null", async ({ browser }) => {
-    const context = await browser.newContext({ ignoreHTTPSErrors: true, timezoneId: "UTC" });
+    const context = await ownContext(browser, { timezoneId: "UTC" });
     const page = await context.newPage();
     await probe(page, "/cosmos-probe/place-unknown.html", {});
     await expect.poll(() => published(page)).toEqual({ place: "none", latitude: null, longitude: null });
@@ -67,7 +67,7 @@ test.describe("public coordinates", () => {
     none: { timezoneId: "UTC", gps: false, config: {} },
   })) {
     test(`settings.place keeps returning the label ${label} for its source`, async ({ browser }) => {
-      const context = await browser.newContext({ ignoreHTTPSErrors: true, timezoneId });
+      const context = await ownContext(browser, { timezoneId });
       const page = await context.newPage();
       if (gps) {
         await stubGps(page, MUNICH);
@@ -100,13 +100,13 @@ test.describe("public coordinates", () => {
 
   test("a page load with cosmos alone requests only the library and keeps nothing but the GPS place", async ({ browser }) => {
     const library = `${appBaseUrl}/js/`;
-    const plainContext = await browser.newContext({ ignoreHTTPSErrors: true, storageState: { cookies: [], origins: [] } });
+    const plainContext = await ownContext(browser, { storageState: { cookies: [], origins: [] } });
     const plain = await traffic(await plainContext.newPage(), "/cosmos-probe/traffic.html");
     expect(plain.requests.filter((url) => !url.startsWith(library) && !url.endsWith("/cosmos-probe/traffic.html"))).toEqual([]);
     expect(plain.storage).toEqual({ local: [], session: [] });
     expect(plain.cookies).toEqual([]);
     await plainContext.close();
-    const locatedContext = await browser.newContext({ ignoreHTTPSErrors: true, storageState: { cookies: [], origins: [] } });
+    const locatedContext = await ownContext(browser, { storageState: { cookies: [], origins: [] } });
     const page = await locatedContext.newPage();
     await stubGps(page, MUNICH);
     const located = await traffic(page, "/cosmos-probe/traffic-gps.html");

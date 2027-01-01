@@ -402,7 +402,7 @@ public name or a file, the implementer asks instead of choosing.
    `tests/cosmos.test.mjs` (the two modules in the published list and
    outside the globe closure), `.github/workflows/ci.yml` and `README.md`
    (the step `python3 -m tools.credits --check`, the glob
-   `"tests/panel/*.test.mjs"`), `playwright/test-regional.js` (the two
+   `"tests/panel/*.test.mjs"`), `playwright/regional/test-regional.js` (the two
    assertions on `.credits` move to the section; a new test covers
    decisions 8 and 10) and `playwright/test-layers.js` (the assertions on
    `.panel .source` become assertions on `li[data-credit="figures"]`,
@@ -691,7 +691,7 @@ order; `<js>` in a command stands for
   source and that every pin and every generated module has its credit; a
   role deploy serves `js/upstream/credits.js` and `js/panel/credits.js`
   with a JavaScript MIME type on an app vhost.
-- E2E: `playwright/test-regional.js` and `playwright/test-layers.js` run
+- E2E: `playwright/regional/test-regional.js` and `playwright/test-layers.js` run
   the Playwright checks above against the standalone page and attach the
   seven screenshots of checkpoint C, named `credits-<state>-<viewport>`:
   the states `closed`, `open` and `landscape` at `desktop` and `phone`,

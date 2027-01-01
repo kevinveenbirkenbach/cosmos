@@ -3,6 +3,7 @@ const { join } = require("node:path");
 const { expect } = require("@playwright/test");
 const { resolveTimeout } = require("../timeouts");
 const { BERLIN, MOMENTS, FULL, servePage, probePath, pin, repaint, sky } = require("../_cosmos");
+const { whileOpen } = require("../_library");
 const { read } = require("./_blocks");
 
 const { blocks, markup, declarations, ink, policies, lists, guards, example, strays } = read(readFileSync(join(__dirname, "embedding.md"), "utf8"));
@@ -10,10 +11,12 @@ const PUBLIC = "https://cosmos.infinito.nexus/js/";
 const PLAIN = "html, body { background: rgb(255, 255, 255); color: rgb(34, 34, 34); }";
 
 const publish = (page, base) =>
-  page.context().route((url) => url.href.startsWith(base), async (route) => {
-    const response = await route.fetch({ url: new URL(route.request().url().slice(base.length), FULL).href });
-    await route.fulfill({ response });
-  });
+  page.context().route((url) => url.href.startsWith(base), (route) =>
+    whileOpen(async () => {
+      const response = await route.fetch({ url: new URL(route.request().url().slice(base.length), FULL).href });
+      await route.fulfill({ response });
+    }),
+  );
 const styled = (css) => `<style>${css}</style>`;
 const paper = (root, head, body) =>
   `<!doctype html><html ${root}><head><meta charset="utf-8"><title>Cosmos guide probe</title><link rel="icon" href="data:,">${head}</head><body>${body}</body></html>`;

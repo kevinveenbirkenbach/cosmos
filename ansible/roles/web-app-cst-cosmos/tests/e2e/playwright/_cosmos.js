@@ -1,7 +1,7 @@
 const { expect } = require("@playwright/test");
-const { gotoOnion, normalizeBaseUrl, requireDotenvValue } = require("./personas");
-const { resolveTimeout } = require("./timeouts");
-const { keepLibrary } = require("./_library");
+const { apiFetchOnion, gotoOnion, normalizeBaseUrl, requireDotenvValue } = require("./personas");
+const { isOnionTarget, resolveTimeout } = require("./timeouts");
+const { byBrowser, byHelper, keepLibrary } = require("./_library");
 
 const appBaseUrl = normalizeBaseUrl(requireDotenvValue(process.env.APP_BASE_URL, "APP_BASE_URL"));
 const secureBase = /^https:|^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(appBaseUrl);
@@ -165,7 +165,8 @@ const hide = (page, hidden) =>
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
     document.dispatchEvent(new Event("visibilitychange"));
   }, hidden ? "hidden" : "visible");
-const withLibrary = (context) => keepLibrary(context, [`${appBaseUrl}/js/`, FULL.slice(0, FULL.lastIndexOf("/") + 1)]);
+const withLibrary = (context) =>
+  keepLibrary(context, [`${appBaseUrl}/js/`, FULL.slice(0, FULL.lastIndexOf("/") + 1)], isOnionTarget() ? byHelper(apiFetchOnion, context.request) : byBrowser);
 const ownContext = async (browser, options) => withLibrary(await browser.newContext({ ignoreHTTPSErrors: true, ...options }));
 const context = (browser, options = {}) => ownContext(browser, { reducedMotion: "reduce", ...options });
 const childFrame = async (page) => {
@@ -373,7 +374,7 @@ const held = async (page, files, answer) => {
   gate.opened = new Promise((resolve) => (gate.open = resolve));
   await page.route(files, async (route) => {
     await gate.opened;
-    await (answer ? route.fulfill(answer) : route.continue());
+    await (answer ? route.fulfill(answer) : route.fallback());
   });
   return gate;
 };
@@ -402,7 +403,7 @@ const missing = async (page, name) => {
 const missingTwice = async (page, name) => {
   const [addresses, told] = [[], []];
   page.on("console", (message) => message.type() === "warning" && message.text().includes("could not be loaded") && told.push(message.text()));
-  await page.route(fileAt(name), (route) => (addresses.push(route.request().url()) > 2 ? route.continue() : route.fulfill({ status: 404 })));
+  await page.route(fileAt(name), (route) => (addresses.push(route.request().url()) > 2 ? route.fallback() : route.fulfill({ status: 404 })));
   return {
     failures: () => told.length,
     failed: (times) => expect.poll(() => told.length, { message: `${name} failed ${times} times`, timeout: resolveTimeout(30_000) }).toBe(times),
@@ -414,7 +415,7 @@ const missingTwice = async (page, name) => {
 };
 const TILES = `${appBaseUrl}/regional-fixture`;
 const TILE = /\/regional-fixture\/(elevation|map)\/(\d+)\/(\d+)\/(\d+)\.png$/;
-const COLOURS = { flat: [128, 1, 244], range: [135, 208, 0], centre: [255, 0, 255], north: [0, 255, 255], other: [0, 255, 0] };
+const COLOURS = { flat: [128, 1, 244], range: [135, 208, 0], wall: [208, 0, 0], centre: [255, 0, 255], north: [0, 255, 255], other: [0, 255, 0] };
 const flatTiles = async (page) => {
   const flat = await solid(page, COLOURS.flat);
   await page.route(TILE, (route) => route.fulfill({ status: 200, contentType: "image/png", body: flat }));

@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {css, luminance, skyAt, tones} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
+import {contrast, css, luminance, skyAt, textFor, tones} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/astro/astro.js";
 import {hillsOf, soil, terrain} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/layers.js";
 import {COMPASS, DESK, EXPLORE, FLAT, Landscape, backdrop, horizon, lens, outline, paintGround, paintSky, place, ridge, sceneOf, unplace} from "../../ansible/roles/web-app-cst-cosmos/files/javascript/view.js";
 import {RIDGES, SKYLINE, withRidges} from "../fixtures/ridges.mjs";
@@ -145,7 +145,7 @@ test("a ridge right before the visitor has the colour of the ground, and none ev
 });
 
 test("the hills are green, brighter by day than at night, and never sink into the sky, however high the sun stands", () => {
-  const at = (altitude) => ({...skyAt(altitude), altitude, custom: false});
+  const at = (altitude) => ({...skyAt(altitude), ...textFor(...Object.values(skyAt(altitude))), altitude, custom: false});
   for (let altitude = 60; altitude >= -30; altitude -= 0.5) {
     const look = at(altitude);
     const [red, green, blue] = soil(look, 0, 0);
@@ -153,6 +153,25 @@ test("the hills are green, brighter by day than at night, and never sink into th
     assert.ok(apart([red, green, blue], look.bottom) > 30, `${altitude}°: ${css([red, green, blue])} before ${css(look.bottom)}`);
   }
   assert.ok(luminance(soil(at(30), 0, 0)) > 4 * luminance(soil(at(-20), 0, 0)));
+});
+
+test("the text colour of the page keeps 4.5:1 on the ground at every height of it, also where the hills reach up to 45 degrees", () => {
+  const steep = {...terrain({profile: null, ridges: RIDGES.map(({from, to}, band) => ({from, to, angles: Array(360).fill(45 - 9 * band)})).reverse().map((layer, band, all) => ({...layer, angles: all[all.length - 1 - band].angles}))}, 1), map: null};
+  const sight = lens({...VIEW, fov: 120}, SIZE.width, SIZE.height);
+  for (let minutes = 0; minutes < 1440; minutes += 10) {
+    for (const colors of [undefined, PALE, DARK]) {
+      const look = tones(NOON + minutes * 60000, 52.5, 13.4, colors);
+      for (const land of [steep, layered(1), layered(3), single(Array(360).fill(45), 1)]) {
+        for (const {ink} of painted(land, look, sight)) {
+          const [crest, foot] = ink.map(rgb);
+          for (let share = 0; share <= 1; share += 0.05) {
+            const ground = crest.map((value, index) => value + (foot[index] - value) * share);
+            assert.ok(contrast(ground, look.text) >= 4.5, `${minutes} minutes after noon, ${css(ground)} under ${css(look.text)}`);
+          }
+        }
+      }
+    }
+  }
 });
 
 test("behind a compass letter lies the colour of the very ridge that is drawn there", () => {
